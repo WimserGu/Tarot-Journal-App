@@ -1,13 +1,16 @@
 import { describe, expect, it } from 'vitest';
 import {
   defaultTablePlacement,
+  initialTablePlacement,
   nextTableZIndex,
   normalizeTablePlacement,
   pixelPlacement,
   placementFromWindowDrop,
   placementFromPixels,
+  presetTablePlacements,
   tablePlacementKey,
   tableStateForSession,
+  unoccupiedPresetTablePlacements,
   updateTablePlacement,
   withInitialTablePlacement,
 } from '../tablePlacement';
@@ -54,6 +57,39 @@ describe('normalized tarot table placement', () => {
     const next = withInitialTablePlacement(DEFAULT_DRAW_CONFIGURATION, 'position:0', 0);
     expect(next.table?.placementsByCardId['position:0']).toEqual(defaultTablePlacement(0));
     expect(next.reversalMode).toBe(DEFAULT_DRAW_CONFIGURATION.reversalMode);
+  });
+
+  it('centers the single-card preset on the table', () => {
+    expect(presetTablePlacements('single-card')).toEqual([{ x: 0.5, y: 0.5, zIndex: 1 }]);
+    expect(initialTablePlacement('single-card', 0, { x: 0.1, y: 0.1, zIndex: 7 })).toEqual({
+      x: 0.5,
+      y: 0.5,
+      zIndex: 1,
+    });
+  });
+
+  it('uses a pyramid layout for the three-card preset', () => {
+    const placements = presetTablePlacements('three-cards');
+    expect(placements).toHaveLength(3);
+    expect(placements[0]).toMatchObject({ x: 0.5, y: 0.12 });
+    expect(placements[1]).toMatchObject({ x: 0.2, y: 0.66 });
+    expect(placements[2]).toMatchObject({ x: 0.8, y: 0.66 });
+  });
+
+  it('removes each preset guide as its card is placed', () => {
+    expect(unoccupiedPresetTablePlacements('three-cards', 0)).toHaveLength(3);
+    expect(unoccupiedPresetTablePlacements('three-cards', 1)).toEqual(
+      presetTablePlacements('three-cards').slice(1),
+    );
+    expect(unoccupiedPresetTablePlacements('three-cards', 3)).toEqual([]);
+  });
+
+  it('keeps a requested drop position for the free table', () => {
+    expect(initialTablePlacement('free-table', 0, { x: 0.72, y: 0.38, zIndex: 4 })).toEqual({
+      x: 0.72,
+      y: 0.38,
+      zIndex: 4,
+    });
   });
 
   it('clamps invalid normalized coordinates and z-index', () => {

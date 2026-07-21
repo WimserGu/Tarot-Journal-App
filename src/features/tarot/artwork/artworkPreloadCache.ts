@@ -15,10 +15,15 @@ export function createArtworkPreloadCache(loadImage: ImageLoader) {
       const existing = requests.get(key);
       if (existing) return existing;
 
-      const request = loadImage(uri).catch(() => {
-        requests.delete(key);
-        return false;
-      });
+      const request = loadImage(uri)
+        .then((loaded) => {
+          if (!loaded) requests.delete(key);
+          return loaded;
+        })
+        .catch(() => {
+          requests.delete(key);
+          return false;
+        });
       requests.set(key, request);
       return request;
     },

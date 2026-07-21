@@ -42,6 +42,21 @@ When multiple reasonable product implementations exist, present the alternatives
 
 Never optimize the product without approval. Performance optimizations and code-quality improvements are allowed when they preserve observable product behaviour. Product behaviour changes are not optimizations: even if an alternative UX appears better, Codex must explain it and obtain approval before implementing it.
 
+### 4.1 Product Constitution Gate
+
+The latest **APPROVED** Product Brief is the Product Constitution. The current Product Constitution is [`docs/PRODUCT_BRIEF_V2.md`](./PRODUCT_BRIEF_V2.md).
+
+Before proposing, planning, documenting, or implementing a new feature:
+
+1. Read the current Product Constitution.
+2. Explain how the feature enriches the Journal and contributes to the user's long-term understanding.
+3. Verify that the feature is consistent with the Product Philosophy, Core Principles, Ethical Boundaries, Current Product Scope, Future Roadmap authority status, and Explicitly Out of Scope boundaries.
+4. Check `docs/PRODUCT_DECISIONS.md` for related approved or pending decisions.
+
+If the proposal conflicts with the Product Constitution, or cannot explain how it enriches the Journal, stop and report the conflict before continuing. Do not redesign the product, reinterpret the Constitution, create implementation authority from a Future or PROPOSED section, or proceed with the feature until the Product Owner explicitly approves a product-direction revision.
+
+An approved Product Brief controls product direction but does not override the repository as the source of truth for current implementation. If the Product Constitution and repository conflict, follow the conflict process in this governance document rather than silently changing either side.
+
 ## 5. Implementation Policy
 
 Implementation must be grounded in:
@@ -71,6 +86,10 @@ Wait for approval before creating the migration. Deployment or remote migration 
 ## 7. Architecture Policy
 
 Prefer extending the existing architecture and avoid parallel systems.
+
+Prefer the simplest architecture that satisfies the approved product.
+
+Avoid enterprise complexity unless current requirements clearly justify it.
 
 Before introducing a new repository, coordinator, provider, context, database table, or abstraction, explain why the existing structures are insufficient. Choose the smallest maintainable extension and avoid speculative complexity.
 

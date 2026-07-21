@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  ConflictRepositoryError,
   ForbiddenRepositoryError,
   NetworkRepositoryError,
   UnauthorizedRepositoryError,
@@ -151,6 +152,42 @@ describe('mocked Supabase repositories', () => {
       new SupabaseTopicRepository(client({ rpcError: error })).listTopics(),
     ).rejects.toBeInstanceOf(Expected);
   });
+  it('shows a specific business error when Reading history prevents a Topic move', async () => {
+    const repository = new SupabaseQuestionTemplateRepository(
+      client({
+        rpcError: {
+          code: 'P0001',
+          message: 'question template with readings cannot change topic',
+        },
+      }),
+    );
+
+    await expect(
+      repository.updateQuestionTemplate('template', {
+        topic_id: 'topic',
+        question_text: 'Question',
+        frequency: 'daily',
+        is_active: true,
+        is_pinned: false,
+        position_names: [],
+      }),
+    ).rejects.toEqual(
+      expect.objectContaining({
+        code: 'conflict',
+        message: '已有历史记录的固定问题不能更换 Topic。',
+      }),
+    );
+    await expect(
+      repository.updateQuestionTemplate('template', {
+        topic_id: 'topic',
+        question_text: 'Question',
+        frequency: 'daily',
+        is_active: true,
+        is_pinned: false,
+        position_names: [],
+      }),
+    ).rejects.toBeInstanceOf(ConflictRepositoryError);
+  });
   it('uses the topic activity RPC and maps its calculated fields', async () => {
     const fake = client({
       rpcData: [{ ...topic, fixed_question_count: 2, record_count: 3, latest_activity_at: now }],
@@ -204,6 +241,64 @@ describe('mocked Supabase repositories', () => {
         ],
       }),
     );
+    expect(listener).toHaveBeenCalledOnce();
+  });
+  it('updates only the Reading interpretation and relies on the existing owned-row policy', async () => {
+    const maybeSingle = vi.fn(async () => ({
+      data: { ...reading, interpretation: '新的总体解读' },
+      error: null,
+    }));
+    const select = vi.fn(() => ({ maybeSingle }));
+    const eq = vi.fn(() => ({ select }));
+    const update = vi.fn(() => ({ eq }));
+    const fake = {
+      auth: {
+        getUser: vi.fn(async () => ({ data: { user: { id: 'user' } }, error: null })),
+      },
+      from: vi.fn(() => ({ update })),
+    } as unknown as SupabaseClient;
+    const repository = new SupabaseReadingRepository(fake);
+    const listener = vi.fn();
+    repository.subscribe(listener);
+
+    const result = await repository.updateReadingInterpretation(
+      reading.id,
+      '  新的总体解读  ',
+    );
+
+    expect(fake.from).toHaveBeenCalledWith('readings');
+    expect(update).toHaveBeenCalledWith({ interpretation: '新的总体解读' });
+    expect(eq).toHaveBeenCalledWith('id', reading.id);
+    expect(result.interpretation).toBe('新的总体解读');
+    expect(listener).toHaveBeenCalledOnce();
+  });
+  it('updates only one owned Reading card interpretation', async () => {
+    const maybeSingle = vi.fn(async () => ({
+      data: { ...card, interpretation: '新的单牌解读' },
+      error: null,
+    }));
+    const select = vi.fn(() => ({ maybeSingle }));
+    const eq = vi.fn(() => ({ select }));
+    const update = vi.fn(() => ({ eq }));
+    const fake = {
+      auth: {
+        getUser: vi.fn(async () => ({ data: { user: { id: 'user' } }, error: null })),
+      },
+      from: vi.fn(() => ({ update })),
+    } as unknown as SupabaseClient;
+    const repository = new SupabaseReadingRepository(fake);
+    const listener = vi.fn();
+    repository.subscribe(listener);
+
+    const result = await repository.updateReadingCardInterpretation(
+      card.id,
+      '  新的单牌解读  ',
+    );
+
+    expect(fake.from).toHaveBeenCalledWith('reading_cards');
+    expect(update).toHaveBeenCalledWith({ interpretation: '新的单牌解读' });
+    expect(eq).toHaveBeenCalledWith('id', card.id);
+    expect(result.interpretation).toBe('新的单牌解读');
     expect(listener).toHaveBeenCalledOnce();
   });
   it('keeps the Reading form available before the optional question-tags migration is deployed', async () => {

@@ -110,6 +110,10 @@ describe('SupabaseDrawSessionRepository atomic adapter', () => {
     const created = await repository.create(input());
 
     expect(created.id).toBe(sessionRow.id);
+    expect(created.cards[0]).toMatchObject({
+      id: cardRow.id,
+      drawSessionId: sessionRow.id,
+    });
     expect(fake.rpc).toHaveBeenCalledWith('persist_draw_session_draft', {
       p_draw_session_id: null,
       p_expected_version: null,

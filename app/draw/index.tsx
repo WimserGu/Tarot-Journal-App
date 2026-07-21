@@ -1,3 +1,4 @@
+import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -13,16 +14,21 @@ import {
 import { tarotCards } from '@/domain/tarotCards';
 import { DrawToolbar } from '@/features/draw/components/DrawToolbar';
 import {
-  CardArtworkPreloader,
-  CARD_TABLE_HEIGHT,
-  CARD_TABLE_WIDTH,
-} from '@/features/draw/components/CardArtwork';
+  buildAIPromptText,
+  buildPlainCopyText,
+  canCopyRevealedReading,
+  COPY_READING_FEEDBACK,
+  copyReadingText,
+  readingCopyPosition,
+  readingCopySpreadType,
+  type BuildReadingCopyTextInput,
+} from '@/features/draw/copyReadingPrompt';
+import { CARD_TABLE_HEIGHT, CARD_TABLE_WIDTH } from '@/features/draw/components/CardArtwork';
 import { DraggableTableCard } from '@/features/draw/components/DraggableTableCard';
-import { FaceDownCard } from '@/features/draw/components/FaceDownCard';
 import { FocusCardModal } from '@/features/draw/components/FocusCardModal';
-import { ObservationOverlay } from '@/features/draw/components/ObservationOverlay';
 import { RevealCard } from '@/features/draw/components/RevealCard';
 import { RevealProgress } from '@/features/draw/components/RevealProgress';
+import { SpreadPlacementGuides } from '@/features/draw/components/SpreadPlacementGuides';
 import { TableEdge } from '@/features/draw/components/TableEdge';
 import { TarotTableSurface } from '@/features/draw/components/TarotTableSurface';
 import { createHiddenDeck, remainingHiddenDeck } from '@/features/draw/hiddenDeck';
@@ -34,12 +40,7 @@ import {
   reversalModeForDraw,
 } from '@/features/draw/freeTableReversal';
 import { reversalAccessibilityLabel } from '@/features/draw/reversalPresentation';
-import {
-  revealCard,
-  ritualState,
-  setCardNote,
-  setObservationMode,
-} from '@/features/draw/drawRitual';
+import { revealCard, ritualState, setCardNote } from '@/features/draw/drawRitual';
 import { setActiveDrawSession } from '@/features/draw/drawSessionStore';
 import {
   DEFAULT_DRAW_CONFIGURATION,
@@ -49,6 +50,7 @@ import {
 } from '@/features/draw/drawTypes';
 import {
   nextTableZIndex,
+  initialTablePlacement,
   placementFromWindowDrop,
   tablePlacementKey,
   tableStateForSession,
@@ -63,7 +65,10 @@ import {
 } from '@/features/draw/tableZoom';
 import { drawSessionRepository } from '@/repositories/repositoryFactory';
 import { spreadRepository } from '@/features/spreads/spreadRepository';
-import { preloadTarotCardFront } from '@/features/tarot/artwork/tarotArtworkPreload';
+import {
+  preloadTarotCardBack,
+  preloadTarotCardFront,
+} from '@/features/tarot/artwork/tarotArtworkPreload';
 import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -90,9 +95,20 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
+  const [copyNotice, setCopyNotice] = useState<string | null>(null);
   const [tableBounds, setTableBounds] = useState({ width: 0, height: 0 });
   const [windowTableBounds, setWindowTableBounds] = useState<WindowTableBounds | null>(null);
   const tableViewportRef = useRef<TableViewportTransform>(IDENTITY_TABLE_VIEWPORT);
+  const copyNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (copyNoticeTimer.current) clearTimeout(copyNoticeTimer.current);
+    },
+    [],
+  );
+  useEffect(() => {
+    void preloadTarotCardBack();
+  }, []);
   useEffect(() => {
     tableViewportRef.current = IDENTITY_TABLE_VIEWPORT;
   }, [session?.id]);
@@ -233,7 +249,7 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
       currentSession.configuration,
       `position:${index}`,
       index,
-      initialPlacement,
+      initialTablePlacement(currentSession.configuration.spreadId, index, initialPlacement),
     );
     persist({
       ...currentSession,
@@ -412,17 +428,86 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
     session.configuration.spreadId === 'free-table'
       ? session.cards.length > 0
       : session.cards.length === maximumCards;
+  const canBeginReflection = canFinish && ritual.stage === 'reflection';
   const positionTitle = (index: number) =>
     session.configuration.spreadId === 'free-table'
       ? `Card ${index + 1}`
       : (spreadRepository.getSpread(session.configuration.spreadId)?.positions[index]?.title ??
         `Card ${index + 1}`);
+  const spread = spreadRepository.getSpread(session.configuration.spreadId);
+  const copyInput: BuildReadingCopyTextInput = {
+    question: session.configuration.questionText,
+    spreadType: readingCopySpreadType(session.configuration.spreadId),
+    spreadName:
+      session.configuration.spreadId === 'free-table' ? '自由牌阵' : (spread?.name ?? '自定义牌阵'),
+    orientationMode: session.configuration.reversalMode,
+    cards: session.cards.map((card) => {
+      const positionIndex = card.positionIndex;
+      const spreadPosition =
+        spread?.positions.find((position) => position.id === card.spreadPositionId) ??
+        spread?.positions[positionIndex];
+      const storedPositionName = card.positionSnapshot?.trim();
+      const isGeneratedFreePosition =
+        session.configuration.spreadId === 'free-table' &&
+        (storedPositionName === `Card ${positionIndex + 1}` ||
+          storedPositionName === `第${positionIndex + 1}张`);
+      const position = readingCopyPosition(
+        card.spreadPositionId,
+        isGeneratedFreePosition ? null : storedPositionName || spreadPosition?.title,
+        spreadPosition?.description,
+      );
+      return {
+        cardName: cardsById.get(card.tarotCardId)?.name_zh ?? '',
+        orientation: card.orientation,
+        reversalVariant: card.reversalVariant,
+        positionName: position.name,
+        positionDescription: position.description,
+        order: positionIndex + 1,
+      };
+    }),
+  };
+  const requiredCopyCardCount =
+    session.configuration.spreadId === 'single-card'
+      ? 1
+      : session.configuration.spreadId === 'three-cards'
+        ? 3
+        : session.cards.length;
+  const canCopy = canCopyRevealedReading(
+    copyInput,
+    ritual.revealedPositionIndexes.map((index) => index + 1),
+    requiredCopyCardCount,
+  );
+  const showCopyNotice = (message: string) => {
+    setCopyNotice(message);
+    if (copyNoticeTimer.current) clearTimeout(copyNoticeTimer.current);
+    copyNoticeTimer.current = setTimeout(() => setCopyNotice(null), 2600);
+  };
+  const copyCurrentReading = async (kind: 'plain' | 'ai') => {
+    if (!canCopy) {
+      showCopyNotice(COPY_READING_FEEDBACK.unavailable);
+      return;
+    }
+    const result = await copyReadingText(
+      copyInput,
+      kind === 'plain' ? buildPlainCopyText : buildAIPromptText,
+      Clipboard.setStringAsync,
+    );
+    showCopyNotice(
+      result === 'failure'
+        ? COPY_READING_FEEDBACK.failure
+        : kind === 'plain'
+          ? COPY_READING_FEEDBACK.plainSuccess
+          : COPY_READING_FEEDBACK.aiSuccess,
+    );
+  };
   const focused = session.cards.find((card) => card.id === focusedId) ?? null;
   const tableState = tableStateForSession(session);
   const dragZIndex = nextTableZIndex(tableState);
+  const hasPresetPlacements =
+    session.configuration.spreadId === 'single-card' ||
+    session.configuration.spreadId === 'three-cards';
   return (
     <SafeAreaView style={styles.tableScreen}>
-      <CardArtworkPreloader cardIds={session.cards.map((card) => card.tarotCardId)} />
       <View style={styles.questionArea}>
         <Text variant="title" style={styles.question}>
           {session.configuration.questionText}
@@ -435,6 +520,7 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
       </View>
       <TarotTableSurface
         empty={session.cards.length === 0}
+        emptyMessage={hasPresetPlacements ? null : undefined}
         key={session.id}
         onLayout={(event) => setTableBounds(event.nativeEvent.layout)}
         onViewportChange={(viewport) => {
@@ -442,6 +528,14 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
         }}
         onWindowBoundsChange={setWindowTableBounds}
       >
+        {hasPresetPlacements && tableBounds.width > 0 && tableBounds.height > 0 ? (
+          <SpreadPlacementGuides
+            cardBounds={{ width: CARD_TABLE_WIDTH, height: CARD_TABLE_HEIGHT }}
+            occupiedCount={session.cards.length}
+            spreadId={session.configuration.spreadId}
+            tableBounds={tableBounds}
+          />
+        ) : null}
         {session.cards.map((card, index) => {
           const revealed = ritual.revealedPositionIndexes.includes(index);
           const cardName = cardsById.get(card.tarotCardId)?.name_zh ?? 'Unknown';
@@ -465,18 +559,14 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
               placement={placement}
               tableBounds={tableBounds}
             >
-              {revealed ? (
-                <RevealCard
-                  revealed
-                  label={positionTitle(index)}
-                  cardId={card.tarotCardId}
-                  name={cardName}
-                  orientation={card.orientation}
-                  reversalVariant={card.reversalVariant}
-                />
-              ) : (
-                <FaceDownCard label={positionTitle(index)} size="table" />
-              )}
+              <RevealCard
+                revealed={revealed}
+                label={positionTitle(index)}
+                cardId={card.tarotCardId}
+                name={cardName}
+                orientation={card.orientation}
+                reversalVariant={card.reversalVariant}
+              />
             </DraggableTableCard>
           );
         })}
@@ -506,24 +596,13 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
           <Text style={styles.tableMessage}>此牌阵的牌已全部选完，你仍可按任意顺序揭示。</Text>
         </View>
       )}
-      {!ritual.isObserving ? (
-        <DrawToolbar
-          disabled={false}
-          canFinish={canFinish}
-          onFinish={() =>
-            persist({
-              ...session,
-              configuration: {
-                ...session.configuration,
-                ritual: { ...ritual, stage: 'reflection' },
-              },
-            })
-          }
-          onObserve={() => persist(setObservationMode(session, true))}
-          onHistory={() => router.push('/draw/history' as never)}
-        />
-      ) : null}
-      {ritual.stage === 'reflection' ? (
+      <DrawToolbar
+        disabled={false}
+        canCopy={canCopy}
+        onCopy={() => void copyCurrentReading('plain')}
+        onAICopy={() => void copyCurrentReading('ai')}
+      />
+      {canBeginReflection ? (
         <View style={styles.reflectionAction}>
           <Button
             label="Begin Reflection"
@@ -533,9 +612,6 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
             }}
           />
         </View>
-      ) : null}
-      {ritual.isObserving ? (
-        <ObservationOverlay onDismiss={() => persist(setObservationMode(session, false))} />
       ) : null}
       {focused ? (
         <FocusCardModal
@@ -552,6 +628,24 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
         />
       ) : null}
       {error ? <Text style={styles.tableError}>{error}</Text> : null}
+      {copyNotice ? (
+        <View
+          accessibilityLiveRegion="polite"
+          pointerEvents="none"
+          style={[
+            styles.copyToast,
+            {
+              backgroundColor: theme.colors.glassElevated,
+              borderColor: theme.colors.glassBorder,
+              borderRadius: theme.radii.pill,
+            },
+          ]}
+        >
+          <Text variant="caption" style={styles.copyToastText}>
+            {copyNotice}
+          </Text>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -613,6 +707,20 @@ function createStyles(theme: AppTheme) {
       justifyContent: 'center',
       minHeight: 72,
       padding: theme.spacing.md,
+    },
+    copyToast: {
+      alignSelf: 'center',
+      borderWidth: 1,
+      bottom: 78,
+      maxWidth: '90%',
+      paddingHorizontal: theme.spacing.md,
+      paddingVertical: theme.spacing.sm,
+      position: 'absolute',
+      zIndex: 30,
+    },
+    copyToastText: {
+      color: theme.colors.textPrimary,
+      textAlign: 'center',
     },
     question: {
       color: theme.colors.textPrimary,

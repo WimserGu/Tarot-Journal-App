@@ -1,0 +1,1 @@
+export const RECORD_TEXT_MAX_LENGTH = 250;

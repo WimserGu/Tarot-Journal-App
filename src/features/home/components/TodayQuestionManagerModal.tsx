@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react';
-import { Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  Keyboard,
+  KeyboardAvoidingView,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 
 import { GlassPanel, MoonButton, MysticText } from '@/components/mystic';
 import type { QuestionTemplate, Topic } from '@/domain/types';
@@ -26,6 +36,10 @@ export function TodayQuestionManagerModal({
   const [frequency, setFrequency] = useState<'daily' | 'weekly'>('daily');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const close = () => {
+    Keyboard.dismiss();
+    onClose();
+  };
 
   useEffect(() => {
     if (!visible) return;
@@ -47,7 +61,7 @@ export function TodayQuestionManagerModal({
         template: editing ?? undefined,
       });
       onSaved(saved);
-      onClose();
+      close();
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : '暂时无法保存固定问题。');
     } finally {
@@ -56,110 +70,142 @@ export function TodayQuestionManagerModal({
   };
 
   return (
-    <Modal animationType="fade" onRequestClose={onClose} transparent visible={visible}>
-      <View style={[styles.backdrop, { backgroundColor: theme.colors.overlay }]}>
-        <GlassPanel style={styles.panel} variant="elevated">
-          <MysticText variant="pageTitle">{editing ? '修改固定问题' : '添加固定问题'}</MysticText>
-          <MysticText variant="caption">固定问题会按相同模板汇总历史牌面。</MysticText>
-          <MysticText variant="cardTitle">问题</MysticText>
-          <TextInput
-            accessibilityLabel="固定问题内容"
-            autoFocus
-            multiline
-            onChangeText={setQuestionText}
-            placeholder="例如：今日日运如何？"
-            placeholderTextColor={theme.colors.textMuted}
-            style={{
-              backgroundColor: theme.colors.glassSubtle,
-              borderColor: theme.colors.glassBorder,
-              borderRadius: theme.radii.md,
-              borderWidth: 1,
-              color: theme.colors.textPrimary,
-              fontSize: theme.typography.body,
-              minHeight: 92,
-              padding: theme.spacing.md,
-              textAlignVertical: 'top',
-            }}
-            value={questionText}
-          />
-          <MysticText variant="cardTitle">所属 Topic</MysticText>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-            {topics.map((topic) => {
-              const selected = topicId === topic.id;
-              return (
-                <Pressable
-                  accessibilityRole="radio"
-                  accessibilityState={{ disabled: editing !== null, selected }}
-                  disabled={editing !== null}
-                  key={topic.id}
-                  onPress={() => setTopicId(topic.id)}
-                  style={({ pressed }) => ({
-                    backgroundColor: selected ? theme.colors.primary : theme.colors.glassSubtle,
-                    borderColor: selected ? theme.colors.primarySoft : theme.colors.glassBorder,
-                    borderRadius: theme.radii.pill,
-                    borderWidth: 1,
-                    minHeight: 42,
-                    justifyContent: 'center',
-                    opacity: editing ? theme.opacity.disabled : pressed ? theme.opacity.pressed : 1,
-                    paddingHorizontal: theme.spacing.md,
-                  })}
-                >
-                  <MysticText variant="caption">{topic.title}</MysticText>
-                </Pressable>
-              );
-            })}
-          </View>
-          <MysticText variant="cardTitle">提醒频率</MysticText>
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-            {(
-              [
-                ['daily', '每日'],
-                ['weekly', '每周'],
-              ] as const
-            ).map(([value, label]) => {
-              const selected = frequency === value;
-              return (
-                <Pressable
-                  accessibilityRole="radio"
-                  accessibilityState={{ selected }}
-                  key={value}
-                  onPress={() => setFrequency(value)}
-                  style={({ pressed }) => ({
-                    backgroundColor: selected ? theme.colors.primary : theme.colors.glassSubtle,
-                    borderColor: selected ? theme.colors.primarySoft : theme.colors.glassBorder,
-                    borderRadius: theme.radii.pill,
-                    borderWidth: 1,
-                    minHeight: 42,
-                    justifyContent: 'center',
-                    opacity: pressed ? theme.opacity.pressed : 1,
-                    paddingHorizontal: theme.spacing.md,
-                  })}
-                >
-                  <MysticText variant="caption">{label}</MysticText>
-                </Pressable>
-              );
-            })}
-          </View>
-          {topics.length === 0 ? (
-            <MysticText style={{ color: theme.colors.danger }}>请先创建一个 Topic。</MysticText>
-          ) : null}
-          {error ? <MysticText style={{ color: theme.colors.danger }}>{error}</MysticText> : null}
-          <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-            <MoonButton
-              disabled={saving || !questionText.trim() || !topicId}
-              label="保存问题"
-              loading={saving}
-              onPress={() => void save()}
-            />
-            <MoonButton disabled={saving} label="取消" onPress={onClose} variant="ghost" />
-          </View>
-        </GlassPanel>
-      </View>
+    <Modal
+      animationType="fade"
+      onRequestClose={close}
+      presentationStyle="overFullScreen"
+      transparent
+      visible={visible}
+    >
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={[styles.backdrop, { backgroundColor: theme.colors.overlay }]}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardDismissMode={Platform.OS === 'ios' ? 'interactive' : 'on-drag'}
+          keyboardShouldPersistTaps="handled"
+          style={styles.scroll}
+        >
+          <Pressable accessible={false} onPress={Keyboard.dismiss} style={styles.panelPressable}>
+            <GlassPanel style={styles.panel} variant="elevated">
+              <MysticText variant="pageTitle">
+                {editing ? '修改固定问题' : '添加固定问题'}
+              </MysticText>
+              <MysticText variant="caption">固定问题会按相同模板汇总历史牌面。</MysticText>
+              <MysticText variant="cardTitle">问题</MysticText>
+              <TextInput
+                accessibilityLabel="固定问题内容"
+                blurOnSubmit
+                multiline
+                onChangeText={setQuestionText}
+                onPressIn={(event) => event.stopPropagation()}
+                placeholder="例如：今日日运如何？"
+                placeholderTextColor={theme.colors.textMuted}
+                returnKeyType="done"
+                style={{
+                  backgroundColor: theme.colors.glassSubtle,
+                  borderColor: theme.colors.glassBorder,
+                  borderRadius: theme.radii.md,
+                  borderWidth: 1,
+                  color: theme.colors.textPrimary,
+                  fontSize: theme.typography.body,
+                  minHeight: 92,
+                  padding: theme.spacing.md,
+                  textAlignVertical: 'top',
+                }}
+                value={questionText}
+              />
+              <MysticText variant="cardTitle">所属 Topic</MysticText>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+                {topics.map((topic) => {
+                  const selected = topicId === topic.id;
+                  return (
+                    <Pressable
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected }}
+                      key={topic.id}
+                      onPress={() => {
+                        Keyboard.dismiss();
+                        setTopicId(topic.id);
+                      }}
+                      style={({ pressed }) => ({
+                        backgroundColor: selected ? theme.colors.primary : theme.colors.glassSubtle,
+                        borderColor: selected ? theme.colors.primarySoft : theme.colors.glassBorder,
+                        borderRadius: theme.radii.pill,
+                        borderWidth: 1,
+                        minHeight: 42,
+                        justifyContent: 'center',
+                        opacity: pressed ? theme.opacity.pressed : 1,
+                        paddingHorizontal: theme.spacing.md,
+                      })}
+                    >
+                      <MysticText variant="caption">{topic.title}</MysticText>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <MysticText variant="cardTitle">提醒频率</MysticText>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+                {(
+                  [
+                    ['daily', '每日'],
+                    ['weekly', '每周'],
+                  ] as const
+                ).map(([value, label]) => {
+                  const selected = frequency === value;
+                  return (
+                    <Pressable
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected }}
+                      key={value}
+                      onPress={() => {
+                        Keyboard.dismiss();
+                        setFrequency(value);
+                      }}
+                      style={({ pressed }) => ({
+                        backgroundColor: selected ? theme.colors.primary : theme.colors.glassSubtle,
+                        borderColor: selected ? theme.colors.primarySoft : theme.colors.glassBorder,
+                        borderRadius: theme.radii.pill,
+                        borderWidth: 1,
+                        minHeight: 42,
+                        justifyContent: 'center',
+                        opacity: pressed ? theme.opacity.pressed : 1,
+                        paddingHorizontal: theme.spacing.md,
+                      })}
+                    >
+                      <MysticText variant="caption">{label}</MysticText>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {topics.length === 0 ? (
+                <MysticText style={{ color: theme.colors.danger }}>请先创建一个 Topic。</MysticText>
+              ) : null}
+              {error ? (
+                <MysticText style={{ color: theme.colors.danger }}>{error}</MysticText>
+              ) : null}
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+                <MoonButton
+                  disabled={saving || !questionText.trim() || !topicId}
+                  label="保存问题"
+                  loading={saving}
+                  onPress={() => void save()}
+                />
+                <MoonButton disabled={saving} label="取消" onPress={close} variant="ghost" />
+              </View>
+            </GlassPanel>
+          </Pressable>
+        </ScrollView>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  backdrop: { flex: 1, justifyContent: 'center', padding: 20 },
-  panel: { alignSelf: 'center', maxWidth: 680, width: '100%' },
+  backdrop: { flex: 1 },
+  panel: { width: '100%' },
+  panelPressable: { alignSelf: 'center', maxWidth: 680, width: '100%' },
+  scroll: { flex: 1 },
+  scrollContent: { flexGrow: 1, justifyContent: 'center', padding: 20 },
 });

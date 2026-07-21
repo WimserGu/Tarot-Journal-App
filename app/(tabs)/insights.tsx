@@ -8,6 +8,7 @@ import { ReadingTraceLinks } from '@/features/statistics/components/ReadingTrace
 import { readingDetailRoute } from '@/features/statistics/statisticsPageModel';
 import { calculateStatistics } from '@/features/statistics/statisticsService';
 import { reversalStateLabel } from '@/features/draw/reversalPresentation';
+import { InsightsDatePickerModal } from '@/features/statistics/components/InsightsDatePickerModal';
 import {
   applyInsightsDatePreset,
   filterInsightCardChoices,
@@ -25,6 +26,7 @@ import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 type CardDirectionFilter = 'all' | 'upright' | 'reversed' | 'left' | 'right';
+type DatePickerField = 'from' | 'to';
 
 function matchesCardDirection(
   orientation: 'upright' | 'reversed',
@@ -60,6 +62,7 @@ export default function InsightsScreen() {
   const [activeView, setActiveView] = useState<InsightsView>('overview');
   const [filtersExpanded, setFiltersExpanded] = useState(false);
   const [datePreset, setDatePreset] = useState<InsightsDatePreset>('all');
+  const [datePickerField, setDatePickerField] = useState<DatePickerField | null>(null);
   const [showAllStreaks, setShowAllStreaks] = useState(false);
   const [cardQuery, setCardQuery] = useState('');
   const [showCardResults, setShowCardResults] = useState(false);
@@ -195,6 +198,7 @@ export default function InsightsScreen() {
             {(
               [
                 ['all', '全部'],
+                ['today', '今天'],
                 ['7days', '最近 7 天'],
                 ['30days', '最近 30 天'],
                 ['custom', '自定义'],
@@ -210,28 +214,32 @@ export default function InsightsScreen() {
           </View>
           {datePreset === 'custom' ? (
             <View style={styles.dateInputs}>
-              <TextInput
-                accessibilityLabel="开始日期"
-                onChangeText={(dateFrom) =>
-                  setFilter((current) => ({ ...current, dateFrom: dateFrom || undefined }))
-                }
-                placeholder="开始日期 YYYY-MM-DD"
-                placeholderTextColor={theme.colors.textMuted}
-                style={[styles.input, styles.dateInput]}
+              <DateField
+                label="开始日期"
+                onPress={() => setDatePickerField('from')}
                 value={filter.dateFrom ?? ''}
               />
-              <TextInput
-                accessibilityLabel="结束日期"
-                onChangeText={(dateTo) =>
-                  setFilter((current) => ({ ...current, dateTo: dateTo || undefined }))
-                }
-                placeholder="结束日期 YYYY-MM-DD"
-                placeholderTextColor={theme.colors.textMuted}
-                style={[styles.input, styles.dateInput]}
+              <DateField
+                label="结束日期"
+                onPress={() => setDatePickerField('to')}
                 value={filter.dateTo ?? ''}
               />
             </View>
           ) : null}
+          <InsightsDatePickerModal
+            label={datePickerField === 'from' ? '选择开始日期' : '选择结束日期'}
+            onClose={() => setDatePickerField(null)}
+            onSelect={(value) => {
+              if (datePickerField === 'from') {
+                setFilter((current) => ({ ...current, dateFrom: value }));
+              }
+              if (datePickerField === 'to') {
+                setFilter((current) => ({ ...current, dateTo: value }));
+              }
+            }}
+            value={datePickerField === 'from' ? filter.dateFrom : filter.dateTo}
+            visible={datePickerField !== null}
+          />
           <View style={styles.wrap}>
             <FilterButton
               active={filter.includeDrafts}
@@ -609,6 +617,31 @@ function FilterButton({
     </Pressable>
   );
 }
+function DateField({
+  label,
+  onPress,
+  value,
+}: {
+  label: string;
+  onPress: () => void;
+  value: string;
+}) {
+  const { styles, theme } = useInsightsStyles();
+  return (
+    <Pressable
+      accessibilityLabel={`${label}，${value || '未选择'}`}
+      accessibilityRole="button"
+      onPress={onPress}
+      style={({ pressed }) => [styles.dateField, styles.dateInput, pressed ? styles.pressed : null]}
+    >
+      <View style={styles.dateFieldCopy}>
+        <Text variant="muted">{label}</Text>
+        <Text>{value || '选择日期'}</Text>
+      </View>
+      <Ionicons color={theme.colors.primarySoft} name="calendar-outline" size={21} />
+    </Pressable>
+  );
+}
 function Metric({ label, value, onPress }: { label: string; value: number; onPress?: () => void }) {
   const { styles } = useInsightsStyles();
   return (
@@ -691,6 +724,20 @@ function createStyles(theme: AppTheme) {
     dateInput: {
       flex: 1,
       minWidth: 180,
+    },
+    dateField: {
+      alignItems: 'center',
+      backgroundColor: theme.colors.glass,
+      borderColor: theme.colors.glassBorder,
+      borderRadius: theme.radii.md,
+      borderWidth: 1,
+      flexDirection: 'row',
+      justifyContent: 'space-between',
+      minHeight: 62,
+      paddingHorizontal: theme.spacing.md,
+    },
+    dateFieldCopy: {
+      gap: theme.spacing.xs,
     },
     dateInputs: {
       flexDirection: 'row',

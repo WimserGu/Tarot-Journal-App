@@ -29,4 +29,12 @@ describe('Moonlight Phase 3 surface migration', () => {
     expect(importSource).toContain('parseImportText');
     expect(importSource).toContain('importReviewedReadings');
   });
+
+  it('shows the assigned question tag or an explicit untagged state on Topic records', () => {
+    const topicDetailSource = source('app/topics/[topicId].tsx');
+
+    expect(topicDetailSource).toContain('reading.question_tag.name');
+    expect(topicDetailSource).toContain("'无标签'");
+    expect(topicDetailSource).toContain('name="pricetag-outline"');
+  });
 });

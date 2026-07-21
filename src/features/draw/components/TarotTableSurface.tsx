@@ -7,7 +7,13 @@ import {
   useRef,
   useState,
 } from 'react';
-import { LayoutChangeEvent, PanResponder, StyleSheet, View } from 'react-native';
+import {
+  type GestureResponderEvent,
+  LayoutChangeEvent,
+  PanResponder,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { MysticText as Text } from '@/components/mystic';
 import { useAppTheme } from '@/theme/useAppTheme';
 import type { WindowTableBounds } from '../tablePlacement';
@@ -29,14 +35,20 @@ export function useTarotTableScale(): number {
 export function TarotTableSurface({
   children,
   empty,
+  emptyMessage = '从下方牌河选择一张牌，轻触或拖到桌面。',
+  immersive = false,
   onLayout,
   onViewportChange,
   onWindowBoundsChange,
+  resetViewportKey = 0,
 }: PropsWithChildren<{
   empty: boolean;
+  emptyMessage?: string | null;
+  immersive?: boolean;
   onLayout?: (event: LayoutChangeEvent) => void;
   onViewportChange?: (viewport: TableViewportTransform) => void;
   onWindowBoundsChange?: (bounds: WindowTableBounds) => void;
+  resetViewportKey?: number;
 }>) {
   const { theme } = useAppTheme();
   const surfaceRef = useRef<View>(null);
@@ -49,6 +61,13 @@ export function TarotTableSurface({
   const pinchStartFocalPoint = useRef<{ x: number; y: number } | null>(null);
   const pinchStartViewport = useRef(IDENTITY_TABLE_VIEWPORT);
   const onViewportChangeRef = useRef(onViewportChange);
+  const lastTapAt = useRef(0);
+  const singleTouch = useRef<{
+    moved: boolean;
+    startedAt: number;
+    x: number;
+    y: number;
+  } | null>(null);
   useEffect(() => {
     onViewportChangeRef.current = onViewportChange;
   }, [onViewportChange]);
@@ -59,6 +78,11 @@ export function TarotTableSurface({
     setViewport(IDENTITY_TABLE_VIEWPORT);
     onViewportChangeRef.current?.(IDENTITY_TABLE_VIEWPORT);
   }, [empty]);
+  useEffect(() => {
+    viewportRef.current = IDENTITY_TABLE_VIEWPORT;
+    setViewport(IDENTITY_TABLE_VIEWPORT);
+    onViewportChangeRef.current?.(IDENTITY_TABLE_VIEWPORT);
+  }, [resetViewportKey]);
   const panResponder = useMemo(
     () =>
       PanResponder.create({
@@ -136,58 +160,138 @@ export function TarotTableSurface({
       onWindowBoundsChange?.(bounds);
     });
   };
+  const resetViewport = () => {
+    viewportRef.current = IDENTITY_TABLE_VIEWPORT;
+    setViewport(IDENTITY_TABLE_VIEWPORT);
+    onViewportChangeRef.current?.(IDENTITY_TABLE_VIEWPORT);
+  };
+  const handleTouchStart = (event: GestureResponderEvent) => {
+    if (!immersive) {
+      singleTouch.current = null;
+      return;
+    }
+    const touch = event.nativeEvent.touches[0];
+    singleTouch.current =
+      event.nativeEvent.touches.length === 1 && touch
+        ? {
+            moved: false,
+            startedAt: Date.now(),
+            x: touch.pageX,
+            y: touch.pageY,
+          }
+        : null;
+  };
+  const handleTouchMove = (event: GestureResponderEvent) => {
+    const tracked = singleTouch.current;
+    const touch = event.nativeEvent.touches[0];
+    if (!tracked || !touch) return;
+    if (Math.hypot(touch.pageX - tracked.x, touch.pageY - tracked.y) > 8) {
+      tracked.moved = true;
+    }
+  };
+  const handleTouchEnd = () => {
+    const tracked = singleTouch.current;
+    singleTouch.current = null;
+    if (!tracked || tracked.moved || Date.now() - tracked.startedAt > 260) return;
+    const now = Date.now();
+    if (now - lastTapAt.current <= 300) {
+      lastTapAt.current = 0;
+      resetViewport();
+      return;
+    }
+    lastTapAt.current = now;
+  };
   return (
     <View
       accessibilityLabel="Tarot table"
       accessibilityHint="Use two fingers to pinch and resize the cards on the table"
       onLayout={handleLayout}
+      onTouchEnd={handleTouchEnd}
+      onTouchMove={handleTouchMove}
+      onTouchStart={handleTouchStart}
       ref={surfaceRef}
       style={[
         styles.surface,
         {
-          backgroundColor: theme.colors.backgroundMid,
+          backgroundColor: immersive ? theme.colors.backgroundDeep : theme.colors.backgroundMid,
           borderColor: theme.colors.glassBorder,
           borderRadius: theme.radii.lg,
         },
       ]}
       {...panResponder.panHandlers}
     >
-      {empty ? (
+      {immersive ? (
+        <View
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
+          pointerEvents="none"
+          style={StyleSheet.absoluteFill}
+        >
+          <View
+            style={[styles.tableGlow, { backgroundColor: theme.colors.backgroundSoft }]}
+          />
+          <View style={[styles.tableFog, { backgroundColor: theme.colors.glassSubtle }]} />
+          {TABLE_STARS.map(([left, top, size]) => (
+            <View
+              key={`${left}-${top}`}
+              style={[
+                styles.tableStar,
+                {
+                  backgroundColor: theme.colors.star,
+                  height: size,
+                  left,
+                  top,
+                  width: size,
+                },
+              ]}
+            />
+          ))}
+        </View>
+      ) : null}
+      {empty && emptyMessage ? (
         <View style={styles.empty}>
           <Text variant="muted" style={styles.placeholder}>
-            从下方牌河选择一张牌，轻触或拖到桌面。
+            {emptyMessage}
           </Text>
         </View>
-      ) : (
-        <TableScaleContext.Provider value={viewport.scale}>
+      ) : null}
+      <TableScaleContext.Provider value={viewport.scale}>
+        <View
+          style={[
+            styles.cards,
+            {
+              transform: [
+                { translateX: viewport.translation.x },
+                { translateY: viewport.translation.y },
+              ],
+            },
+          ]}
+        >
           <View
             style={[
               styles.cards,
               {
-                transform: [
-                  { translateX: viewport.translation.x },
-                  { translateY: viewport.translation.y },
-                ],
+                transform: [{ scale: viewport.scale }],
+                transformOrigin: [viewport.origin.x, viewport.origin.y, 0],
               },
             ]}
           >
-            <View
-              style={[
-                styles.cards,
-                {
-                  transform: [{ scale: viewport.scale }],
-                  transformOrigin: [viewport.origin.x, viewport.origin.y, 0],
-                },
-              ]}
-            >
-              {children}
-            </View>
+            {children}
           </View>
-        </TableScaleContext.Provider>
-      )}
+        </View>
+      </TableScaleContext.Provider>
     </View>
   );
 }
+
+const TABLE_STARS = [
+  ['9%', '14%', 2],
+  ['22%', '72%', 3],
+  ['48%', '21%', 2],
+  ['69%', '82%', 2],
+  ['87%', '33%', 3],
+  ['93%', '69%', 2],
+] as const;
 
 const styles = StyleSheet.create({
   cards: {
@@ -207,5 +311,28 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 360,
     overflow: 'hidden',
+  },
+  tableFog: {
+    borderRadius: 240,
+    bottom: '-24%',
+    height: '58%',
+    left: '-12%',
+    position: 'absolute',
+    transform: [{ rotate: '-9deg' }],
+    width: '78%',
+  },
+  tableGlow: {
+    borderRadius: 260,
+    height: '72%',
+    opacity: 0.18,
+    position: 'absolute',
+    right: '-30%',
+    top: '-26%',
+    width: '86%',
+  },
+  tableStar: {
+    borderRadius: 2,
+    opacity: 0.64,
+    position: 'absolute',
   },
 });

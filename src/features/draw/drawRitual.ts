@@ -1,4 +1,6 @@
 import type { DrawSession } from './drawTypes';
+import { RECORD_TEXT_MAX_LENGTH } from '../../domain/recordText';
+import { ValidationRepositoryError } from '../../repositories/repositoryErrors';
 
 export type DrawRitualStage = NonNullable<DrawSession['configuration']['ritual']>['stage'];
 
@@ -48,6 +50,12 @@ export function setObservationMode(session: DrawSession, isObserving: boolean): 
 }
 
 export function setCardNote(session: DrawSession, cardId: string, note: string): DrawSession {
+  if (note.length > RECORD_TEXT_MAX_LENGTH) {
+    throw new ValidationRepositoryError(
+      `临时观察备注不能超过 ${RECORD_TEXT_MAX_LENGTH} 个字符。`,
+      'drawCardNote',
+    );
+  }
   const ritual = ritualState(session);
   const cardNotes = { ...(ritual.cardNotes ?? {}) };
   if (note.trim()) cardNotes[cardId] = note;

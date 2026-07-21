@@ -26,7 +26,7 @@ export function DraggableTableCard({
   disabled: boolean;
   dragZIndex: number;
   onDragEnd: (placement: NormalizedTablePlacement) => void;
-  onTap: () => void;
+  onTap?: () => void;
   placement: NormalizedTablePlacement;
   tableBounds: TableBounds;
 }>) {
@@ -83,17 +83,23 @@ export function DraggableTableCard({
         },
       ]}
     >
-      <Pressable
-        accessibilityLabel={accessibilityLabel}
-        accessibilityRole="button"
-        disabled={disabled}
-        onPress={() => {
-          if (Date.now() >= suppressTapUntil.current) onTap();
-        }}
-        style={styles.pressable}
-      >
-        {children}
-      </Pressable>
+      {onTap ? (
+        <Pressable
+          accessibilityLabel={accessibilityLabel}
+          accessibilityRole="button"
+          disabled={disabled}
+          onPress={() => {
+            if (Date.now() >= suppressTapUntil.current) onTap();
+          }}
+          style={styles.pressable}
+        >
+          {children}
+        </Pressable>
+      ) : (
+        <View accessibilityLabel={accessibilityLabel} style={styles.pressable}>
+          {children}
+        </View>
+      )}
     </View>
   );
 }

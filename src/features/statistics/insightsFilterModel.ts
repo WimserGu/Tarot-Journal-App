@@ -7,14 +7,11 @@ export const INSIGHTS_VIEWS = [
 ] as const;
 
 export type InsightsView = (typeof INSIGHTS_VIEWS)[number]['id'];
-export type InsightsDatePreset = 'all' | '7days' | '30days' | 'custom';
+export type InsightsDatePreset = 'all' | 'today' | '7days' | '30days' | 'custom';
 
 export function filterInsightCardChoices<
   T extends { tarotCard: { name_zh: string; name_en: string } },
->(
-  cards: readonly T[],
-  query: string,
-): T[] {
+>(cards: readonly T[], query: string): T[] {
   const normalizedQuery = query.trim().toLocaleLowerCase('zh-CN');
   if (normalizedQuery.length === 0) return [...cards];
   return cards.filter(
@@ -38,6 +35,10 @@ export function applyInsightsDatePreset(
 ): StatisticsFilter {
   if (preset === 'all') return { ...filter, dateFrom: undefined, dateTo: undefined };
   if (preset === 'custom') return filter;
+  if (preset === 'today') {
+    const today = localDate(now);
+    return { ...filter, dateFrom: today, dateTo: today };
+  }
   const days = preset === '7days' ? 6 : 29;
   const start = new Date(now);
   start.setHours(12, 0, 0, 0);

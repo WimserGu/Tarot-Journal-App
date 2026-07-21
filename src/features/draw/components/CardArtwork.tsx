@@ -1,6 +1,10 @@
-import { memo, useEffect, useState } from 'react';
+import { memo, useEffect, useMemo, useState } from 'react';
 import { Animated, Image, StyleSheet, View } from 'react-native';
 import type { CardOrientation, ReversalVariant } from '@/domain/types';
+import {
+  type ArtworkReversalDisplay,
+  reversalVariantForArtworkDisplay,
+} from '@/features/draw/reversalPresentation';
 import { RWS_FALLBACK_FRONT_ASSET } from '@/features/tarot/artwork/rwsAssets';
 import {
   artworkRotation,
@@ -9,13 +13,21 @@ import {
   getCardFrontSource,
 } from '@/features/tarot/artwork/tarotArtworkRegistry';
 
-export type ArtworkSize = 'river' | 'table' | 'focus' | 'picker';
+export type ArtworkSize =
+  | 'river'
+  | 'table'
+  | 'reviewCompact'
+  | 'review'
+  | 'focus'
+  | 'picker';
 
 export const TAROT_CARD_ASPECT_RATIO = 456 / 787;
 
 const dimensions = {
   river: { width: 74, height: 128 },
   table: { width: 82, height: 142 },
+  reviewCompact: { width: 76, height: 131 },
+  review: { width: 112, height: 193 },
   focus: { width: 240, height: 414 },
   picker: { width: 46, height: 79 },
 } as const;
@@ -29,18 +41,22 @@ export const TarotCardArtworkImage = memo(function TarotCardArtworkImage({
   side,
   orientation = 'upright',
   reversalVariant = null,
+  reversalDisplay = 'traditional',
   animatedRotation,
   size = 'table',
   accessibilityLabel,
+  onLoad,
 }: {
   deckThemeId?: string;
   tarotCardId?: number;
   side: 'front' | 'back';
   orientation?: CardOrientation;
   reversalVariant?: ReversalVariant;
+  reversalDisplay?: ArtworkReversalDisplay;
   animatedRotation?: Animated.AnimatedInterpolation<string | number>;
   size?: ArtworkSize;
   accessibilityLabel?: string;
+  onLoad?: () => void;
 }) {
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [deckThemeId, side, tarotCardId]);
@@ -50,12 +66,32 @@ export const TarotCardArtworkImage = memo(function TarotCardArtworkImage({
       : side === 'back'
         ? getCardBackSource(deckThemeId)
         : getCardFrontSource(deckThemeId, tarotCardId!);
+  const cachedSource = useMemo(() => {
+    const resolved = Image.resolveAssetSource(source);
+    if (!resolved?.uri) return source;
+    return {
+      cache: 'force-cache' as const,
+      height: resolved.height,
+      scale: resolved.scale,
+      uri: resolved.uri,
+      width: resolved.width,
+    };
+  }, [source]);
   const label =
     accessibilityLabel ?? (side === 'back' ? '未揭示的塔罗牌' : `塔罗牌 ${tarotCardId ?? '未知'}`);
 
+  const displayedReversalVariant = reversalVariantForArtworkDisplay(
+    reversalVariant,
+    reversalDisplay,
+  );
+
   return (
     <View
-      style={[styles.frame, side === 'front' ? styles.frontFrame : null, dimensions[size]]}
+      style={[
+        styles.frame,
+        side === 'front' ? styles.frontFrame : styles.backFrame,
+        dimensions[size],
+      ]}
       testID={`tarot-artwork-${side}`}
     >
       {side === 'back' || animatedRotation === undefined ? (
@@ -63,11 +99,16 @@ export const TarotCardArtworkImage = memo(function TarotCardArtworkImage({
           accessibilityLabel={label}
           fadeDuration={0}
           onError={() => setFailed(true)}
+          onLoad={onLoad}
+          onLoadEnd={onLoad}
+          resizeMethod="resize"
           resizeMode="contain"
-          source={source}
+          source={cachedSource}
           style={[
             styles.image,
-            side === 'front' ? { transform: artworkRotation(orientation, reversalVariant) } : null,
+            side === 'front'
+              ? { transform: artworkRotation(orientation, displayedReversalVariant) }
+              : null,
           ]}
         />
       ) : (
@@ -75,14 +116,17 @@ export const TarotCardArtworkImage = memo(function TarotCardArtworkImage({
           accessibilityLabel={label}
           fadeDuration={0}
           onError={() => setFailed(true)}
+          onLoad={onLoad}
+          onLoadEnd={onLoad}
+          resizeMethod="resize"
           resizeMode="contain"
-          source={source}
+          source={cachedSource}
           style={[
             styles.image,
             {
               transform: animatedRotation
                 ? [{ rotate: animatedRotation }]
-                : artworkRotation(orientation, reversalVariant),
+                : artworkRotation(orientation, displayedReversalVariant),
             },
           ]}
         />
@@ -105,22 +149,28 @@ export const CardArtwork = memo(function CardArtwork({
   cardId,
   orientation,
   reversalVariant = null,
+  reversalDisplay = 'traditional',
   animatedRotation,
   size = 'table',
   accessibilityLabel,
+  onLoad,
 }: {
   cardId: number;
   orientation: CardOrientation;
   reversalVariant?: ReversalVariant;
+  reversalDisplay?: ArtworkReversalDisplay;
   animatedRotation?: Animated.AnimatedInterpolation<string | number>;
   size?: ArtworkSize;
   accessibilityLabel?: string;
+  onLoad?: () => void;
 }) {
   return (
     <TarotCardArtworkImage
       accessibilityLabel={accessibilityLabel}
       animatedRotation={animatedRotation}
       orientation={orientation}
+      onLoad={onLoad}
+      reversalDisplay={reversalDisplay}
       reversalVariant={reversalVariant}
       side="front"
       size={size}
@@ -157,6 +207,10 @@ export const CardArtworkPreloader = memo(function CardArtworkPreloader({
 });
 
 const styles = StyleSheet.create({
+  backFrame: {
+    backgroundColor: '#123F37',
+    borderColor: '#D7B956',
+  },
   frame: {
     backgroundColor: '#E9E0CC',
     borderColor: '#D3C7AC',

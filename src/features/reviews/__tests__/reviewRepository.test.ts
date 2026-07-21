@@ -130,6 +130,9 @@ async function sharedContract(repository: ReviewRepository) {
     ).personalSummary,
   ).toBe('kept\nsummary');
   expect((await repository.updateSummary(created.id, null)).personalSummary).toBeNull();
+  await expect(repository.updateSummary(created.id, '记'.repeat(251))).rejects.toThrow(
+    '250 characters or fewer',
+  );
   await expect(repository.createReview(input)).rejects.toBeInstanceOf(ConflictRepositoryError);
   await repository.deleteReview(created.id);
   expect(await repository.getReview(created.id)).toBeNull();

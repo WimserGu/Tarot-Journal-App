@@ -32,6 +32,8 @@ import {
   buildTopicTimeline,
   ReadingNotFoundError,
   ReadingValidationError,
+  validateReadingInterpretation,
+  validateReadingCardInterpretation,
 } from '../features/readings/readingRepository';
 import type {
   TopicRepository,
@@ -90,6 +92,14 @@ function isLegacyReadingRpcSignature(error: DbError): boolean {
 }
 function mapError(error: DbError, operation: string): RepositoryError {
   if (!error) return new UnknownRepositoryError(operation);
+  if (
+    error.code === 'P0001' &&
+    error.message === 'question template with readings cannot change topic'
+  )
+    return new ConflictRepositoryError(
+      '已有历史记录的固定问题不能更换 Topic。',
+      operation,
+    );
   if (error.code === '42501' || /permission|row-level security/i.test(error.message ?? ''))
     return new ForbiddenRepositoryError(operation);
   if (error.code === '23505')
@@ -433,6 +443,40 @@ export class SupabaseReadingRepository extends SupabaseRepositoryBase implements
     if (!detail) throw new ReadingNotFoundError();
     this.notify();
     return detail.reading;
+  }
+  async updateReadingInterpretation(
+    id: UUID,
+    interpretation: string | null,
+  ): Promise<Reading> {
+    await this.requireUser();
+    const normalizedInterpretation = validateReadingInterpretation(interpretation);
+    const { data, error } = await this.client
+      .from('readings')
+      .update({ interpretation: normalizedInterpretation })
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
+    this.check(error, 'updateReadingInterpretation');
+    if (!data) throw new ReadingNotFoundError();
+    this.notify();
+    return mapReadingRow(data as Record<string, unknown>);
+  }
+  async updateReadingCardInterpretation(
+    id: UUID,
+    interpretation: string | null,
+  ) {
+    await this.requireUser();
+    const normalizedInterpretation = validateReadingCardInterpretation(interpretation);
+    const { data, error } = await this.client
+      .from('reading_cards')
+      .update({ interpretation: normalizedInterpretation })
+      .eq('id', id)
+      .select('*')
+      .maybeSingle();
+    this.check(error, 'updateReadingCardInterpretation');
+    if (!data) throw new ReadingNotFoundError();
+    this.notify();
+    return mapReadingCardRow(data as Record<string, unknown>);
   }
   async assignQuestionTag(input: BatchAssignQuestionTagInput): Promise<Reading[]> {
     await this.requireUser();

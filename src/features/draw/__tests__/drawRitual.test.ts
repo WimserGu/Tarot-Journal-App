@@ -9,6 +9,7 @@ import {
   startRitual,
 } from '../drawRitual';
 import { DEFAULT_DRAW_CONFIGURATION, type DrawSession } from '../drawTypes';
+import { ValidationRepositoryError } from '../../../repositories/repositoryErrors';
 
 const session: DrawSession = {
   id: 'session',
@@ -56,5 +57,10 @@ describe('draw ritual', () => {
       isObserving: true,
       cardNotes: { 'card-2': 'Important' },
     });
+  });
+  it('limits temporary observation notes to 250 characters', () => {
+    expect(() => setCardNote(session, 'card-1', '记'.repeat(251))).toThrow(
+      ValidationRepositoryError,
+    );
   });
 });

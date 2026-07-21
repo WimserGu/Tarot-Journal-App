@@ -1,5 +1,6 @@
 import { Modal, Pressable, StyleSheet, TextInput } from 'react-native';
 import { GlassPanel, MoonButton as Button, MysticText as Text } from '@/components/mystic';
+import { RECORD_TEXT_MAX_LENGTH } from '@/domain/recordText';
 import { useAppTheme } from '@/theme/useAppTheme';
 import type { CardOrientation, ReversalVariant } from '@/domain/types';
 import {
@@ -55,6 +56,7 @@ export function FocusCardModal({
             <Text>{reversalStateLabel(orientation, reversalVariant)}</Text>
             <TextInput
               accessibilityLabel="临时卡片备注"
+              maxLength={RECORD_TEXT_MAX_LENGTH}
               value={note}
               onChangeText={onNoteChange}
               multiline

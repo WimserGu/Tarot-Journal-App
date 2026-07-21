@@ -597,6 +597,30 @@ export default function TopicDetailScreen() {
                 </View>
               </View>
               <Text>{reading.question_text}</Text>
+              <View
+                style={[
+                  styles.recordTag,
+                  reading.question_tag ? styles.recordTagAssigned : styles.recordTagEmpty,
+                ]}
+              >
+                <Ionicons
+                  color={
+                    reading.question_tag ? theme.colors.primarySoft : theme.colors.textMuted
+                  }
+                  name="pricetag-outline"
+                  size={14}
+                />
+                <Text
+                  style={
+                    reading.question_tag
+                      ? styles.recordTagTextAssigned
+                      : styles.recordTagTextEmpty
+                  }
+                  variant="caption"
+                >
+                  {reading.question_tag ? reading.question_tag.name : '无标签'}
+                </Text>
+              </View>
               <Text variant="muted">{readingCardLabel(reading)}</Text>
             </Pressable>
           ))
@@ -658,6 +682,32 @@ function createStyles(theme: AppTheme) {
       flexWrap: 'wrap',
       gap: theme.spacing.sm,
       justifyContent: 'space-between',
+    },
+    recordTag: {
+      alignItems: 'center',
+      alignSelf: 'flex-start',
+      borderRadius: theme.radii.pill,
+      borderWidth: theme.borders.hairline,
+      flexDirection: 'row',
+      gap: theme.spacing.xs,
+      marginVertical: theme.spacing.xs,
+      paddingHorizontal: theme.spacing.sm,
+      paddingVertical: theme.spacing.xs,
+    },
+    recordTagAssigned: {
+      backgroundColor: theme.colors.glassElevated,
+      borderColor: theme.colors.primarySoft,
+    },
+    recordTagEmpty: {
+      backgroundColor: theme.colors.glassSubtle,
+      borderColor: theme.colors.glassBorder,
+    },
+    recordTagTextAssigned: {
+      color: theme.colors.primarySoft,
+      fontWeight: '700',
+    },
+    recordTagTextEmpty: {
+      color: theme.colors.textMuted,
     },
     recordAction: {
       alignItems: 'center',

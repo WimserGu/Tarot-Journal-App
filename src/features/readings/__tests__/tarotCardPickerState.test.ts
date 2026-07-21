@@ -8,6 +8,7 @@ import {
   filterTarotCards,
   hasActiveTarotCardPickerFilters,
   isTarotCardSelected,
+  resetTarotCardPickerFilters,
   toggleCardOrientation,
 } from '../tarotCardPickerState';
 
@@ -33,6 +34,15 @@ describe('tarot card picker state', () => {
         query: 'EIGHT OF SWORDS',
       }).map((card) => card.card_key),
     ).toEqual(['swords_eight']);
+  });
+
+  it('matches Arabic numerals in Chinese card-name searches', () => {
+    expect(
+      filterTarotCards(tarotCards, {
+        ...defaultTarotCardPickerFilters,
+        query: '星币10',
+      }).map((card) => card.card_key),
+    ).toEqual(['pentacles_ten']);
   });
 
   it('filters major arcana and each minor suit', () => {
@@ -69,6 +79,7 @@ describe('tarot card picker state', () => {
     const filters = { arcana: 'minor' as const, query: 'eight', suit: 'swords' as const };
 
     expect(hasActiveTarotCardPickerFilters(filters)).toBe(true);
+    expect(resetTarotCardPickerFilters()).toEqual(defaultTarotCardPickerFilters);
     expect(hasActiveTarotCardPickerFilters(defaultTarotCardPickerFilters)).toBe(false);
     expect(filterTarotCards(tarotCards, defaultTarotCardPickerFilters)).toHaveLength(78);
   });

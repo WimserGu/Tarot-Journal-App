@@ -1,5 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import type { UUID } from '../../domain/types';
+import { RECORD_TEXT_MAX_LENGTH } from '../../domain/recordText';
 import {
   ConflictRepositoryError,
   NotFoundRepositoryError,
@@ -14,7 +15,7 @@ import type {
   ReviewPeriodKey,
 } from './reviewTypes';
 
-export const REVIEW_SUMMARY_MAX_LENGTH = 5000;
+export const REVIEW_SUMMARY_MAX_LENGTH = RECORD_TEXT_MAX_LENGTH;
 export interface ReviewRepository {
   listReviews(filter?: ReviewListFilter): Promise<ReviewListItem[]>;
   getReview(id: UUID): Promise<Review | null>;

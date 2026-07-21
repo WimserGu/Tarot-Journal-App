@@ -29,4 +29,15 @@ describe('topicFormSchema', () => {
       isPinned: true,
     });
   });
+
+  it('limits the Topic record description to 250 characters', () => {
+    expect(
+      topicFormSchema.safeParse({
+        name: '长期议题',
+        description: '记'.repeat(251),
+        icon: 'book',
+        isPinned: false,
+      }).success,
+    ).toBe(false);
+  });
 });

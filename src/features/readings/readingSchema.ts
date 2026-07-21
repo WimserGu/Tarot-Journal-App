@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
 import type { CardEntrySource, ReadingStatus, ReversalVariant, UUID } from '../../domain/types';
+import { RECORD_TEXT_MAX_LENGTH } from '../../domain/recordText';
 
 import type { CreateReadingInput, ReadingCardInput } from './readingRepository';
 
@@ -54,7 +55,11 @@ export const readingCardFormSchema = z
     source: z.enum(['drawn', 'manual']).optional(),
     drawSessionId: z.string().nullable().optional(),
     spreadPositionId: z.string().nullable().optional(),
-    interpretation: z.string().trim().max(5000, '单牌解读不能超过 5000 个字符。').optional(),
+    interpretation: z
+      .string()
+      .trim()
+      .max(RECORD_TEXT_MAX_LENGTH, `单牌解读不能超过 ${RECORD_TEXT_MAX_LENGTH} 个字符。`)
+      .optional(),
   })
   .superRefine((value, context) => {
     if (value.orientation === 'upright' && value.reversalVariant !== null) {
@@ -84,7 +89,10 @@ export const readingFormSchema = z
     reading_date: z.string().refine(isValidLocalDate, '请输入有效日期，例如 2026-07-10。'),
     reading_time: z.string().refine(isValidLocalTime, '请输入有效时间，例如 08:30。'),
     cards: z.array(readingCardFormSchema),
-    interpretation: z.string().trim().max(5000, '总体解读不能超过 5000 个字符。'),
+    interpretation: z
+      .string()
+      .trim()
+      .max(RECORD_TEXT_MAX_LENGTH, `总体解读不能超过 ${RECORD_TEXT_MAX_LENGTH} 个字符。`),
   })
   .superRefine((value, context) => {
     if (value.question_mode === 'template' && value.question_template_id === null) {

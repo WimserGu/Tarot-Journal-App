@@ -1,4 +1,5 @@
 import type { FollowUpOutcome, ISODateTime, ReadingFollowUp, UUID } from '../../domain/types';
+import { RECORD_TEXT_MAX_LENGTH } from '../../domain/recordText';
 import {
   ConflictRepositoryError,
   NotFoundRepositoryError,
@@ -17,7 +18,7 @@ import type {
   UpdateFollowUpInput,
 } from './followUpTypes';
 
-export const FOLLOW_UP_REFLECTION_MAX_LENGTH = 5000;
+export const FOLLOW_UP_REFLECTION_MAX_LENGTH = RECORD_TEXT_MAX_LENGTH;
 const outcomes: FollowUpOutcome[] = [
   'happened',
   'partly_happened',

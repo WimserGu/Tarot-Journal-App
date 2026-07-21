@@ -13,6 +13,17 @@ export type WindowTableBounds = TableBounds & { x: number; y: number };
 
 const MAX_Z_INDEX = 1000;
 
+const PRESET_SPREAD_PLACEMENTS: Readonly<
+  Record<string, readonly NormalizedTablePlacement[]>
+> = {
+  'single-card': [{ x: 0.5, y: 0.5, zIndex: 1 }],
+  'three-cards': [
+    { x: 0.5, y: 0.12, zIndex: 1 },
+    { x: 0.2, y: 0.66, zIndex: 2 },
+    { x: 0.8, y: 0.66, zIndex: 3 },
+  ],
+};
+
 export function tablePlacementKey(card: Pick<DrawnCard, 'positionIndex'>): string {
   return `position:${card.positionIndex}`;
 }
@@ -30,6 +41,30 @@ export function defaultTablePlacement(index: number): NormalizedTablePlacement {
     y: clampNormalized(0.2 + row * 0.24),
     zIndex: index + 1,
   };
+}
+
+export function presetTablePlacements(
+  spreadId: string,
+): readonly NormalizedTablePlacement[] {
+  return PRESET_SPREAD_PLACEMENTS[spreadId] ?? [];
+}
+
+export function unoccupiedPresetTablePlacements(
+  spreadId: string,
+  occupiedCount: number,
+): readonly NormalizedTablePlacement[] {
+  return presetTablePlacements(spreadId).slice(Math.max(0, occupiedCount));
+}
+
+export function initialTablePlacement(
+  spreadId: string,
+  index: number,
+  requestedPlacement?: NormalizedTablePlacement,
+): NormalizedTablePlacement {
+  const preset = presetTablePlacements(spreadId)[index];
+  return preset
+    ? normalizeTablePlacement(preset, index)
+    : normalizeTablePlacement(requestedPlacement, index);
 }
 
 export function normalizeTablePlacement(

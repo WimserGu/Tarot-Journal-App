@@ -112,6 +112,11 @@ describe('MockReadingRepository', () => {
 
     const reading = await readings.createReading(input);
     expect((await readings.getReadingDetail(reading.id))?.question_tag?.name).toBe('对方的想法');
+    expect(
+      (await readings.listReadings({ topic_id: MOCK_TOPIC_IDS.relationship })).find(
+        (item) => item.reading.id === reading.id,
+      )?.question_tag?.name,
+    ).toBe('对方的想法');
     await expect(
       readings.createReading({ ...input, topic_id: MOCK_TOPIC_IDS.thesis }),
     ).rejects.toThrow('选择的问题标签不属于当前 Topic');

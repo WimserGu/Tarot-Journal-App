@@ -10,6 +10,13 @@ const atomicSql = readFileSync(
   resolve(process.cwd(), 'supabase/migrations/20260716133600_atomic_draw_session_persistence.sql'),
   'utf8',
 );
+const responseFixSql = readFileSync(
+  resolve(
+    process.cwd(),
+    'supabase/migrations/20260717063607_fix_draw_session_rpc_card_response.sql',
+  ),
+  'utf8',
+);
 
 describe('DrawSession migration', () => {
   it('creates isolated session and card tables with one active draft per user', () => {
@@ -57,5 +64,33 @@ describe('atomic DrawSession migration', () => {
   it('documents canonical equality as internal and not user-visible', () => {
     expect(atomicSql).toMatch(/canonical equality are internal/i);
     expect(atomicSql).toMatch(/must never be shown in product ui/i);
+  });
+});
+
+describe('DrawSession RPC card response fix', () => {
+  it('preserves the atomic implementations behind non-callable core functions', () => {
+    expect(responseFixSql).toMatch(/rename to persist_draw_session_draft_core/i);
+    expect(responseFixSql).toMatch(/rename to finalize_draw_session_core/i);
+    expect(responseFixSql).toMatch(
+      /revoke all on function public\.persist_draw_session_draft_core/i,
+    );
+    expect(responseFixSql).toMatch(/revoke all on function public\.finalize_draw_session_core/i);
+  });
+
+  it('returns complete persisted card identities from both public RPCs', () => {
+    expect(responseFixSql).toMatch(/create function public\.draw_session_card_response/i);
+    expect(responseFixSql).toMatch(/'id', card\.id/i);
+    expect(responseFixSql).toMatch(/'draw_session_id', card\.draw_session_id/i);
+    expect(
+      responseFixSql.match(/public\.draw_session_card_response\(v_session_id\)/gi),
+    ).toHaveLength(2);
+  });
+
+  it('keeps the response adapter private and restores only authenticated RPC access', () => {
+    expect(responseFixSql).toMatch(
+      /revoke all on function public\.draw_session_card_response\(uuid\)/i,
+    );
+    expect(responseFixSql).toMatch(/grant execute on function public\.persist_draw_session_draft/i);
+    expect(responseFixSql).toMatch(/grant execute on function public\.finalize_draw_session/i);
   });
 });

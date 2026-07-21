@@ -1,5 +1,6 @@
+import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Share, View } from 'react-native';
 
 import {
@@ -12,6 +13,14 @@ import {
   SectionLabel,
 } from '@/components/mystic';
 import { TarotCardDisplay } from '@/features/draw/components/TarotCardDisplay';
+import {
+  buildAIPromptText,
+  buildPlainCopyText,
+  canBuildReadingCopyText,
+  COPY_READING_FEEDBACK,
+  copyReadingText,
+} from '@/features/draw/copyReadingPrompt';
+import type { DrawSession } from '@/features/draw/drawTypes';
 import { formatFollowUpDate } from '@/features/followups/followUpDate';
 import { outcomeLabels } from '@/features/followups/followUpPresentation';
 import { useReadingFollowUps } from '@/features/followups/useFollowUps';
@@ -19,9 +28,15 @@ import {
   buildReadingShareText,
   deleteReadingAfterConfirmation,
 } from '@/features/readings/readingDetailActions';
+import { ReadingCardInterpretationEditor } from '@/features/readings/components/ReadingCardInterpretationEditor';
+import { buildSavedReadingCopyInput } from '@/features/readings/readingCopyInput';
+import { originalDrawSessionId } from '@/features/readings/readingReviewTable';
 import { useReadingDetail } from '@/features/readings/useReadings';
 import { spreadRepository } from '@/features/spreads/spreadRepository';
-import { readingRepository } from '@/repositories/repositoryFactory';
+import {
+  drawSessionRepository,
+  readingRepository,
+} from '@/repositories/repositoryFactory';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 function firstRouteParam(value: string | string[] | undefined): string | undefined {
@@ -53,6 +68,52 @@ export default function ReadingDetailScreen() {
   const { items: followUps } = useReadingFollowUps(readingId);
   const [actionError, setActionError] = useState<string | null>(null);
   const [isActing, setIsActing] = useState(false);
+  const [copyNotice, setCopyNotice] = useState<string | null>(null);
+  const [copySourceLoading, setCopySourceLoading] = useState(false);
+  const [sourceSession, setSourceSession] = useState<DrawSession | null>(null);
+  const copyNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!detail) {
+      setSourceSession(null);
+      setCopySourceLoading(false);
+      return;
+    }
+    const sessionId = originalDrawSessionId(detail);
+    if (!sessionId) {
+      setSourceSession(null);
+      setCopySourceLoading(false);
+      return;
+    }
+    let active = true;
+    setCopySourceLoading(true);
+    void drawSessionRepository
+      .get(sessionId)
+      .then((session) => {
+        if (active) setSourceSession(session);
+      })
+      .catch(() => {
+        if (active) setSourceSession(null);
+      })
+      .finally(() => {
+        if (active) setCopySourceLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [detail]);
+
+  useEffect(
+    () => () => {
+      if (copyNoticeTimer.current) clearTimeout(copyNoticeTimer.current);
+    },
+    [],
+  );
+
+  const copyInput = useMemo(
+    () => (detail ? buildSavedReadingCopyInput(detail, sourceSession) : null),
+    [detail, sourceSession],
+  );
 
   const deleteReading = async () => {
     if (!detail) return;
@@ -80,19 +141,6 @@ export default function ReadingDetailScreen() {
     );
   };
 
-  const toggleFavorite = async () => {
-    if (!detail || isActing) return;
-    setActionError(null);
-    setIsActing(true);
-    try {
-      await readingRepository.toggleFavorite(detail.reading.id);
-    } catch (error) {
-      setActionError(error instanceof Error ? error.message : '暂时无法更新收藏状态。');
-    } finally {
-      setIsActing(false);
-    }
-  };
-
   const shareReading = async () => {
     if (!detail || isActing) return;
     setActionError(null);
@@ -103,7 +151,32 @@ export default function ReadingDetailScreen() {
     }
   };
 
-  if (isLoading) {
+  const showCopyNotice = (message: string) => {
+    setCopyNotice(message);
+    if (copyNoticeTimer.current) clearTimeout(copyNoticeTimer.current);
+    copyNoticeTimer.current = setTimeout(() => setCopyNotice(null), 2600);
+  };
+
+  const copySavedReading = async (kind: 'plain' | 'ai') => {
+    if (!copyInput || copySourceLoading || !canBuildReadingCopyText(copyInput)) {
+      showCopyNotice(COPY_READING_FEEDBACK.unavailable);
+      return;
+    }
+    const result = await copyReadingText(
+      copyInput,
+      kind === 'plain' ? buildPlainCopyText : buildAIPromptText,
+      Clipboard.setStringAsync,
+    );
+    showCopyNotice(
+      result === 'failure'
+        ? COPY_READING_FEEDBACK.failure
+        : kind === 'plain'
+          ? COPY_READING_FEEDBACK.plainSuccess
+          : COPY_READING_FEEDBACK.aiSuccess,
+    );
+  };
+
+  if (isLoading && detail === null) {
     return (
       <MysticScreen>
         <EmptyMysticState description="正在整理问题、牌面与记录内容。" title="正在加载 Reading…" />
@@ -139,34 +212,23 @@ export default function ReadingDetailScreen() {
     );
   }
 
-  const templateSource = detail.question_template
-    ? `固定问题：${detail.question_template.question_text}`
-    : '临时问题';
   const spread = detail.reading.spread_id
     ? spreadRepository.resolveSpread(
         detail.reading.spread_id,
         detail.reading.spread_id === 'open' ? detail.cards.length : undefined,
       )
     : null;
-  const originalDrawSessionId = detail.cards.find(
-    ({ reading_card: card }) => card.source === 'drawn' && card.drawSessionId !== null,
-  )?.reading_card.drawSessionId;
+  const sourceDrawSessionId = originalDrawSessionId(detail);
+  const canCopy = Boolean(
+    copyInput && !copySourceLoading && canBuildReadingCopyText(copyInput),
+  );
 
   return (
     <MysticScreen maxWidth={980} scroll>
       <MysticHeader
-        action={
-          <MoonButton
-            accessibilityLabel={detail.reading.is_favorite ? '取消收藏记录' : '收藏记录'}
-            label={detail.reading.is_favorite ? '★ 已收藏' : '☆ 收藏'}
-            loading={isActing}
-            onPress={() => void toggleFavorite()}
-            variant="ghost"
-          />
-        }
         onBack={() => router.back()}
         subtitle={formatReadingDateTime(detail.reading.reading_at, detail.reading.reading_timezone)}
-        title="Tarot Journal"
+        title="已保存的问题"
       />
 
       <GlassPanel variant="elevated">
@@ -191,22 +253,57 @@ export default function ReadingDetailScreen() {
           ) : null}
         </View>
         <MysticText variant="display">{detail.question_text}</MysticText>
-        <MysticText variant="caption">{templateSource}</MysticText>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+        <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
           <MoonButton
-            label="复制问题再抽一次"
-            onPress={() =>
-              router.push({
-                pathname: '/readings/new',
-                params: {
-                  questionText: detail.question_text,
-                  questionTagId: detail.question_tag?.id,
-                  topicId: detail.topic.id,
-                },
-              })
-            }
+            disabled={!canCopy}
+            label="复制"
+            onPress={() => void copySavedReading('plain')}
+            style={{
+              flex: 0.8,
+              minHeight: 38,
+              minWidth: 0,
+              paddingHorizontal: theme.spacing.xs,
+              paddingVertical: theme.spacing.xs,
+            }}
             variant="secondary"
           />
+          <MoonButton
+            disabled={!canCopy}
+            label="AI复制"
+            onPress={() => void copySavedReading('ai')}
+            style={{
+              flex: 0.8,
+              minHeight: 38,
+              minWidth: 0,
+              paddingHorizontal: theme.spacing.xs,
+              paddingVertical: theme.spacing.xs,
+            }}
+            variant="secondary"
+          />
+          <MoonButton
+            label="在牌桌上看牌"
+            onPress={() =>
+              router.push({
+                pathname: '/readings/[readingId]/table',
+                params: { readingId: detail.reading.id },
+              })
+            }
+            style={{
+              flex: 1.4,
+              minHeight: 38,
+              minWidth: 0,
+              paddingHorizontal: theme.spacing.xs,
+              paddingVertical: theme.spacing.xs,
+            }}
+            variant="secondary"
+          />
+        </View>
+        {copyNotice ? (
+          <MysticText accessibilityLiveRegion="polite" variant="caption">
+            {copyNotice}
+          </MysticText>
+        ) : null}
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
           {detail.question_template ? (
             <MoonButton
               label="查看同题历史"
@@ -268,25 +365,17 @@ export default function ReadingDetailScreen() {
                     {spreadPosition?.description ? (
                       <MysticText variant="caption">{spreadPosition.description}</MysticText>
                     ) : null}
-                    <MysticText variant="caption">
-                      {readingCard.source === 'drawn' ? 'App 抽取' : '手动添加'}
-                    </MysticText>
                   </View>
-                  <View
-                    style={{
-                      borderTopColor: theme.colors.divider,
-                      borderTopWidth: 1,
-                      gap: theme.spacing.xs,
-                      paddingTop: theme.spacing.md,
+                  <ReadingCardInterpretationEditor
+                    interpretation={readingCard.interpretation ?? null}
+                    onSave={async (value) => {
+                      const updated = await readingRepository.updateReadingCardInterpretation(
+                        readingCard.id,
+                        value,
+                      );
+                      return updated.interpretation ?? null;
                     }}
-                  >
-                    <MysticText style={{ color: theme.colors.primarySoft }} variant="caption">
-                      这张牌的解读
-                    </MysticText>
-                    <MysticText variant={readingCard.interpretation ? 'body' : 'muted'}>
-                      {readingCard.interpretation ?? '尚未填写'}
-                    </MysticText>
-                  </View>
+                  />
                 </GlassPanel>
               );
             })}
@@ -367,10 +456,10 @@ export default function ReadingDetailScreen() {
             }
             variant="ghost"
           />
-          {originalDrawSessionId ? (
+          {sourceDrawSessionId ? (
             <MoonButton
               label="查看原始抽牌"
-              onPress={() => router.push(`/draw/${originalDrawSessionId}` as never)}
+              onPress={() => router.push(`/draw/${sourceDrawSessionId}` as never)}
               variant="ghost"
             />
           ) : null}

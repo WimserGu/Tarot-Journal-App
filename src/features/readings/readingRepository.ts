@@ -14,6 +14,7 @@ import type {
   UUID,
 } from '../../domain/types';
 import { searchTarotCards } from '../../domain/readingUtils';
+import { RECORD_TEXT_MAX_LENGTH } from '../../domain/recordText';
 import {
   NotFoundRepositoryError,
   ValidationRepositoryError,
@@ -167,6 +168,14 @@ export interface ReadingRepository {
   getReadingFormContext(): Promise<ReadingFormContext>;
   createReading(input: CreateReadingInput): Promise<Reading>;
   updateReading(readingId: UUID, input: UpdateReadingInput): Promise<Reading>;
+  updateReadingInterpretation(
+    readingId: UUID,
+    interpretation: string | null,
+  ): Promise<Reading>;
+  updateReadingCardInterpretation(
+    readingCardId: UUID,
+    interpretation: string | null,
+  ): Promise<ReadingCard>;
   assignQuestionTag(input: BatchAssignQuestionTagInput): Promise<Reading[]>;
   deleteReading(readingId: UUID): Promise<ReadingDeletionSummary>;
   toggleFavorite(readingId: UUID): Promise<Reading>;
@@ -201,6 +210,26 @@ function normalizeOptionalText(value: string | null): string | null {
   const normalized = value?.trim() ?? '';
 
   return normalized.length > 0 ? normalized : null;
+}
+
+export function validateReadingInterpretation(value: string | null): string | null {
+  const interpretation = normalizeOptionalText(value);
+
+  if (interpretation !== null && interpretation.length > RECORD_TEXT_MAX_LENGTH) {
+    throw new ReadingValidationError(`总体解读不能超过 ${RECORD_TEXT_MAX_LENGTH} 个字符。`);
+  }
+
+  return interpretation;
+}
+
+export function validateReadingCardInterpretation(value: string | null): string | null {
+  const interpretation = normalizeOptionalText(value);
+
+  if (interpretation !== null && interpretation.length > RECORD_TEXT_MAX_LENGTH) {
+    throw new ReadingValidationError(`单牌解读不能超过 ${RECORD_TEXT_MAX_LENGTH} 个字符。`);
+  }
+
+  return interpretation;
 }
 
 function findOwnedActiveTopic(data: JournalData, userId: UUID, topicId: UUID): Topic | undefined {
@@ -271,7 +300,7 @@ function validateCardInput(
   const reversalVariant = card.reversalVariant ?? null;
   const drawSessionId = card.drawSessionId ?? null;
   const spreadPositionId = card.spreadPositionId ?? null;
-  const interpretation = normalizeOptionalText(card.interpretation ?? null);
+  const interpretation = validateReadingCardInterpretation(card.interpretation ?? null);
   if (!Number.isInteger(card.position_order) || card.position_order < 1) {
     throw new ReadingValidationError('牌序必须是从 1 开始的正整数。');
   }
@@ -311,10 +340,6 @@ function validateCardInput(
 
   if (positionName !== null && positionName.length > 120) {
     throw new ReadingValidationError('牌阵位置名称不能超过 120 个字符。');
-  }
-
-  if (interpretation !== null && interpretation.length > 5000) {
-    throw new ReadingValidationError('单牌解读不能超过 5000 个字符。');
   }
 
   return {
@@ -371,11 +396,7 @@ export function validateReadingCreateInput(
     throw new ReadingValidationError('记录时区无效。');
   }
 
-  const interpretation = normalizeOptionalText(input.interpretation);
-
-  if (interpretation !== null && interpretation.length > 5000) {
-    throw new ReadingValidationError('总体解读不能超过 5000 个字符。');
-  }
+  const interpretation = validateReadingInterpretation(input.interpretation);
 
   let questionText: string;
 

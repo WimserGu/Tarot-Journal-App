@@ -43,7 +43,7 @@ export default function DrawHistoryScreen() {
       <MysticHeader
         eyebrow="Draw history"
         onBack={() => router.back()}
-        subtitle="草稿不会进入统计或复盘；已保存抽牌保留原始结果。"
+        subtitle="每个筛选仅显示最近 10 次；草稿不会进入统计或复盘，已保存抽牌仍保留原始结果。"
         title="抽牌历史"
       />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>

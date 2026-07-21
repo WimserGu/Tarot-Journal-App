@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text } from 'react-native';
+import { memo, useCallback, useEffect, useMemo, useState } from 'react';
+import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
 import type { CardOrientation, ReversalVariant } from '@/domain/types';
 import {
   reversalAccessibilityLabel,
@@ -14,7 +14,7 @@ import {
 import { CARD_TABLE_HEIGHT, CARD_TABLE_WIDTH, CardArtwork } from './CardArtwork';
 import { FaceDownCard } from './FaceDownCard';
 
-export function RevealCard({
+export const RevealCard = memo(function RevealCard({
   revealed,
   label,
   cardId,
@@ -30,14 +30,18 @@ export function RevealCard({
   reversalVariant?: ReversalVariant;
 }) {
   const [reduceMotion, setReduceMotion] = useState(false);
+  const [frontReady, setFrontReady] = useState(revealed);
   const opacity = useState(new Animated.Value(revealed ? 1 : 0))[0];
-  const rotation = useState(new Animated.Value(0))[0];
+  const rotation = useState(
+    new Animated.Value(revealed ? getCardArtworkRotation(orientation, reversalVariant ?? null) : 0),
+  )[0];
   const [showTraditionalReversal, setShowTraditionalReversal] = useState(false);
+  const handleFrontLoad = useCallback(() => setFrontReady(true), []);
   useEffect(() => {
     void AccessibilityInfo.isReduceMotionEnabled().then(setReduceMotion);
   }, []);
   useEffect(() => {
-    if (revealed && !reduceMotion) {
+    if (revealed && frontReady && !reduceMotion) {
       const revealRotation = getCardRevealRotation(orientation, reversalVariant ?? null, false);
       Animated.parallel([
         Animated.timing(opacity, {
@@ -52,9 +56,13 @@ export function RevealCard({
         }),
       ]).start();
     }
-  }, [opacity, orientation, reduceMotion, revealed, reversalVariant, rotation]);
+    if (revealed && frontReady && reduceMotion) {
+      const revealRotation = getCardRevealRotation(orientation, reversalVariant ?? null, true);
+      opacity.setValue(1);
+      rotation.setValue(revealRotation.to);
+    }
+  }, [frontReady, opacity, orientation, reduceMotion, revealed, reversalVariant, rotation]);
   useEffect(() => setShowTraditionalReversal(false), [cardId, orientation, reversalVariant]);
-  if (!revealed) return <FaceDownCard label={label} size="table" />;
   const variant = reversalVariant ?? null;
   const isDualReversal = orientation === 'reversed' && variant !== null;
   const displayedVariant = reversalVariantForArtworkInspection(
@@ -62,14 +70,26 @@ export function RevealCard({
     isDualReversal && showTraditionalReversal,
   );
   const accessibilityLabel = `${name}，${reversalAccessibilityLabel(orientation, variant)}`;
-  const animatedRotation = rotation.interpolate({
-    inputRange: [-180, -30, 0, 30, 180],
-    outputRange: ['-180deg', '-30deg', '0deg', '30deg', '180deg'],
-  });
-  const counterRotation = rotation.interpolate({
-    inputRange: [-180, -30, 0, 30, 180],
-    outputRange: ['180deg', '30deg', '0deg', '-30deg', '-180deg'],
-  });
+  const animatedRotation = useMemo(
+    () =>
+      rotation.interpolate({
+        inputRange: [-180, -30, 0, 30, 180],
+        outputRange: ['-180deg', '-30deg', '0deg', '30deg', '180deg'],
+      }),
+    [rotation],
+  );
+  const counterRotation = useMemo(
+    () =>
+      rotation.interpolate({
+        inputRange: [-180, -30, 0, 30, 180],
+        outputRange: ['180deg', '30deg', '0deg', '-30deg', '-180deg'],
+      }),
+    [rotation],
+  );
+  const backOpacity = useMemo(
+    () => opacity.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
+    [opacity],
+  );
   const toggleTraditionalReversal = () => {
     const nextShowTraditional = !showTraditionalReversal;
     const nextVariant = reversalVariantForArtworkInspection(variant, nextShowTraditional);
@@ -97,20 +117,42 @@ export function RevealCard({
     : getCardArtworkRotation(orientation, displayedVariant);
   const buttonOrbitRotation = reduceMotion ? `${displayedRotation}deg` : animatedRotation;
   const buttonCounterRotation = reduceMotion ? `${-displayedRotation}deg` : counterRotation;
+  const canReveal = revealed && frontReady;
   return (
-    <Animated.View
-      accessibilityLabel={accessibilityLabel}
-      style={[styles.container, { opacity: reduceMotion ? 1 : opacity }]}
+    <View
+      accessibilityLabel={canReveal ? accessibilityLabel : `${label}，未揭示的塔罗牌`}
+      style={[styles.container, !canReveal ? styles.preloadClip : null]}
     >
-      <CardArtwork
-        accessibilityLabel={accessibilityLabel}
-        animatedRotation={reduceMotion ? undefined : animatedRotation}
-        cardId={cardId}
-        orientation={orientation}
-        reversalVariant={displayedVariant}
-        size="table"
-      />
-      {isDualReversal ? (
+      <Animated.View
+        accessibilityElementsHidden={!canReveal}
+        importantForAccessibility={canReveal ? 'auto' : 'no-hide-descendants'}
+        style={{ opacity: canReveal && !reduceMotion ? opacity : 1 }}
+      >
+        <CardArtwork
+          accessibilityLabel={accessibilityLabel}
+          animatedRotation={reduceMotion ? undefined : animatedRotation}
+          cardId={cardId}
+          onLoad={handleFrontLoad}
+          orientation={orientation}
+          reversalDisplay="directional"
+          reversalVariant={displayedVariant}
+          size="table"
+        />
+      </Animated.View>
+      <Animated.View
+        accessibilityElementsHidden={canReveal}
+        importantForAccessibility={canReveal ? 'no-hide-descendants' : 'auto'}
+        pointerEvents="none"
+        style={[
+          styles.faceDownLayer,
+          {
+            opacity: canReveal && !reduceMotion ? backOpacity : canReveal ? 0 : 1,
+          },
+        ]}
+      >
+        <FaceDownCard label={label} size="table" />
+      </Animated.View>
+      {canReveal && isDualReversal ? (
         <Animated.View
           pointerEvents="box-none"
           style={[styles.buttonOrbit, { transform: [{ rotate: buttonOrbitRotation }] }]}
@@ -141,9 +183,9 @@ export function RevealCard({
           </Animated.View>
         </Animated.View>
       ) : null}
-    </Animated.View>
+    </View>
   );
-}
+});
 
 const styles = StyleSheet.create({
   buttonAnchor: {
@@ -158,9 +200,11 @@ const styles = StyleSheet.create({
     width: CARD_TABLE_WIDTH,
     zIndex: 2,
   },
-  container: { position: 'relative' },
+  container: { height: CARD_TABLE_HEIGHT, position: 'relative', width: CARD_TABLE_WIDTH },
+  faceDownLayer: { left: 0, position: 'absolute', top: 0 },
   leftButton: { left: -13 },
   rightButton: { right: -13 },
+  preloadClip: { overflow: 'hidden' },
   rotationButton: {
     alignItems: 'center',
     backgroundColor: '#102A24DD',

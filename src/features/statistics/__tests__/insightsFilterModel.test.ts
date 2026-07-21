@@ -51,6 +51,21 @@ describe('Insights filter model', () => {
     });
   });
 
+  it('uses the local calendar day for the today preset', () => {
+    expect(
+      applyInsightsDatePreset(
+        { includeDrafts: false, topicId: 'relationship' },
+        'today',
+        new Date(2026, 6, 19, 23, 30),
+      ),
+    ).toEqual({
+      includeDrafts: false,
+      topicId: 'relationship',
+      dateFrom: '2026-07-19',
+      dateTo: '2026-07-19',
+    });
+  });
+
   it('summarizes collapsed global filters', () => {
     expect(
       insightsFilterSummary(

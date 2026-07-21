@@ -14,7 +14,10 @@ import { tarotCards } from '../../../domain/tarotCards';
 import { MockJournalStore } from '../../../repositories/mockJournalStore';
 import { buildReadingShareText, deleteReadingAfterConfirmation } from '../readingDetailActions';
 import { MockReadingRepository } from '../mockReadingRepository';
-import { ReadingNotFoundError } from '../readingRepository';
+import {
+  ReadingNotFoundError,
+  ReadingValidationError,
+} from '../readingRepository';
 
 const existingReadingId = mockReadings[0]!.id;
 
@@ -119,6 +122,67 @@ describe('reading detail actions', () => {
     expect((await repository.getReadingDetail(draft.id))?.cards).toHaveLength(2);
   });
 
+  it('updates only the overall interpretation without rewriting saved cards', async () => {
+    const repository = new MockReadingRepository(createStore());
+    const before = await repository.getReadingDetail(existingReadingId);
+    const cardsBefore = before?.cards.map(({ reading_card: card }) => ({ ...card }));
+
+    const updated = await repository.updateReadingInterpretation(
+      existingReadingId,
+      '  这组三张牌共同强调先暂停，再重新选择方向。  ',
+    );
+    const after = await repository.getReadingDetail(existingReadingId);
+
+    expect(updated.interpretation).toBe('这组三张牌共同强调先暂停，再重新选择方向。');
+    expect(after?.reading.interpretation).toBe(updated.interpretation);
+    expect(after?.cards.map(({ reading_card: card }) => card)).toEqual(cardsBefore);
+  });
+
+  it('supports clearing the overall interpretation and validates its length', async () => {
+    const repository = new MockReadingRepository(createStore());
+
+    await expect(
+      repository.updateReadingInterpretation(existingReadingId, '   '),
+    ).resolves.toMatchObject({ interpretation: null });
+    await expect(
+      repository.updateReadingInterpretation(existingReadingId, '解'.repeat(251)),
+    ).rejects.toBeInstanceOf(ReadingValidationError);
+  });
+
+  it('updates only one saved card interpretation without rewriting the Reading or other cards', async () => {
+    const repository = new MockReadingRepository(createStore());
+    const before = await repository.getReadingDetail(existingReadingId);
+    const target = before!.cards[0]!.reading_card;
+    const untouched = before!.cards[1]!.reading_card;
+
+    const updated = await repository.updateReadingCardInterpretation(
+      target.id,
+      '  这张牌提醒我先区分感受与事实。  ',
+    );
+    const after = await repository.getReadingDetail(existingReadingId);
+
+    expect(updated.interpretation).toBe('这张牌提醒我先区分感受与事实。');
+    expect(after?.reading).toEqual(before?.reading);
+    expect(after?.cards[0]?.reading_card).toMatchObject({
+      ...target,
+      interpretation: '这张牌提醒我先区分感受与事实。',
+      updated_at: '2026-07-12T09:00:00.000Z',
+    });
+    expect(after?.cards[1]?.reading_card).toEqual(untouched);
+  });
+
+  it('supports clearing a card interpretation and validates its length', async () => {
+    const repository = new MockReadingRepository(createStore());
+    const cardId = (await repository.getReadingDetail(existingReadingId))!.cards[0]!.reading_card.id;
+
+    await expect(repository.updateReadingCardInterpretation(cardId, '   ')).resolves.toMatchObject({
+      interpretation: null,
+    });
+    await expect(
+      repository.updateReadingCardInterpretation(cardId, '解'.repeat(251)),
+    ).rejects.toBeInstanceOf(ReadingValidationError);
+  });
+
   it('does not delete on cancellation and deletes after confirmation', async () => {
     const repository = new MockReadingRepository(createStore());
 
@@ -161,6 +225,12 @@ describe('reading detail actions', () => {
     await expect(repository.getReadingDetail('missing-reading')).resolves.toBeNull();
     await expect(
       repository.updateReading('missing-reading', completedInput()),
+    ).rejects.toBeInstanceOf(ReadingNotFoundError);
+    await expect(
+      repository.updateReadingInterpretation('missing-reading', '新的总体解读'),
+    ).rejects.toBeInstanceOf(ReadingNotFoundError);
+    await expect(
+      repository.updateReadingCardInterpretation('missing-card', '新的单牌解读'),
     ).rejects.toBeInstanceOf(ReadingNotFoundError);
   });
 });

@@ -1,6 +1,15 @@
 import type { CardOrientation, ReversalVariant } from '../../domain/types';
 import type { ReversalMode } from './drawTypes';
 
+export type ArtworkReversalDisplay = 'traditional' | 'directional';
+
+export function reversalVariantForArtworkDisplay(
+  reversalVariant: ReversalVariant,
+  display: ArtworkReversalDisplay,
+): ReversalVariant {
+  return display === 'directional' ? reversalVariant : null;
+}
+
 export function reversalStateLabel(
   orientation: CardOrientation,
   reversalVariant: ReversalVariant,

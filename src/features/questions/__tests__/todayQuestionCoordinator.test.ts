@@ -19,7 +19,7 @@ describe('today question coordinator', () => {
     expect(created).toMatchObject({ question_text: '今日日运如何？', frequency: 'daily' });
   });
 
-  it('preserves saved positions when editing a question', async () => {
+  it('preserves saved positions and allows moving Topic when editing a question', async () => {
     const repository = new MockQuestionTemplateRepository(createStore());
     const existing = await repository.createQuestionTemplate({
       topic_id: MOCK_TOPIC_IDS.relationship,
@@ -29,12 +29,13 @@ describe('today question coordinator', () => {
       is_pinned: false,
       position_names: ['观察'],
     });
-    await saveTodayQuestion(repository, {
-      topicId: existing.topic_id,
+    const updated = await saveTodayQuestion(repository, {
+      topicId: MOCK_TOPIC_IDS.thesis,
       questionText: '新问题',
       frequency: 'weekly',
       template: existing,
     });
+    expect(updated.topic_id).toBe(MOCK_TOPIC_IDS.thesis);
     expect((await repository.getQuestionTemplate(existing.id))?.positions[0]?.position_name).toBe(
       '观察',
     );

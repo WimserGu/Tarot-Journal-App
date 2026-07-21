@@ -12,6 +12,8 @@ describe('Moonlight Phase 5 surface migration', () => {
     'app/draw/history.tsx',
     'app/draw/[drawSessionId].tsx',
     'app/questions/history.tsx',
+    'app/questions/new.tsx',
+    'app/draw/custom.tsx',
     'app/onboarding.tsx',
     'app/artwork.tsx',
   ])('%s uses the Moonlight surface instead of legacy screen tokens', (path) => {
@@ -27,5 +29,15 @@ describe('Moonlight Phase 5 surface migration', () => {
     expect(source('app/questions/history.tsx')).toContain('useQuestionHistory');
     expect(source('app/onboarding.tsx')).toContain('questionTemplateRepository');
     expect(source('app/artwork.tsx')).toContain('rwsArtworkManifest');
+  });
+
+  it('uses the active Moonlight theme for the root navigation shell', () => {
+    const rootLayout = source('app/_layout.tsx');
+
+    expect(rootLayout).toContain('useAppTheme');
+    expect(rootLayout).toContain('theme.colors.backgroundDeep');
+    expect(rootLayout).toContain('<StatusBar style="light" />');
+    expect(rootLayout).not.toContain("from '@/components/Text'");
+    expect(rootLayout).not.toContain("from '@/theme/tokens'");
   });
 });

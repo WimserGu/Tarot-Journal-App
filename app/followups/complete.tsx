@@ -2,6 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { TextInput, View } from 'react-native';
 import type { FollowUpOutcome } from '../../src/domain/types';
+import { RECORD_TEXT_MAX_LENGTH } from '../../src/domain/recordText';
 import {
   GlassPanel,
   MoonButton as Button,
@@ -86,7 +87,7 @@ export default function CompleteFollowUpScreen() {
         <TextInput
           accessibilityLabelledBy="reflection-label"
           multiline
-          maxLength={5000}
+          maxLength={RECORD_TEXT_MAX_LENGTH}
           style={{
             backgroundColor: theme.colors.glassSubtle,
             borderColor: theme.colors.glassBorder,
@@ -100,7 +101,9 @@ export default function CompleteFollowUpScreen() {
           value={reflection}
           onChangeText={setReflection}
         />
-        <Text variant="muted">{reflection.length}/5000；内容不会被自动改写或分类。</Text>
+        <Text variant="muted">
+          {reflection.length}/{RECORD_TEXT_MAX_LENGTH}；内容不会被自动改写或分类。
+        </Text>
         {error ? (
           <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.danger }}>
             {error}

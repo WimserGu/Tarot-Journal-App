@@ -60,7 +60,7 @@ export type HomeDataInput = {
   tarot_cards: readonly TarotCard[];
 };
 
-function getDateKey(value: Date | string, timeZone: string): string {
+export function homeDateKey(value: Date | string, timeZone: string): string {
   const date = typeof value === 'string' ? new Date(value) : value;
 
   if (Number.isNaN(date.getTime())) {
@@ -86,8 +86,8 @@ function getDateKey(value: Date | string, timeZone: string): string {
 }
 
 function calendarDaysBetween(from: Date, to: Date, timeZone: string): number {
-  const fromDate = Date.parse(`${getDateKey(from, timeZone)}T00:00:00.000Z`);
-  const toDate = Date.parse(`${getDateKey(to, timeZone)}T00:00:00.000Z`);
+  const fromDate = Date.parse(`${homeDateKey(from, timeZone)}T00:00:00.000Z`);
+  const toDate = Date.parse(`${homeDateKey(to, timeZone)}T00:00:00.000Z`);
 
   return Math.floor((toDate - fromDate) / 86_400_000);
 }
@@ -132,6 +132,32 @@ function getLastCardSummaries(
     });
 }
 
+export function buildHomeReadingSummary(
+  reading: Reading,
+  input: HomeDataInput,
+): RecentReadingSummary {
+  const activeTopicById = new Map(
+    input.topics
+      .filter((topic) => topic.archived_at === null)
+      .map((topic) => [topic.id, topic]),
+  );
+  const template = reading.question_template_id
+    ? input.question_templates.find(
+        (candidate) => candidate.id === reading.question_template_id,
+      )
+    : null;
+  return {
+    cards: getLastCardSummaries(reading, input.reading_cards, input.tarot_cards),
+    is_today:
+      homeDateKey(reading.reading_at, input.time_zone) ===
+      homeDateKey(input.now, input.time_zone),
+    question_text:
+      reading.question_text_snapshot ?? template?.question_text ?? '未命名问题',
+    reading,
+    topic: reading.topic_id ? (activeTopicById.get(reading.topic_id) ?? null) : null,
+  };
+}
+
 function isQuestionDueToday(
   template: QuestionTemplate,
   latestReading: Reading | undefined,
@@ -147,7 +173,7 @@ function isQuestionDueToday(
   }
 
   const completedToday =
-    getDateKey(latestReading.reading_at, timeZone) === getDateKey(now, timeZone);
+    homeDateKey(latestReading.reading_at, timeZone) === homeDateKey(now, timeZone);
 
   if (completedToday || template.frequency === 'daily') {
     return true;
@@ -226,7 +252,8 @@ export function buildHomeData({
           last_cards: getLastCardSummaries(latestReading, reading_cards, tarot_cards),
           is_completed_today:
             latestReading !== undefined &&
-            getDateKey(latestReading.reading_at, time_zone) === getDateKey(now, time_zone),
+            homeDateKey(latestReading.reading_at, time_zone) ===
+            homeDateKey(now, time_zone),
         },
       ];
     })
@@ -256,25 +283,16 @@ export function buildHomeData({
   const latestCompletedReading = [...readings]
     .filter((reading) => reading.status === 'completed')
     .sort((first, second) => Date.parse(second.reading_at) - Date.parse(first.reading_at))[0];
-  const latestTemplate = latestCompletedReading?.question_template_id
-    ? question_templates.find(
-        (template) => template.id === latestCompletedReading.question_template_id,
-      )
-    : null;
   const recentReading = latestCompletedReading
-    ? {
-        cards: getLastCardSummaries(latestCompletedReading, reading_cards, tarot_cards),
-        is_today:
-          getDateKey(latestCompletedReading.reading_at, time_zone) === getDateKey(now, time_zone),
-        question_text:
-          latestCompletedReading.question_text_snapshot ??
-          latestTemplate?.question_text ??
-          '未命名问题',
-        reading: latestCompletedReading,
-        topic: latestCompletedReading.topic_id
-          ? (activeTopicById.get(latestCompletedReading.topic_id) ?? null)
-          : null,
-      }
+    ? buildHomeReadingSummary(latestCompletedReading, {
+        now,
+        time_zone,
+        topics,
+        question_templates,
+        readings,
+        reading_cards,
+        tarot_cards,
+      })
     : null;
 
   return {

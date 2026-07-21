@@ -6,6 +6,7 @@ import {
   reversalModeLabel,
   reversalStateLabel,
   reversalStatesForMode,
+  reversalVariantForArtworkDisplay,
   reversalVariantForArtworkInspection,
 } from '../reversalPresentation';
 
@@ -40,5 +41,12 @@ describe('dual reversal presentation', () => {
     expect(reversalVariantForArtworkInspection('right', true)).toBeNull();
     expect(reversalVariantForArtworkInspection('left', false)).toBe('left');
     expect(reversalVariantForArtworkInspection('right', false)).toBe('right');
+  });
+
+  it('uses traditional artwork outside the table while preserving directional table artwork', () => {
+    expect(reversalVariantForArtworkDisplay('left', 'traditional')).toBeNull();
+    expect(reversalVariantForArtworkDisplay('right', 'traditional')).toBeNull();
+    expect(reversalVariantForArtworkDisplay('left', 'directional')).toBe('left');
+    expect(reversalVariantForArtworkDisplay('right', 'directional')).toBe('right');
   });
 });

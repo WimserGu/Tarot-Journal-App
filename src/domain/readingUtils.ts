@@ -13,17 +13,40 @@ const exactCardNameAliases: Readonly<Record<string, string>> = {
   隐者: '隐士',
 };
 
+const arabicRankNumeralAliases: Readonly<Record<string, string>> = {
+  '1': '一',
+  '2': '二',
+  '3': '三',
+  '4': '四',
+  '5': '五',
+  '6': '六',
+  '7': '七',
+  '8': '八',
+  '9': '九',
+  '10': '十',
+};
+
+function replaceArabicRankNumerals(value: string): string {
+  return value.replace(/10|[1-9]/g, (rank) => arabicRankNumeralAliases[rank] ?? rank);
+}
+
 function cardNameCandidates(value: string): ReadonlySet<string> {
   const normalized = normalizeCardName(value);
-  const canonicalChineseName = (exactCardNameAliases[normalized] ?? normalized)
-    .replace(/^金币/, '星币')
-    .replace(/^钱币/, '星币')
+  const canonicalChineseName = replaceArabicRankNumerals(
+    (exactCardNameAliases[normalized] ?? normalized)
+      .replace(/^金币/, '星币')
+      .replace(/^钱币/, '星币'),
+  )
     .replace(/侍者$/, '侍从')
     .replace(/^(权杖|圣杯|宝剑|星币)一$/, '$1首牌')
     .replace(/^(权杖|圣杯|宝剑|星币)(皇后|女王)$/, '$1王后');
   const withoutEnglishArticle = normalized.startsWith('the') ? normalized.slice(3) : normalized;
 
-  return new Set([normalized, canonicalChineseName, withoutEnglishArticle]);
+  return new Set(
+    [normalized, canonicalChineseName, withoutEnglishArticle].filter(
+      (candidate) => candidate.length > 0,
+    ),
+  );
 }
 
 /** Finds a card by its stable key, Chinese name, or English display name. */
@@ -59,9 +82,14 @@ export function searchTarotCards(
     return sortedCards;
   }
 
+  const queryCandidates = cardNameCandidates(query);
+
   return sortedCards.filter((card) => {
     return [card.card_key, card.name_zh, card.name_en].some((value) => {
-      return normalizeCardName(value).includes(normalizedQuery);
+      const cardCandidates = cardNameCandidates(value);
+      return [...queryCandidates].some((candidate) =>
+        [...cardCandidates].some((cardCandidate) => cardCandidate.includes(candidate)),
+      );
     });
   });
 }

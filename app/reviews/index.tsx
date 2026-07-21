@@ -24,6 +24,7 @@ import {
 import { reviewRepository } from '@/repositories/repositoryFactory';
 import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { RECORD_TEXT_MAX_LENGTH } from '@/domain/recordText';
 
 const localTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
@@ -207,7 +208,7 @@ export default function ReviewsScreen() {
           <TextInput
             accessibilityLabel="个人总结"
             multiline
-            maxLength={5000}
+            maxLength={RECORD_TEXT_MAX_LENGTH}
             value={summary}
             onChangeText={setSummary}
             placeholder="写下你自己的事实性回顾（可选）"

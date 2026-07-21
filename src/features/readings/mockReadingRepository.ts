@@ -7,6 +7,8 @@ import {
   buildQuestionHistory,
   buildTopicTimeline,
   validateReadingCreateInput,
+  validateReadingInterpretation,
+  validateReadingCardInterpretation,
   type CreateReadingInput,
   type BatchAssignQuestionTagInput,
   type ReadingDeletionSummary,
@@ -212,6 +214,64 @@ export class MockReadingRepository implements ReadingRepository {
     });
 
     return updatedReading;
+  }
+
+  async updateReadingInterpretation(
+    readingId: UUID,
+    interpretation: string | null,
+  ): Promise<Reading> {
+    await this.store.ready();
+    const currentReading = this.store
+      .snapshot()
+      .readings.find(
+        (reading) => reading.id === readingId && reading.user_id === this.store.userId,
+      );
+
+    if (!currentReading) {
+      throw new ReadingNotFoundError();
+    }
+
+    const updatedReading: Reading = {
+      ...currentReading,
+      interpretation: validateReadingInterpretation(interpretation),
+      updated_at: this.store.now(),
+    };
+
+    await this.store.mutate((data) => {
+      const readingIndex = data.readings.findIndex((reading) => reading.id === readingId);
+      data.readings[readingIndex] = updatedReading;
+    });
+
+    return updatedReading;
+  }
+
+  async updateReadingCardInterpretation(
+    readingCardId: UUID,
+    interpretation: string | null,
+  ): Promise<ReadingCard> {
+    await this.store.ready();
+    const currentCard = this.store
+      .snapshot()
+      .reading_cards.find(
+        (card) => card.id === readingCardId && card.user_id === this.store.userId,
+      );
+
+    if (!currentCard) {
+      throw new ReadingNotFoundError();
+    }
+
+    const updatedCard: ReadingCard = {
+      ...currentCard,
+      interpretation: validateReadingCardInterpretation(interpretation),
+      updated_at: this.store.now(),
+    };
+
+    await this.store.mutate((data) => {
+      const cardIndex = data.reading_cards.findIndex((card) => card.id === readingCardId);
+      data.reading_cards[cardIndex] = updatedCard;
+    });
+
+    return updatedCard;
   }
 
   async assignQuestionTag(input: BatchAssignQuestionTagInput): Promise<Reading[]> {

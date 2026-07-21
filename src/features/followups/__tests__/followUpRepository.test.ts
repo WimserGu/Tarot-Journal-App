@@ -105,7 +105,7 @@ describe('Local FollowUpRepository contract', () => {
     await expect(
       repository.completeFollowUp(created.id, {
         outcome: 'happened',
-        reflection: 'x'.repeat(5001),
+        reflection: 'x'.repeat(251),
         reviewedAt: now,
       }),
     ).rejects.toBeInstanceOf(ValidationRepositoryError);

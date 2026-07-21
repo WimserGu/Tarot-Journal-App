@@ -68,7 +68,7 @@ export function useHomeRepositoryData() {
         topics: topicItems.map((item) => item.topic),
       });
     } catch {
-      setError('暂时无法加载今日固定问题。');
+      setError('暂时无法加载首页内容。');
     } finally {
       setLoading(false);
     }

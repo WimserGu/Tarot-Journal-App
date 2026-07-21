@@ -1,8 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
-import { Button } from '@/components/Button';
-import { Screen } from '@/components/Screen';
-import { Text } from '@/components/Text';
+import { MoonButton, MysticHeader, MysticScreen, MysticText } from '@/components/mystic';
 import { useTopicDetail } from '@/features/topics/useTopics';
 
 function firstRouteParam(value: string | string[] | undefined): string | undefined {
@@ -16,12 +14,11 @@ export default function NewQuestionPlaceholderScreen() {
   const { data: detail } = useTopicDetail(topicId);
 
   return (
-    <Screen scroll>
-      <Text variant="eyebrow">固定问题占位页</Text>
-      <Text variant="title">新增固定问题</Text>
-      {detail ? <Text>所属议题：{detail.topic.title}</Text> : null}
-      <Text variant="muted">完整的固定问题表单将在后续任务实现。</Text>
-      <Button label="返回" onPress={() => router.back()} />
-    </Screen>
+    <MysticScreen maxWidth={760} scroll>
+      <MysticHeader eyebrow="固定问题占位页" title="新增固定问题" />
+      {detail ? <MysticText>所属议题：{detail.topic.title}</MysticText> : null}
+      <MysticText variant="muted">完整的固定问题表单将在后续任务实现。</MysticText>
+      <MoonButton label="返回" onPress={() => router.back()} variant="secondary" />
+    </MysticScreen>
   );
 }

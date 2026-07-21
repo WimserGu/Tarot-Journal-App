@@ -4,6 +4,7 @@ import { Controller, useForm } from 'react-hook-form';
 import { Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
 
 import { MoonButton as Button, MysticText as Text } from '@/components/mystic';
+import { RECORD_TEXT_MAX_LENGTH } from '@/domain/recordText';
 import { topicIconOptions } from '@/features/topics/topicConstants';
 import { topicFormSchema, type TopicFormValues } from '@/features/topics/topicSchema';
 import type { AppTheme } from '@/theme/types';
@@ -62,6 +63,7 @@ export function TopicForm({ initialValues, onSubmit, submitError, submitLabel }:
           render={({ field: { onBlur, onChange, value } }) => (
             <TextInput
               accessibilityLabel="议题说明"
+              maxLength={RECORD_TEXT_MAX_LENGTH}
               multiline
               numberOfLines={4}
               onBlur={onBlur}

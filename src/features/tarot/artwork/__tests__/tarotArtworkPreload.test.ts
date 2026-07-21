@@ -29,4 +29,13 @@ describe('tarot artwork preload cache', () => {
     await expect(cache.preload('rws:2', 'card-2.jpg')).resolves.toBe(true);
     expect(loadImage).toHaveBeenCalledTimes(2);
   });
+
+  it('allows a preload that resolves false to be retried', async () => {
+    const loadImage = vi.fn<(uri: string) => Promise<boolean>>().mockResolvedValue(false);
+    const cache = createArtworkPreloadCache(loadImage);
+
+    await expect(cache.preload('rws:back', 'card-back.png')).resolves.toBe(false);
+    await expect(cache.preload('rws:back', 'card-back.png')).resolves.toBe(false);
+    expect(loadImage).toHaveBeenCalledTimes(2);
+  });
 });

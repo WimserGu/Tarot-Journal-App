@@ -1,7 +1,11 @@
 # Tarot Journal App 产品简报
 
-> 文档状态：初版产品基础
-> 当前阶段：需求验证，暂不进入功能扩张
+> 文档状态：**HISTORICAL**
+> Superseded by: [`docs/PRODUCT_BRIEF_V2.md`](./PRODUCT_BRIEF_V2.md)
+> Governed by: [`docs/PROJECT_GOVERNANCE.md`](./PROJECT_GOVERNANCE.md)
+> 历史说明：本文保留最初 MVP 产品假设与验证边界，不再代表当前批准的产品方向。
+> 原文档状态：初版产品基础
+> 原当前阶段：需求验证，暂不进入功能扩张
 > 核心假设：当塔罗记录按“长期议题 → 固定问题 → 多次记录”组织时，用户会比使用聊天记录、备忘录或纸张更容易持续记录并发现变化。
 
 ## 1. 一句话产品定位

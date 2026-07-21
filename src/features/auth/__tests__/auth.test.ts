@@ -1,3 +1,6 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import { describe, expect, it } from 'vitest';
 import { AuthError, mapAuthError } from '../authErrors';
 import { getRouteAccess } from '../routeAccess';
@@ -62,4 +65,20 @@ describe('central route access', () => {
       onboarding: false,
       privateData: true,
     }));
+
+  it('protects import while keeping artwork explicitly public', () => {
+    const source = readFileSync(resolve(process.cwd(), 'app/_layout.tsx'), 'utf8');
+    const privateStart = source.indexOf('<Stack.Protected guard={access.privateData}>');
+    const privateEnd = source.indexOf('</Stack.Protected>', privateStart);
+
+    expect(privateStart).toBeGreaterThan(-1);
+    expect(privateEnd).toBeGreaterThan(privateStart);
+
+    const privateRoutes = source.slice(privateStart, privateEnd);
+    const publicRoutes = source.slice(0, privateStart) + source.slice(privateEnd);
+
+    expect(privateRoutes).toContain('<Stack.Screen name="import" />');
+    expect(privateRoutes).not.toContain('<Stack.Screen name="artwork" />');
+    expect(publicRoutes).toContain('<Stack.Screen name="artwork" />');
+  });
 });

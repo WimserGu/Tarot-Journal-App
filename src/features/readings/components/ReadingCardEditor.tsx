@@ -1,4 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
+import { RECORD_TEXT_MAX_LENGTH } from '@/domain/recordText';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 
@@ -197,7 +198,7 @@ export function ReadingCardEditor({
         <TextInput
           accessibilityLabel={`第 ${index + 1} 张牌的解读`}
           editable={!disabled}
-          maxLength={5000}
+          maxLength={RECORD_TEXT_MAX_LENGTH}
           multiline
           numberOfLines={3}
           onChangeText={onInterpretationChange}

@@ -1,5 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { Ionicons } from '@expo/vector-icons';
+import { RECORD_TEXT_MAX_LENGTH } from '@/domain/recordText';
 import { useEffect, useMemo, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
@@ -569,7 +570,7 @@ export function ReadingForm({
             <TextInput
               accessibilityLabel="总体解读"
               editable={!disabled}
-              maxLength={5000}
+              maxLength={RECORD_TEXT_MAX_LENGTH}
               multiline
               numberOfLines={5}
               onBlur={onBlur}

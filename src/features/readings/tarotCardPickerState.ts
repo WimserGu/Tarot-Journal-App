@@ -17,6 +17,10 @@ export const defaultTarotCardPickerFilters: TarotCardPickerFilters = {
   suit: 'all',
 };
 
+export function resetTarotCardPickerFilters(): TarotCardPickerFilters {
+  return { ...defaultTarotCardPickerFilters };
+}
+
 export function applyArcanaFilter(
   filters: TarotCardPickerFilters,
   arcana: ArcanaFilter,

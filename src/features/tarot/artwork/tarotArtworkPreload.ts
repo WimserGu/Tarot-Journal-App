@@ -1,6 +1,6 @@
 import { Image, type ImageResolvedAssetSource, type ImageSourcePropType } from 'react-native';
 import { createArtworkPreloadCache, resolveArtworkPreloadUri } from './artworkPreloadCache';
-import { defaultDeckThemeId, getCardFrontSource } from './tarotArtworkRegistry';
+import { defaultDeckThemeId, getCardBackSource, getCardFrontSource } from './tarotArtworkRegistry';
 
 const artworkPreloadCache = createArtworkPreloadCache((uri) => Image.prefetch(uri));
 
@@ -17,4 +17,12 @@ export function preloadTarotCardFront(
   if (!uri) return Promise.resolve(false);
 
   return artworkPreloadCache.preload(`${deckThemeId}:${tarotCardId}`, uri);
+}
+
+export function preloadTarotCardBack(deckThemeId = defaultDeckThemeId): Promise<boolean> {
+  const source = getCardBackSource(deckThemeId);
+  const uri = resolveArtworkPreloadUri(source, imageApi.resolveAssetSource);
+  if (!uri) return Promise.resolve(false);
+
+  return artworkPreloadCache.preload(`${deckThemeId}:back`, uri);
 }

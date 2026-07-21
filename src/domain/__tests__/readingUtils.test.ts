@@ -68,4 +68,16 @@ describe('searchTarotCards', () => {
     ).toBe(true);
     expect(searchTarotCards('pentacles_eight', tarotCards)[0]?.card_key).toBe('pentacles_eight');
   });
+
+  it('treats Arabic and Chinese minor-arcana rank numerals as equivalent', () => {
+    expect(searchTarotCards('星币10', tarotCards).map((card) => card.card_key)).toEqual([
+      'pentacles_ten',
+    ]);
+    expect(searchTarotCards('宝剑2', tarotCards).map((card) => card.card_key)).toEqual([
+      'swords_two',
+    ]);
+    expect(searchTarotCards('圣杯1', tarotCards).map((card) => card.card_key)).toEqual([
+      'cups_ace',
+    ]);
+  });
 });

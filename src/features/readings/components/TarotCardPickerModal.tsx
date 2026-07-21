@@ -14,6 +14,7 @@ import {
   filterTarotCards,
   hasActiveTarotCardPickerFilters,
   isTarotCardSelected,
+  resetTarotCardPickerFilters,
   type ArcanaFilter,
   type SuitFilter,
 } from '../tarotCardPickerState';
@@ -68,11 +69,11 @@ export function TarotCardPickerModal({
   const matchingCards = useMemo(() => filterTarotCards(cards, filters), [cards, filters]);
 
   const selectCard = (card: TarotCard) => {
-    setFilters((current) => ({ ...current, query: '' }));
+    setFilters(resetTarotCardPickerFilters());
     onSelect(card);
   };
 
-  const clearFilters = () => setFilters(defaultTarotCardPickerFilters);
+  const clearFilters = () => setFilters(resetTarotCardPickerFilters());
 
   return (
     <Modal animationType="slide" onRequestClose={onClose} visible={visible}>

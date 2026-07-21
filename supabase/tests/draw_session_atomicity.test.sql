@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set search_path = public, extensions;
 
-select plan(23);
+select plan(27);
 
 insert into auth.users (id, email)
 values
@@ -33,6 +33,19 @@ select ok(
     'EXECUTE'
   ),
   'authenticated can execute finalize RPC'
+);
+select ok(
+  not has_function_privilege(
+    'anon',
+    'public.persist_draw_session_draft(uuid,bigint,text,jsonb,jsonb)',
+    'EXECUTE'
+  )
+    and not has_function_privilege(
+      'anon',
+      'public.finalize_draw_session(uuid,bigint,uuid,text,jsonb,jsonb)',
+      'EXECUTE'
+    ),
+  'anon cannot execute DrawSession mutation RPCs'
 );
 select ok(
   not has_table_privilege('authenticated', 'public.draw_sessions', 'INSERT')
@@ -71,6 +84,20 @@ select is(
   (select draft_id from draw_session_test_state),
   'create retry returns the canonical existing draft'
 );
+select throws_ok(
+  $$
+    select public.persist_draw_session_draft(
+      null,
+      null,
+      'single-card',
+      '{"card_count":1,"spread_id":"single-card","question_text":"Different"}'::jsonb,
+      '[{"tarot_card_id":0,"position_index":0,"spread_position_id":"single-card.reflection","position_snapshot":"Reflection","orientation":"upright","reversal_expression":null,"source":"drawn"}]'::jsonb
+    )
+  $$,
+  '23505',
+  'an active draw session draft already exists',
+  'one user cannot create a different second active draft'
+);
 select is(
   (
     public.persist_draw_session_draft(
@@ -96,6 +123,18 @@ select is(
   )::bigint,
   1::bigint,
   'stale exact retry is idempotent'
+);
+select throws_ok(
+  format(
+    'select public.persist_draw_session_draft(%L::uuid,0,%L,%L::jsonb,%L::jsonb)',
+    (select draft_id from draw_session_test_state),
+    'single-card',
+    '{"card_count":1,"spread_id":"single-card"}',
+    '[{"tarot_card_id":2,"position_index":0,"spread_position_id":"single-card.reflection","position_snapshot":"Reflection","orientation":"upright","reversal_expression":null,"source":"drawn"}]'
+  ),
+  '40001',
+  'draw session version conflict',
+  'stale conflicting update is rejected'
 );
 select is(
   (select count(*) from public.draw_session_cards where draw_session_id = (
@@ -125,9 +164,19 @@ select is(
       'single-card',
       '{"card_count":1,"spread_id":"single-card"}'::jsonb,
       '[{"tarot_card_id":1,"position_index":0,"spread_position_id":"single-card.reflection","position_snapshot":"Reflection","orientation":"upright","reversal_expression":null,"source":"drawn"}]'::jsonb
-    )->'session'->>'status',
+    )->'session'->>'status'
+  ),
   'saved',
   'finalize atomically marks the parent saved'
+);
+select is(
+  (
+    select linked_reading_id
+    from public.draw_sessions
+    where id = (select draft_id from draw_session_test_state)
+  ),
+  (select reading_id from draw_session_test_state),
+  'finalize links the DrawSession to the requested owned Reading'
 );
 update draw_session_test_state set saved_id = draft_id;
 select is(

@@ -15,6 +15,7 @@ import { ReadingTraceLinks } from '@/features/statistics/components/ReadingTrace
 import { reviewRepository } from '@/repositories/repositoryFactory';
 import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { RECORD_TEXT_MAX_LENGTH } from '@/domain/recordText';
 
 export default function ReviewDetailScreen() {
   const router = useRouter();
@@ -275,7 +276,7 @@ export default function ReviewDetailScreen() {
       <TextInput
         accessibilityLabel="个人总结"
         multiline
-        maxLength={5000}
+        maxLength={RECORD_TEXT_MAX_LENGTH}
         value={summary}
         onChangeText={setSummary}
         placeholderTextColor={theme.colors.textMuted}

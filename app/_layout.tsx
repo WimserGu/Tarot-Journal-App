@@ -2,41 +2,45 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
 
-import { Text } from '@/components/Text';
+import { MysticText } from '@/components/mystic';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { getRouteAccess } from '@/features/auth/routeAccess';
-import { colors } from '@/theme/tokens';
 import { ThemeProvider } from '@/theme/ThemeProvider';
+import { useAppTheme } from '@/theme/useAppTheme';
 
 export const unstable_settings = { initialRouteName: '(tabs)' };
 
 function Navigator() {
   const { status, onboardingCompleted, mode } = useAuth();
+  const { theme } = useAppTheme();
   if (status === 'loading')
     return (
       <View
         accessibilityLabel="Loading session"
         accessibilityRole="progressbar"
-        style={styles.loading}
+        style={[styles.loading, { backgroundColor: theme.colors.backgroundDeep }]}
       >
-        <ActivityIndicator />
-        <Text>正在恢复会话…</Text>
+        <ActivityIndicator color={theme.colors.moonlight} />
+        <MysticText>正在恢复会话…</MysticText>
       </View>
     );
   const access = getRouteAccess(status, onboardingCompleted);
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: theme.colors.backgroundDeep }]}>
       {mode === 'local' && status === 'localDevelopment' ? (
-        <View style={styles.banner}>
-          <Text>Local Development Mode · Data is stored on this device</Text>
+        <View style={[styles.banner, { backgroundColor: theme.colors.warning }]}>
+          <MysticText style={{ color: theme.colors.backgroundDeep }}>
+            Local Development Mode · Data is stored on this device
+          </MysticText>
         </View>
       ) : null}
       <Stack
         screenOptions={{
-          contentStyle: { backgroundColor: colors.background },
+          contentStyle: { backgroundColor: theme.colors.backgroundDeep },
           headerShown: false,
         }}
       >
+        <Stack.Screen name="artwork" />
         <Stack.Protected guard={access.publicAuth}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
@@ -51,10 +55,11 @@ function Navigator() {
           <Stack.Screen name="reviews" />
           <Stack.Screen name="followups" />
           <Stack.Screen name="draw" />
+          <Stack.Screen name="import" />
           <Stack.Screen name="onboarding-review" />
         </Stack.Protected>
       </Stack>
-      <StatusBar style="dark" />
+      <StatusBar style="light" />
     </View>
   );
 }
@@ -72,10 +77,9 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   loading: {
     alignItems: 'center',
-    backgroundColor: colors.background,
     flex: 1,
     gap: 12,
     justifyContent: 'center',
   },
-  banner: { backgroundColor: '#fff2c7', paddingHorizontal: 16, paddingVertical: 8 },
+  banner: { paddingHorizontal: 16, paddingVertical: 8 },
 });
