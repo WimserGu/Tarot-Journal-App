@@ -1,4 +1,4 @@
-import { PropsWithChildren, useMemo, useRef, useState } from 'react';
+import { PropsWithChildren, useEffect, useMemo, useRef, useState } from 'react';
 import { PanResponder, Pressable, StyleSheet, View } from 'react-native';
 import { deckGestureIntent } from '../deckEdgeGestures';
 import {
@@ -8,6 +8,7 @@ import {
   type TableBounds,
 } from '../tablePlacement';
 import type { NormalizedTablePlacement } from '../drawTypes';
+import { shouldTerminateTableDrag } from '../tableDragGesture';
 import { useTarotTableScale } from './TarotTableSurface';
 
 export function DraggableTableCard({
@@ -17,6 +18,9 @@ export function DraggableTableCard({
   disabled,
   dragZIndex,
   onDragEnd,
+  onDragMove,
+  onDragStart,
+  onDragStateChange,
   onTap,
   placement,
   tableBounds,
@@ -26,6 +30,9 @@ export function DraggableTableCard({
   disabled: boolean;
   dragZIndex: number;
   onDragEnd: (placement: NormalizedTablePlacement) => void;
+  onDragMove?: (placement: NormalizedTablePlacement) => void;
+  onDragStart?: () => void;
+  onDragStateChange?: (dragging: boolean) => void;
   onTap?: () => void;
   placement: NormalizedTablePlacement;
   tableBounds: TableBounds;
@@ -34,6 +41,10 @@ export function DraggableTableCard({
   const [dragDelta, setDragDelta] = useState({ x: 0, y: 0 });
   const [dragging, setDragging] = useState(false);
   const suppressTapUntil = useRef(0);
+  const callbacks = useRef({ onDragEnd, onDragMove, onDragStart, onDragStateChange });
+  useEffect(() => {
+    callbacks.current = { onDragEnd, onDragMove, onDragStart, onDragStateChange };
+  }, [onDragEnd, onDragMove, onDragStart, onDragStateChange]);
   const origin = pixelPlacement(placement, tableBounds, cardBounds);
   const panResponder = useMemo(
     () =>
@@ -42,14 +53,29 @@ export function DraggableTableCard({
           !disabled && deckGestureIntent(gesture.dx, gesture.dy) === 'drag',
         onMoveShouldSetPanResponderCapture: (_, gesture) =>
           !disabled && deckGestureIntent(gesture.dx, gesture.dy) === 'drag',
-        onPanResponderGrant: () => setDragging(true),
-        onPanResponderMove: (_, gesture) =>
-          setDragDelta({ x: gesture.dx / tableScale, y: gesture.dy / tableScale }),
+        onPanResponderGrant: () => {
+          setDragging(true);
+          callbacks.current.onDragStart?.();
+          callbacks.current.onDragStateChange?.(true);
+        },
+        onPanResponderMove: (_, gesture) => {
+          const delta = { x: gesture.dx / tableScale, y: gesture.dy / tableScale };
+          setDragDelta(delta);
+          callbacks.current.onDragMove?.(
+            placementFromPixels(
+              origin.left + delta.x,
+              origin.top + delta.y,
+              tableBounds,
+              cardBounds,
+              dragZIndex,
+            ),
+          );
+        },
         onPanResponderRelease: (_, gesture) => {
           suppressTapUntil.current = Date.now() + 150;
           setDragging(false);
           setDragDelta({ x: 0, y: 0 });
-          onDragEnd(
+          callbacks.current.onDragEnd(
             placementFromPixels(
               origin.left + gesture.dx / tableScale,
               origin.top + gesture.dy / tableScale,
@@ -58,15 +84,20 @@ export function DraggableTableCard({
               dragZIndex,
             ),
           );
+          callbacks.current.onDragStateChange?.(false);
         },
         onPanResponderTerminate: () => {
           suppressTapUntil.current = Date.now() + 150;
           setDragging(false);
           setDragDelta({ x: 0, y: 0 });
+          callbacks.current.onDragStateChange?.(false);
         },
-        onPanResponderTerminationRequest: (event) => event.nativeEvent.touches.length >= 2,
+        onPanResponderTerminationRequest: (_event, gesture) =>
+          shouldTerminateTableDrag(gesture.numberActiveTouches),
       }),
-    [cardBounds, disabled, dragZIndex, onDragEnd, origin.left, origin.top, tableBounds, tableScale],
+    [
+      cardBounds, disabled, dragZIndex, origin.left, origin.top, tableBounds, tableScale,
+    ],
   );
 
   return (

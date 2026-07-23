@@ -40,7 +40,12 @@ import {
   reversalModeForDraw,
 } from '@/features/draw/freeTableReversal';
 import { reversalAccessibilityLabel } from '@/features/draw/reversalPresentation';
-import { revealCard, ritualState, setCardNote } from '@/features/draw/drawRitual';
+import {
+  revealAllCards,
+  revealCard,
+  ritualState,
+  setCardNote,
+} from '@/features/draw/drawRitual';
 import { setActiveDrawSession } from '@/features/draw/drawSessionStore';
 import {
   DEFAULT_DRAW_CONFIGURATION,
@@ -594,6 +599,9 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
       ) : (
         <View style={styles.closedDeckEdge}>
           <Text style={styles.tableMessage}>此牌阵的牌已全部选完，你仍可按任意顺序揭示。</Text>
+          {ritual.revealedPositionIndexes.length < session.cards.length ? (
+            <Button label="一键揭开" onPress={() => persist(revealAllCards(session))} />
+          ) : null}
         </View>
       )}
       <DrawToolbar
@@ -704,6 +712,7 @@ function createStyles(theme: AppTheme) {
       backgroundColor: theme.colors.backgroundDeep,
       borderTopColor: theme.colors.glassBorder,
       borderTopWidth: 1,
+      gap: theme.spacing.sm,
       justifyContent: 'center',
       minHeight: 72,
       padding: theme.spacing.md,

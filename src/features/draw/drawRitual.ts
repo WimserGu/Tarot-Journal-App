@@ -45,6 +45,30 @@ export function revealCard(session: DrawSession, positionIndex: number): DrawSes
   });
 }
 
+export function revealAllCards(session: DrawSession): DrawSession {
+  const ritual = ritualState(session);
+  if (
+    ritual.drawnCount !== session.cards.length ||
+    ritual.revealedPositionIndexes.length === session.cards.length
+  ) {
+    return session;
+  }
+
+  const revealed = new Set(ritual.revealedPositionIndexes);
+  const revealedPositionIndexes = [
+    ...ritual.revealedPositionIndexes,
+    ...session.cards
+      .map((_, positionIndex) => positionIndex)
+      .filter((positionIndex) => !revealed.has(positionIndex)),
+  ];
+
+  return withRitual(session, {
+    ...ritual,
+    revealedPositionIndexes,
+    stage: 'reflection',
+  });
+}
+
 export function setObservationMode(session: DrawSession, isObserving: boolean): DrawSession {
   return withRitual(session, { ...ritualState(session), isObserving });
 }

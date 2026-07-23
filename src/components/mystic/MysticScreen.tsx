@@ -6,8 +6,12 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 type MysticScreenProps = PropsWithChildren<{
+  bottomSafeArea?: boolean;
+  directionalLockEnabled?: boolean;
   maxWidth?: number;
+  onScrollBeginDrag?: () => void;
   scroll?: boolean;
+  scrollEnabled?: boolean;
   scrollRef?: Ref<ScrollView>;
   topGlow?: boolean;
 }>;
@@ -21,9 +25,13 @@ const STARS = [
 ] as const;
 
 export function MysticScreen({
+  bottomSafeArea = true,
   children,
+  directionalLockEnabled = false,
   maxWidth = 1040,
+  onScrollBeginDrag,
   scroll = false,
+  scrollEnabled = true,
   scrollRef,
   topGlow = true,
 }: MysticScreenProps) {
@@ -46,7 +54,10 @@ export function MysticScreen({
   );
 
   return (
-    <SafeAreaView style={[styles.safeArea, { backgroundColor: theme.colors.backgroundDeep }]}>
+    <SafeAreaView
+      edges={bottomSafeArea ? undefined : ['top', 'left', 'right']}
+      style={[styles.safeArea, { backgroundColor: theme.colors.backgroundDeep }]}
+    >
       <StatusBar style="light" />
       <View accessibilityElementsHidden pointerEvents="none" style={StyleSheet.absoluteFill}>
         <View style={[styles.backgroundTop, { backgroundColor: theme.colors.backgroundMid }]} />
@@ -69,8 +80,11 @@ export function MysticScreen({
         {scroll ? (
           <ScrollView
             contentContainerStyle={styles.scrollContent}
+            directionalLockEnabled={directionalLockEnabled}
             keyboardShouldPersistTaps="handled"
+            onScrollBeginDrag={onScrollBeginDrag}
             ref={scrollRef}
+            scrollEnabled={scrollEnabled}
           >
             {content}
           </ScrollView>

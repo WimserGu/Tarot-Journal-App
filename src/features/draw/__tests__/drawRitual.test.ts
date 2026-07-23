@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   beginReveal,
   drawNextCard,
+  revealAllCards,
   revealCard,
   ritualState,
   setCardNote,
@@ -45,6 +46,19 @@ describe('draw ritual', () => {
     expect(revealCard(started, 0)).toBe(started);
     const ready = beginReveal(drawNextCard(drawNextCard(started)));
     expect(ritualState(revealCard(revealCard(ready, 0), 1)).stage).toBe('reflection');
+  });
+  it('reveals every remaining card at once only after the full spread is drawn', () => {
+    const started = startRitual(session);
+    const partiallyDrawn = drawNextCard(started);
+    expect(revealAllCards(partiallyDrawn)).toBe(partiallyDrawn);
+
+    const ready = beginReveal(drawNextCard(drawNextCard(started)));
+    const revealed = revealAllCards(revealCard(ready, 1));
+    expect(ritualState(revealed)).toMatchObject({
+      revealedPositionIndexes: [1, 0],
+      stage: 'reflection',
+    });
+    expect(revealAllCards(revealed)).toBe(revealed);
   });
   it('preserves the user reveal order, observation state, and temporary card note', () => {
     const ready = beginReveal(drawNextCard(drawNextCard(startRitual(session))));
