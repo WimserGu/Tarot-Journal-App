@@ -1,5 +1,5 @@
 import type { AuthChangeEvent, Session, SupabaseClient } from '@supabase/supabase-js';
-import { AuthError, mapAuthError } from './authErrors';
+import { AuthError, getAuthMessageKey, mapAuthError } from './authErrors';
 export type SignUpResult = { session: Session | null; requiresEmailVerification: boolean };
 export interface AuthService {
   getSession(): Promise<Session | null>;
@@ -42,7 +42,8 @@ export class SupabaseAuthService implements AuthService {
   async signIn(email: string, password: string): Promise<Session> {
     const { data, error } = await this.client.auth.signInWithPassword({ email, password });
     if (error) throw mapAuthError(error);
-    if (!data.session) throw new AuthError('unauthorized', '无法建立登录会话。');
+    if (!data.session)
+      throw new AuthError('unauthorized', getAuthMessageKey('auth.errors.sessionUnavailable'));
     return data.session;
   }
   async signOut(): Promise<void> {
@@ -56,7 +57,7 @@ export class SupabaseAuthService implements AuthService {
   async recoverSessionFromUrl(url: string): Promise<Session> {
     const params = paramsFromUrl(url);
     if (params.get('error_code') ?? params.get('error'))
-      throw new AuthError('expired_recovery_link', '此恢复链接无效或已过期，请重新申请。');
+      throw new AuthError('expired_recovery_link');
     const code = params.get('code');
     if (code) {
       const { data, error } = await this.client.auth.exchangeCodeForSession(code);
@@ -74,8 +75,7 @@ export class SupabaseAuthService implements AuthService {
       return data.session;
     }
     const session = await this.getSession();
-    if (!session)
-      throw new AuthError('expired_recovery_link', '此恢复链接无效或已过期，请重新申请。');
+    if (!session) throw new AuthError('expired_recovery_link');
     return session;
   }
   async updatePassword(password: string): Promise<void> {

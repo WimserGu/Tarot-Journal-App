@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import {
   GlassPanel,
   MoonButton,
@@ -10,10 +11,11 @@ import {
 import { AuthField } from '@/features/auth/AuthField';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { AuthError } from '@/features/auth/authErrors';
-import { signInSchema } from '@/features/auth/authValidation';
+import { getAuthValidationMessage, signInSchema } from '@/features/auth/authValidation';
 export default function SignInScreen() {
   const router = useRouter();
   const { signIn } = useAuth();
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
@@ -22,7 +24,7 @@ export default function SignInScreen() {
     if (busy) return;
     const parsed = signInSchema.safeParse({ email, password });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? '请检查输入。');
+      setError(getAuthValidationMessage(parsed.error.issues[0]?.message, 'auth.validation.checkInput'));
       return;
     }
     setBusy(true);
@@ -30,7 +32,7 @@ export default function SignInScreen() {
     try {
       await signIn(parsed.data.email, parsed.data.password);
     } catch (e) {
-      setError(e instanceof AuthError ? e.message : '暂时无法登录。');
+      setError(e instanceof AuthError ? e.message : t('auth.signIn.failure'));
     } finally {
       setBusy(false);
     }
@@ -38,14 +40,14 @@ export default function SignInScreen() {
   return (
     <MysticScreen maxWidth={560} scroll>
       <MysticHeader
-        eyebrow="Private Journal"
+        eyebrow={t('auth.signIn.eyebrow')}
         onBack={() => router.back()}
-        subtitle="你的记录只会通过当前数据模式保存。"
-        title="邮箱登录"
+        subtitle={t('auth.signIn.subtitle')}
+        title={t('auth.signIn.title')}
       />
       <GlassPanel variant="elevated">
         <AuthField
-          label="邮箱"
+          label={t('auth.fields.email')}
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"
@@ -53,7 +55,7 @@ export default function SignInScreen() {
           autoComplete="email"
         />
         <AuthField
-          label="密码"
+          label={t('auth.fields.password')}
           value={password}
           onChangeText={setPassword}
           secureTextEntry
@@ -65,14 +67,14 @@ export default function SignInScreen() {
             {error}
           </MysticText>
         ) : null}
-        <MoonButton label="登录" loading={busy} onPress={() => void submit()} />
+        <MoonButton label={t('auth.actions.signIn')} loading={busy} onPress={() => void submit()} />
         <MoonButton
-          label="忘记密码"
+          label={t('auth.actions.forgotPassword')}
           onPress={() => router.push('/(auth)/forgot-password')}
           variant="ghost"
         />
         <MoonButton
-          label="创建账号"
+          label={t('auth.actions.createAccount')}
           onPress={() => router.push('/(auth)/sign-up')}
           variant="secondary"
         />

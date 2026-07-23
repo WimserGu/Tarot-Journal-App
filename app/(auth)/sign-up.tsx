@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import * as Linking from 'expo-linking';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import {
   GlassPanel,
   MoonButton,
@@ -11,10 +12,11 @@ import {
 import { AuthField } from '@/features/auth/AuthField';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { AuthError } from '@/features/auth/authErrors';
-import { signUpSchema } from '@/features/auth/authValidation';
+import { getAuthValidationMessage, signUpSchema } from '@/features/auth/authValidation';
 export default function SignUpScreen() {
   const router = useRouter();
   const { signUp } = useAuth();
+  const { t } = useTranslation();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -24,7 +26,7 @@ export default function SignUpScreen() {
     if (busy) return;
     const parsed = signUpSchema.safeParse({ email, password, confirmPassword });
     if (!parsed.success) {
-      setError(parsed.error.issues[0]?.message ?? '请检查输入。');
+      setError(getAuthValidationMessage(parsed.error.issues[0]?.message, 'auth.validation.checkInput'));
       return;
     }
     setBusy(true);
@@ -38,7 +40,7 @@ export default function SignUpScreen() {
       if (result.requiresEmailVerification)
         router.replace({ pathname: '/(auth)/verify-email', params: { email: parsed.data.email } });
     } catch (e) {
-      setError(e instanceof AuthError ? e.message : '暂时无法注册。');
+      setError(e instanceof AuthError ? e.message : t('auth.signUp.failure'));
     } finally {
       setBusy(false);
     }
@@ -47,25 +49,25 @@ export default function SignUpScreen() {
     <MysticScreen maxWidth={560} scroll>
       <MysticHeader
         onBack={() => router.back()}
-        subtitle="建立一个用于长期记录与回顾的私人空间。"
-        title="创建账号"
+        subtitle={t('auth.signUp.subtitle')}
+        title={t('auth.signUp.title')}
       />
       <GlassPanel variant="elevated">
         <AuthField
-          label="邮箱"
+          label={t('auth.fields.email')}
           value={email}
           onChangeText={setEmail}
           keyboardType="email-address"
           autoCapitalize="none"
         />
         <AuthField
-          label="密码（至少 8 个字符）"
+          label={t('auth.fields.passwordMinimum')}
           value={password}
           onChangeText={setPassword}
           secureTextEntry
         />
         <AuthField
-          label="确认密码"
+          label={t('auth.fields.confirmPassword')}
           value={confirmPassword}
           onChangeText={setConfirmPassword}
           secureTextEntry
@@ -76,9 +78,9 @@ export default function SignUpScreen() {
             {error}
           </MysticText>
         ) : null}
-        <MoonButton label="注册" loading={busy} onPress={() => void submit()} />
+        <MoonButton label={t('auth.actions.register')} loading={busy} onPress={() => void submit()} />
         <MoonButton
-          label="返回登录"
+          label={t('auth.actions.backToSignIn')}
           onPress={() => router.replace('/(auth)/sign-in')}
           variant="ghost"
         />

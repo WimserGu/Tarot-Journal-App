@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useRouter, type Href } from 'expo-router';
 import { Alert, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import {
   GlassPanel,
@@ -11,6 +12,8 @@ import {
   SectionLabel,
 } from '@/components/mystic';
 import { useAuth } from '@/features/auth/AuthProvider';
+import { changeAppLanguage } from '@/i18n/i18n';
+import { type AppLanguage, normalizeLanguage } from '@/i18n/languagePreference';
 import { journalStore } from '@/repositories/mockJournalStore';
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -18,18 +21,28 @@ export default function SettingsScreen() {
   const router = useRouter();
   const { mode, signOut } = useAuth();
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
   const [resetMessage, setResetMessage] = useState<string | null>(null);
+  const [languageWarning, setLanguageWarning] = useState(false);
+  const currentLanguage = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
+
+  const switchLanguage = async (language: AppLanguage) => {
+    if (language === currentLanguage) return;
+    setLanguageWarning(false);
+    const persisted = await changeAppLanguage(language);
+    if (!persisted) setLanguageWarning(true);
+  };
 
   const resetTestData = () => {
-    Alert.alert('重置开发测试数据？', '这会恢复内置示例数据，并覆盖当前本地记录。', [
-      { text: '取消', style: 'cancel' },
+    Alert.alert(t('settings.resetData.title'), t('settings.resetData.body'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: '重置',
+        text: t('common.reset'),
         style: 'destructive',
         onPress: () => {
           void journalStore.resetToSeed().then(
-            () => setResetMessage('开发测试数据已恢复。'),
-            () => setResetMessage('无法重置开发测试数据。'),
+            () => setResetMessage(t('settings.resetData.success')),
+            () => setResetMessage(t('settings.resetData.failure')),
           );
         },
       },
@@ -39,50 +52,74 @@ export default function SettingsScreen() {
   return (
     <MysticScreen maxWidth={760} scroll>
       <MysticHeader
-        eyebrow="App preferences"
-        subtitle="管理账号入口、隐私工具与本地开发选项。"
-        title="Settings"
+        eyebrow={t('settings.eyebrow')}
+        subtitle={t('settings.subtitle')}
+        title={t('settings.title')}
       />
       {mode === 'local' ? (
         <GlassPanel variant="elevated">
-          <MysticText variant="sectionTitle">Local Development Mode</MysticText>
-          <MysticText variant="caption">Data is stored on this device</MysticText>
+          <MysticText variant="sectionTitle">{t('common.localDevelopmentMode')}</MysticText>
+          <MysticText variant="caption">{t('common.localDataNotice')}</MysticText>
         </GlassPanel>
       ) : null}
-      <SectionLabel title="记录与回顾" />
+      <SectionLabel title={t('settings.language.title')} />
       <GlassPanel>
         <MoonButton
-          label="Weekly / Monthly Reviews"
+          label={t('settings.language.simplifiedChinese')}
+          onPress={() => void switchLanguage('zh-CN')}
+          selected={currentLanguage === 'zh-CN'}
+          variant={currentLanguage === 'zh-CN' ? 'primary' : 'secondary'}
+        />
+        <MoonButton
+          label={t('settings.language.english')}
+          onPress={() => void switchLanguage('en')}
+          selected={currentLanguage === 'en'}
+          variant={currentLanguage === 'en' ? 'primary' : 'secondary'}
+        />
+        {languageWarning ? (
+          <MysticText accessibilityLiveRegion="polite" variant="caption">
+            {t('settings.language.persistenceWarning')}
+          </MysticText>
+        ) : null}
+      </GlassPanel>
+      <SectionLabel title={t('settings.journalAndReview')} />
+      <GlassPanel>
+        <MoonButton
+          label={t('settings.reviews')}
           onPress={() => router.push('/reviews' as Href)}
           variant="secondary"
         />
         <MoonButton
-          label="导入历史记录"
+          label={t('settings.importHistory')}
           onPress={() => router.push('/import' as Href)}
           variant="secondary"
         />
       </GlassPanel>
-      <SectionLabel title="关于与引导" />
+      <SectionLabel title={t('settings.aboutAndOnboarding')} />
       <GlassPanel>
         <MoonButton
-          label="重新查看 onboarding"
+          label={t('settings.onboardingReview')}
           onPress={() => router.push('/onboarding-review')}
           variant="secondary"
         />
         <MoonButton
-          label="关于塔罗牌面"
+          label={t('settings.artwork')}
           onPress={() => router.push('/artwork' as Href)}
           variant="secondary"
         />
       </GlassPanel>
       <MoonButton
-        label={mode === 'local' ? '退出开发体验' : '退出登录'}
+        label={mode === 'local' ? t('settings.localExit') : t('settings.signOut')}
         onPress={() => void signOut()}
         variant="ghost"
       />
       {__DEV__ ? (
         <View style={{ gap: theme.spacing.sm }}>
-          <MoonButton label="重置开发测试数据" onPress={resetTestData} variant="destructive" />
+          <MoonButton
+            label={t('settings.resetData.trigger')}
+            onPress={resetTestData}
+            variant="destructive"
+          />
           {resetMessage ? <MysticText variant="caption">{resetMessage}</MysticText> : null}
         </View>
       ) : null}

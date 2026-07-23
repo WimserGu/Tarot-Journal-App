@@ -31,6 +31,7 @@ describe('shared local repository contracts', () => {
       topic_id: MOCK_TOPIC_IDS.thesis,
       question_text: '  New question  ',
       frequency: 'daily',
+      draw_mode: 'single-card',
       is_active: true,
       is_pinned: false,
       position_names: ['Past', 'Future'],

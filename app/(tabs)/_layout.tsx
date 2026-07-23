@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -15,6 +16,7 @@ function tabIcon(name: TabIconName) {
 
 export default function TabsLayout() {
   const { theme } = useAppTheme();
+  const { t } = useTranslation();
   return (
     <Tabs
       screenOptions={{
@@ -37,28 +39,28 @@ export default function TabsLayout() {
       <Tabs.Screen
         name="index"
         options={{
-          title: 'Home',
+          title: t('tabs.home'),
           tabBarIcon: tabIcon('home-outline'),
         }}
       />
       <Tabs.Screen
         name="topics"
         options={{
-          title: 'Topics',
+          title: t('tabs.topics'),
           tabBarIcon: tabIcon('albums-outline'),
         }}
       />
       <Tabs.Screen
         name="insights"
         options={{
-          title: 'Insights',
+          title: t('tabs.insights'),
           tabBarIcon: tabIcon('analytics-outline'),
         }}
       />
       <Tabs.Screen
         name="settings"
         options={{
-          title: 'Settings',
+          title: t('tabs.settings'),
           tabBarIcon: tabIcon('settings-outline'),
         }}
       />

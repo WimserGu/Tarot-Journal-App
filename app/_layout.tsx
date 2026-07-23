@@ -1,10 +1,12 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { MysticText } from '@/components/mystic';
 import { AuthProvider, useAuth } from '@/features/auth/AuthProvider';
 import { getRouteAccess } from '@/features/auth/routeAccess';
+import { LocalizationProvider } from '@/i18n/LocalizationProvider';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -13,15 +15,16 @@ export const unstable_settings = { initialRouteName: '(tabs)' };
 function Navigator() {
   const { status, onboardingCompleted, mode } = useAuth();
   const { theme } = useAppTheme();
+  const { t } = useTranslation();
   if (status === 'loading')
     return (
       <View
-        accessibilityLabel="Loading session"
+        accessibilityLabel={t('auth.session.loadingAccessibilityLabel')}
         accessibilityRole="progressbar"
         style={[styles.loading, { backgroundColor: theme.colors.backgroundDeep }]}
       >
         <ActivityIndicator color={theme.colors.moonlight} />
-        <MysticText>正在恢复会话…</MysticText>
+        <MysticText>{t('auth.session.restoring')}</MysticText>
       </View>
     );
   const access = getRouteAccess(status, onboardingCompleted);
@@ -30,7 +33,7 @@ function Navigator() {
       {mode === 'local' && status === 'localDevelopment' ? (
         <View style={[styles.banner, { backgroundColor: theme.colors.warning }]}>
           <MysticText style={{ color: theme.colors.backgroundDeep }}>
-            Local Development Mode · Data is stored on this device
+            {t('auth.localDevelopmentBanner')}
           </MysticText>
         </View>
       ) : null}
@@ -67,9 +70,11 @@ function Navigator() {
 export default function RootLayout() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <Navigator />
-      </AuthProvider>
+      <LocalizationProvider>
+        <AuthProvider>
+          <Navigator />
+        </AuthProvider>
+      </LocalizationProvider>
     </ThemeProvider>
   );
 }

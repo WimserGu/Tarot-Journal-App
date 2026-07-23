@@ -1,0 +1,168 @@
+{
+  "common": {
+    "appName": "Tarot Journal",
+    "cancel": "Cancel",
+    "loadingSession": "Restoring your session…",
+    "localDevelopmentMode": "Local Development Mode",
+    "localDataNotice": "Data is stored on this device",
+    "reset": "Reset"
+  },
+  "tabs": {
+    "home": "Home",
+    "insights": "Insights",
+    "settings": "Settings",
+    "topics": "Topics"
+  },
+  "settings": {
+    "aboutAndOnboarding": "About and onboarding",
+    "artwork": "About tarot artwork",
+    "eyebrow": "App preferences",
+    "importHistory": "Import reading history",
+    "journalAndReview": "Journal and review",
+    "language": {
+      "english": "English",
+      "persistenceWarning": "Language changed, but it may not persist after restart.",
+      "simplifiedChinese": "简体中文",
+      "title": "Language"
+    },
+    "localExit": "Exit development experience",
+    "onboardingReview": "Review onboarding",
+    "resetData": {
+      "body": "This restores the built-in sample data and overwrites current local records.",
+      "failure": "Could not reset development test data.",
+      "success": "Development test data restored.",
+      "title": "Reset development test data?",
+      "trigger": "Reset development test data"
+    },
+    "reviews": "Weekly / Monthly Reviews",
+    "signOut": "Sign out",
+    "subtitle": "Manage account access, privacy tools, and local development options.",
+    "title": "Settings"
+  },
+  "auth": {
+    "actions": {
+      "backToSignIn": "Back to sign in",
+      "createAccount": "Create account",
+      "emailSignIn": "Sign in with email",
+      "enterLocal": "Enter development experience",
+      "forgotPassword": "Forgot password",
+      "register": "Register",
+      "requestAgain": "Request another link",
+      "sendRecovery": "Send recovery email",
+      "signIn": "Sign in",
+      "updatePassword": "Update password"
+    },
+    "errors": {
+      "emailAlreadyRegistered": "Registration could not be completed. Try signing in or resetting your password.",
+      "emailNotVerified": "Please verify your email before continuing.",
+      "expiredRecoveryLink": "This recovery link is invalid or expired. Please request another one.",
+      "invalidCredentials": "The email or password is incorrect.",
+      "invalidEmail": "Enter a valid email address.",
+      "network": "Could not connect. Check your network and try again.",
+      "rateLimited": "Too many requests. Please try again later.",
+      "sessionUnavailable": "Could not establish a sign-in session.",
+      "unauthorized": "Please sign in before continuing.",
+      "unknown": "The operation could not be completed. Please try again later.",
+      "weakPassword": "The password is too weak. Use at least 8 characters."
+    },
+    "fields": {
+      "confirmNewPassword": "Confirm new password",
+      "confirmPassword": "Confirm password",
+      "email": "Email",
+      "newPassword": "New password",
+      "password": "Password",
+      "passwordMinimum": "Password (at least 8 characters)"
+    },
+    "forgotPassword": {
+      "privacyMessage": "If this email can receive a recovery message, instructions will arrive shortly.",
+      "subtitle": "Enter your email and we’ll send recovery instructions.",
+      "title": "Reset password"
+    },
+    "recovery": {
+      "checking": "Checking recovery link…",
+      "title": "Set a new password"
+    },
+    "signIn": {
+      "eyebrow": "Private Journal",
+      "failure": "Sign-in is temporarily unavailable.",
+      "subtitle": "Your records are saved only through the current data mode.",
+      "title": "Email sign in"
+    },
+    "signUp": {
+      "failure": "Registration is temporarily unavailable.",
+      "subtitle": "Create a private space for long-term records and reflection.",
+      "title": "Create account"
+    },
+    "validation": {
+      "checkInput": "Check your entries.",
+      "checkPassword": "Check your password.",
+      "invalidEmail": "Enter a valid email address.",
+      "passwordMismatch": "The passwords do not match.",
+      "passwordMinimum": "The password must contain at least 8 characters.",
+      "passwordRequired": "Enter your password."
+    },
+    "verifyEmail": {
+      "body": "Registration was submitted. Open the verification email to confirm your account, then return to sign in.",
+      "sent": "A verification email was sent to the address you entered.",
+      "title": "Verify your email"
+    },
+    "welcome": {
+      "description": "Your long-term topics and readings stay private and form a timeline you can revisit.",
+      "headline": "Record questions, cards, and real change",
+      "privateSpace": "Enter your private journal"
+    }
+  },
+  "onboarding": {
+    "defaultQuestion": "What should I notice today?",
+    "errors": {
+      "createQuestion": "The fixed question could not be created. Your entry was kept.",
+      "createTopic": "The Topic could not be created. Your entry was kept.",
+      "questionRequired": "Enter a fixed question or choose skip.",
+      "topicRequired": "Enter your first Topic name or choose skip."
+    },
+    "eyebrow": {
+      "firstUse": "First use",
+      "review": "Review onboarding"
+    },
+    "intro": {
+      "body": "Create Topics to organize areas of focus, and use fixed questions to track recurring cards and real-life feedback.",
+      "start": "Start",
+      "title": "Turn long-term questions into records you can revisit"
+    },
+    "question": {
+      "accessibilityLabel": "Fixed question",
+      "create": "Create and finish",
+      "creating": "Creating…",
+      "placeholder": "For example: What needs my attention this week?",
+      "skippedTopic": "You skipped the Topic. You can create one later under Topics.",
+      "title": "Create your first fixed question"
+    },
+    "skipAndFinish": "Skip and finish",
+    "skipReview": "Exit onboarding",
+    "skipSetup": "Skip onboarding",
+    "step": "Step {{current}} of {{total}}",
+    "title": "Set up your long-term journal",
+    "topic": {
+      "accessibilityLabel": "Topic name",
+      "create": "Create and continue",
+      "creating": "Creating…",
+      "placeholder": "For example: Career direction",
+      "skip": "Skip Topic",
+      "title": "Create your first Topic"
+    }
+  },
+  "copyReading": {
+    "aiInstruction": "Use the following record to offer non-deterministic reflection prompts.",
+    "cardsHeading": "Cards",
+    "feedback": {
+      "aiSuccess": "AI interpretation content copied",
+      "failure": "Could not copy. Please try again later",
+      "plainSuccess": "Cards copied",
+      "unavailable": "The cards are not ready to copy"
+    },
+    "interpretationHeading": "Interpretation",
+    "questionHeading": "Question",
+    "resultHeading": "Draw result",
+    "spreadHeading": "Spread"
+  }
+}

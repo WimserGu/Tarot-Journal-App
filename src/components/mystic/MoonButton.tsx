@@ -11,6 +11,7 @@ export function MoonButton({
   label,
   loading = false,
   onPress,
+  selected = false,
   style,
   variant = 'primary',
 }: {
@@ -19,6 +20,7 @@ export function MoonButton({
   label: string;
   loading?: boolean;
   onPress(): void;
+  selected?: boolean;
   style?: StyleProp<ViewStyle>;
   variant?: MoonButtonVariant;
 }) {
@@ -40,7 +42,7 @@ export function MoonButton({
     <Pressable
       accessibilityLabel={accessibilityLabel ?? label}
       accessibilityRole="button"
-      accessibilityState={{ disabled: inactive, busy: loading }}
+      accessibilityState={{ disabled: inactive, busy: loading, selected }}
       disabled={inactive}
       onPress={onPress}
       style={({ pressed }) => [

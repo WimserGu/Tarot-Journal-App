@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLocalSearchParams, usePathname, useRouter } from 'expo-router';
 import { TextInput, StyleSheet } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import {
   GlassPanel,
   MoonButton as Button,
@@ -20,9 +21,10 @@ export default function OnboardingScreen() {
   const { review } = useLocalSearchParams<{ review?: string }>();
   const reviewMode = review === '1' || pathname.endsWith('onboarding-review');
   const { completeOnboarding } = useAuth();
+  const { t } = useTranslation();
   const [step, setStep] = useState(0);
   const [topicName, setTopicName] = useState('');
-  const [question, setQuestion] = useState('今日日运如何？');
+  const [question, setQuestion] = useState(() => t('onboarding.defaultQuestion'));
   const [topicId, setTopicId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -32,7 +34,7 @@ export default function OnboardingScreen() {
   };
   const createTopic = async () => {
     if (!topicName.trim()) {
-      setError('请输入第一个 Topic 名称，或选择跳过。');
+      setError(t('onboarding.errors.topicRequired'));
       return;
     }
     setBusy(true);
@@ -47,7 +49,7 @@ export default function OnboardingScreen() {
       setTopicId(topic.id);
       setStep(2);
     } catch {
-      setError('暂时无法创建 Topic，输入内容已保留。');
+      setError(t('onboarding.errors.createTopic'));
     } finally {
       setBusy(false);
     }
@@ -55,7 +57,7 @@ export default function OnboardingScreen() {
   const createQuestion = async () => {
     if (!topicId) return finish();
     if (!question.trim()) {
-      setError('请输入固定问题，或选择跳过。');
+      setError(t('onboarding.errors.questionRequired'));
       return;
     }
     setBusy(true);
@@ -65,13 +67,14 @@ export default function OnboardingScreen() {
         topic_id: topicId,
         question_text: question,
         frequency: 'daily',
+        draw_mode: 'single-card',
         is_active: true,
         is_pinned: false,
         position_names: [],
       });
       await finish();
     } catch {
-      setError('暂时无法创建固定问题，输入内容已保留。');
+      setError(t('onboarding.errors.createQuestion'));
     } finally {
       setBusy(false);
     }
@@ -79,18 +82,18 @@ export default function OnboardingScreen() {
   return (
     <Screen maxWidth={680} scroll>
       <MysticHeader
-        eyebrow={reviewMode ? '重新查看引导' : '首次使用'}
-        subtitle={`步骤 ${step + 1} / 3`}
-        title="建立你的长期记录空间"
+        eyebrow={reviewMode ? t('onboarding.eyebrow.review') : t('onboarding.eyebrow.firstUse')}
+        subtitle={t('onboarding.step', { current: step + 1, total: 3 })}
+        title={t('onboarding.title')}
       />
       <GlassPanel variant="elevated">
         {step === 0 ? (
           <>
-            <Text variant="title">把长期问题变成可回看的记录</Text>
-            <Text>创建 Topic 来组织关注方向，用固定问题追踪重复出现的牌与现实反馈。</Text>
-            <Button label="开始" onPress={() => setStep(1)} />
+            <Text variant="title">{t('onboarding.intro.title')}</Text>
+            <Text>{t('onboarding.intro.body')}</Text>
+            <Button label={t('onboarding.intro.start')} onPress={() => setStep(1)} />
             <Button
-              label={reviewMode ? '退出引导' : '跳过引导'}
+              label={reviewMode ? t('onboarding.skipReview') : t('onboarding.skipSetup')}
               onPress={() => void finish()}
               variant="ghost"
             />
@@ -98,46 +101,52 @@ export default function OnboardingScreen() {
         ) : null}
         {step === 1 ? (
           <>
-            <Text variant="title">创建第一个 Topic</Text>
+            <Text variant="title">{t('onboarding.topic.title')}</Text>
             <TextInput
-              accessibilityLabel="Topic 名称"
+              accessibilityLabel={t('onboarding.topic.accessibilityLabel')}
               value={topicName}
               onChangeText={setTopicName}
-              placeholder="例如：职业方向"
+              placeholder={t('onboarding.topic.placeholder')}
               placeholderTextColor={theme.colors.textMuted}
               style={styles.input}
             />
             <Button
               disabled={busy}
-              label={busy ? '正在创建…' : '创建并继续'}
+              label={busy ? t('onboarding.topic.creating') : t('onboarding.topic.create')}
               onPress={() => void createTopic()}
             />
-            <Button label="跳过 Topic" onPress={() => setStep(2)} variant="ghost" />
+            <Button
+              label={t('onboarding.topic.skip')}
+              onPress={() => setStep(2)}
+              variant="ghost"
+            />
           </>
         ) : null}
         {step === 2 ? (
           <>
-            <Text variant="title">创建第一个固定问题</Text>
+            <Text variant="title">{t('onboarding.question.title')}</Text>
             {topicId ? (
               <>
                 <TextInput
-                  accessibilityLabel="固定问题"
+                  accessibilityLabel={t('onboarding.question.accessibilityLabel')}
                   value={question}
                   onChangeText={setQuestion}
-                  placeholder="例如：本周最需要关注什么？"
+                  placeholder={t('onboarding.question.placeholder')}
                   placeholderTextColor={theme.colors.textMuted}
                   style={styles.input}
                 />
                 <Button
                   disabled={busy}
-                  label={busy ? '正在创建…' : '创建并完成'}
+                  label={
+                    busy ? t('onboarding.question.creating') : t('onboarding.question.create')
+                  }
                   onPress={() => void createQuestion()}
                 />
               </>
             ) : (
-              <Text variant="muted">你跳过了 Topic，可以稍后在 Topics 中创建。</Text>
+              <Text variant="muted">{t('onboarding.question.skippedTopic')}</Text>
             )}
-            <Button label="跳过并完成" onPress={() => void finish()} variant="ghost" />
+            <Button label={t('onboarding.skipAndFinish')} onPress={() => void finish()} variant="ghost" />
           </>
         ) : null}
         {error ? (
