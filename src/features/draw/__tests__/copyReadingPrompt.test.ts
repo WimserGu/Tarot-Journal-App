@@ -94,7 +94,7 @@ describe('reading copy prompt', () => {
     );
 
     expect(text).toBe(
-      ['她的真实想法：', '圣杯三｜正位', '', '她的下一步计划：', '圣杯八｜正位'].join('\n'),
+      ['牌阵：单牌阵', '', '她的真实想法：', '圣杯三｜正位', '', '她的下一步计划：', '圣杯八｜正位'].join('\n'),
     );
     expect(text).not.toContain('问题：');
     expect(text).not.toContain('牌位含义');
@@ -190,6 +190,7 @@ describe('reading copy prompt', () => {
       input({
         spreadType: 'custom',
         spreadName: '关系动态',
+        spreadDescription: '观察关系从当下走向下一阶段。',
         cards: [
           card({
             cardName: '圣杯三',
@@ -208,6 +209,10 @@ describe('reading copy prompt', () => {
     );
 
     expect(text).toContain('【牌阵】\n关系动态');
+    expect(text).toContain('牌阵原始说明：观察关系从当下走向下一阶段。');
+    expect(text).toContain(
+      '牌位说明：\n1. 她的真实想法：她目前如何理解这段关系。\n2. 她的下一步计划：她接下来倾向采取的方向。',
+    );
     expect(text).toContain('她的真实想法：圣杯三｜正位');
     expect(text).toContain('牌位含义：她接下来倾向采取的方向。');
   });

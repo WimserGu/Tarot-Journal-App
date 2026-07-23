@@ -145,4 +145,34 @@ describe('saved Reading copy input', () => {
       cards: [],
     });
   });
+
+  it('uses the immutable custom snapshot after the source template is unavailable', () => {
+    const custom = detail(null);
+    custom.reading.custom_spread_id = null;
+    custom.reading.interpretation = '整组牌呈现先停顿、后推进。';
+    custom.reading.custom_spread_snapshot = {
+      sourceSpreadId: 'deleted-spread', name: '关系路径', description: '观察关系发展',
+      cardCount: 3, reversalMode: 'dual', deckMode: 'full',
+      positions: custom.cards.map((item, index) => ({
+        sourcePositionId: item.reading_card.spreadPositionId!, positionIndex: index + 1,
+        title: `牌位 ${index + 1}`, description: `含义 ${index + 1}`,
+        normalizedX: 0.2 + index * 0.3, normalizedY: 0.5,
+        orientation: index === 1 ? 'landscape' : 'portrait', zIndex: index + 1,
+      })),
+    };
+    custom.cards[0]!.reading_card.interpretation = '第一张的记录';
+
+    const input = buildSavedReadingCopyInput(custom, null);
+    expect(input).toMatchObject({
+      spreadType: 'custom', spreadName: '关系路径', spreadDescription: '观察关系发展',
+      orientationMode: 'dual', overallInterpretation: '整组牌呈现先停顿、后推进。',
+    });
+    expect(input.cards[0]).toMatchObject({
+      positionName: '牌位 1', positionDescription: '含义 1', interpretation: '第一张的记录',
+    });
+    expect(buildPlainCopyText(input)).toContain('牌阵：关系路径');
+    expect(buildPlainCopyText(input)).toContain('解读：第一张的记录');
+    expect(buildAIPromptText(input)).toContain('牌阵原始说明：观察关系发展');
+    expect(buildAIPromptText(input)).toContain('牌位说明：\n1. 牌位 1：含义 1');
+  });
 });

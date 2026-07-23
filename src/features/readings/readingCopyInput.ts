@@ -19,8 +19,9 @@ export function buildSavedReadingCopyInput(
   sourceSession: DrawSession | null,
 ): BuildReadingCopyTextInput {
   const storedSpreadId = detail.reading.spread_id;
+  const customSnapshot = detail.reading.custom_spread_snapshot ?? null;
   const copySpreadId = storedSpreadId ?? 'open';
-  const spreadType = readingCopySpreadType(copySpreadId);
+  const spreadType = customSnapshot ? 'custom' : readingCopySpreadType(copySpreadId);
   const configuredSpread = storedSpreadId
     ? spreadRepository.getSpread(storedSpreadId)
     : null;
@@ -33,15 +34,24 @@ export function buildSavedReadingCopyInput(
     question: detail.question_text,
     spreadType,
     spreadName:
+      customSnapshot?.name ??
       spread?.name ??
       (spreadType === 'free'
         ? '自由牌阵'
         : spreadType === 'custom'
           ? '自定义牌阵'
           : null),
+    spreadDescription: customSnapshot?.description,
+    overallInterpretation: detail.reading.interpretation,
     orientationMode: reversalModeForReadingReview(detail, sourceSession),
     cards: detail.cards.map(({ reading_card: card, tarot_card: tarotCard }) => {
       const spreadPosition =
+        customSnapshot?.positions.find(
+          (position) => position.sourcePositionId === card.spreadPositionId,
+        ) ??
+        customSnapshot?.positions.find(
+          (position) => position.positionIndex === card.position_order,
+        ) ??
         spread?.positions.find((position) => position.id === card.spreadPositionId) ??
         spread?.positions[card.position_order - 1];
       const omitGeneratedFreePosition =
@@ -52,7 +62,9 @@ export function buildSavedReadingCopyInput(
         card.spreadPositionId ?? '',
         omitGeneratedFreePosition
           ? null
-          : card.position_name ?? spreadPosition?.title,
+          : customSnapshot
+            ? spreadPosition?.title ?? card.position_name
+            : card.position_name ?? spreadPosition?.title,
         spreadPosition?.description,
       );
 
@@ -62,6 +74,7 @@ export function buildSavedReadingCopyInput(
         reversalVariant: card.reversalVariant,
         positionName: position.name,
         positionDescription: position.description,
+        interpretation: card.interpretation ?? null,
         order: card.position_order,
       };
     }),

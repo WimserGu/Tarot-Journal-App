@@ -9,6 +9,7 @@ export type ReadingCopyCard = {
   reversalVariant: ReversalVariant;
   positionName?: string | null;
   positionDescription?: string | null;
+  interpretation?: string | null;
   order: number;
 };
 
@@ -16,6 +17,8 @@ export type BuildReadingCopyTextInput = {
   question?: string | null;
   spreadType: ReadingCopySpreadType;
   spreadName?: string | null;
+  spreadDescription?: string | null;
+  overallInterpretation?: string | null;
   orientationMode: ReversalMode;
   cards: readonly ReadingCopyCard[];
 };
@@ -192,7 +195,11 @@ function aiResultLine(card: ReadingCopyCard, input: BuildReadingCopyTextInput): 
     ? `${card.order}. ${positionPrefix}：${card.cardName.trim()}｜${direction}`
     : `${card.order}. ${card.cardName.trim()}｜${direction}`;
   const positionDescription = card.positionDescription?.trim();
-  return positionDescription ? `${firstLine}\n   牌位含义：${positionDescription}` : firstLine;
+  const details = [
+    positionDescription ? `   牌位含义：${positionDescription}` : null,
+    card.interpretation?.trim() ? `   用户记录：${card.interpretation.trim()}` : null,
+  ].filter((value): value is string => Boolean(value));
+  return details.length > 0 ? `${firstLine}\n${details.join('\n')}` : firstLine;
 }
 
 export function buildPlainCopyText(input: BuildReadingCopyTextInput): string {
@@ -201,6 +208,9 @@ export function buildPlainCopyText(input: BuildReadingCopyTextInput): string {
   const blocks: string[] = [];
   const question = input.question?.trim();
   if (question) blocks.push(`问题：\n${question}`);
+  if (input.spreadType === 'custom') {
+    blocks.push(`牌阵：${input.spreadName?.trim() || '自定义牌阵'}`);
+  }
 
   const cards = sortedCopyCards(input);
   const hasPositions = cards.some((card) => Boolean(card.positionName?.trim()));
@@ -215,10 +225,16 @@ export function buildPlainCopyText(input: BuildReadingCopyTextInput): string {
       if (!direction) throw new Error('The card orientation is incomplete.');
       const result = `${card.cardName.trim()}｜${direction}`;
       const positionName = card.positionName?.trim();
-      return positionName ? `${positionName}：\n${result}` : result;
+      const base = positionName ? `${positionName}：\n${result}` : result;
+      return card.interpretation?.trim()
+        ? `${base}\n解读：${card.interpretation.trim()}`
+        : base;
     })
     .join(hasPositions ? '\n\n' : '\n');
   blocks.push(cardText);
+  if (input.overallInterpretation?.trim()) {
+    blocks.push(`总体解读：\n${input.overallInterpretation.trim()}`);
+  }
 
   return blocks.join('\n\n');
 }
@@ -227,6 +243,7 @@ export function buildAIPromptText(input: BuildReadingCopyTextInput): string {
   if (!canBuildReadingCopyText(input)) throw new Error('The reading copy data is incomplete.');
 
   const blocks: string[] = [];
+  const cards = sortedCopyCards(input);
   const question = input.question?.trim();
   if (question) blocks.push(`【塔罗问题】\n${question}`);
 
@@ -237,11 +254,32 @@ export function buildAIPromptText(input: BuildReadingCopyTextInput): string {
     free: '自由牌阵',
   };
   blocks.push(`【牌阵】\n${input.spreadName?.trim() || defaultSpreadName[input.spreadType]}`);
-  blocks.push(`【牌阵说明】\n${SPREAD_DESCRIPTIONS[input.spreadType]}`);
+  const savedSpreadDescription = input.spreadDescription?.trim();
+  const customPositionDescriptions = input.spreadType === 'custom'
+    ? cards
+        .map((card) => {
+          const description = card.positionDescription?.trim();
+          if (!description) return null;
+          const name = card.positionName?.trim() || `牌位 ${card.order}`;
+          return `${card.order}. ${name}：${description}`;
+        })
+        .filter((value): value is string => Boolean(value))
+    : [];
+  blocks.push(
+    `【牌阵说明】\n${[
+      savedSpreadDescription ? `牌阵原始说明：${savedSpreadDescription}` : null,
+      customPositionDescriptions.length > 0
+        ? `牌位说明：\n${customPositionDescriptions.join('\n')}`
+        : null,
+      SPREAD_DESCRIPTIONS[input.spreadType],
+    ].filter((value): value is string => Boolean(value)).join('\n')}`,
+  );
   blocks.push(`【正逆位规则】\n${ORIENTATION_RULES[input.orientationMode]}`);
 
-  const cards = sortedCopyCards(input);
   blocks.push(`【抽牌结果】\n${cards.map((card) => aiResultLine(card, input)).join('\n\n')}`);
+  if (input.overallInterpretation?.trim()) {
+    blocks.push(`【用户总体记录】\n${input.overallInterpretation.trim()}`);
+  }
   blocks.push(
     `【解读要求】\n${SPREAD_REQUIREMENTS[input.spreadType]}\n\n通用规则：\n- ${COMMON_REQUIREMENTS}`,
   );
