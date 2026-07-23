@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 
 import { MysticText as Text } from '@/components/mystic';
+import type { CustomSpreadPositionOrientation } from '@/domain/types';
 import { CardArtwork } from '@/features/draw/components/CardArtwork';
 import {
   reversalAccessibilityLabel,
@@ -24,10 +25,16 @@ import {
 export const READING_REVIEW_CARD_BOUNDS = { width: 140, height: 226 } as const;
 export const READING_REVIEW_COMPACT_CARD_BOUNDS = { width: 100, height: 164 } as const;
 
-export function readingReviewCardBounds(cardCount: number) {
-  return cardCount > 1
+export function readingReviewCardBounds(
+  cardCount: number,
+  orientation: CustomSpreadPositionOrientation = 'portrait',
+) {
+  const portrait = cardCount > 1
     ? READING_REVIEW_COMPACT_CARD_BOUNDS
     : READING_REVIEW_CARD_BOUNDS;
+  return orientation === 'portrait'
+    ? portrait
+    : { width: portrait.height, height: portrait.width };
 }
 
 export function ReadingReviewTableCard({
@@ -99,6 +106,8 @@ export function ReadingReviewTableCard({
       ? card.reversalVariant
       : null;
   return (
+    <View style={styles.orientationFrame}>
+    <View style={card.layoutOrientation === 'landscape' ? styles.landscape : null}>
     <View style={[styles.container, compact ? styles.containerCompact : null]}>
       <View style={[styles.artwork, compact ? styles.artworkCompact : null]}>
         <CardArtwork
@@ -143,6 +152,8 @@ export function ReadingReviewTableCard({
           {card.order}
         </Text>
       </View>
+    </View>
+    </View>
     </View>
   );
 }
@@ -205,6 +216,8 @@ function createStyles(theme: AppTheme) {
     orientationButtonRight: {
       right: 0,
     },
+    orientationFrame: { alignItems: 'center', flex: 1, justifyContent: 'center' },
+    landscape: { transform: [{ rotate: '90deg' }] },
     cardOrder: {
       color: theme.colors.textSecondary,
       fontWeight: '700',

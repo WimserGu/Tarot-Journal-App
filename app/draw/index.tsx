@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { ActivityIndicator, Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   GlassPanel,
@@ -12,6 +12,17 @@ import {
   SectionLabel,
 } from '@/components/mystic';
 import { tarotCards } from '@/domain/tarotCards';
+import { CustomSpreadPlacementGuides } from '@/features/customSpreads/components/CustomSpreadPlacementGuides';
+import { OrientedTableCardFrame } from '@/features/customSpreads/components/OrientedTableCardFrame';
+import {
+  cardsForCustomSpreadDeck,
+  customSpreadCardLimit,
+  customSpreadInitialPlacement,
+  customSpreadPosition,
+} from '@/features/customSpreads/customSpreadDraw';
+import { customSpreadSnapshot } from '@/features/customSpreads/customSpreadTypes';
+import type { CustomSpread } from '@/features/customSpreads/customSpreadTypes';
+import { cardBoundsForPosition } from '@/features/customSpreads/customSpreadLayout';
 import { DrawToolbar } from '@/features/draw/components/DrawToolbar';
 import {
   buildAIPromptText,
@@ -68,7 +79,7 @@ import {
   pointInUnscaledTable,
   type TableViewportTransform,
 } from '@/features/draw/tableZoom';
-import { drawSessionRepository } from '@/repositories/repositoryFactory';
+import { customSpreadRepository, drawSessionRepository } from '@/repositories/repositoryFactory';
 import { spreadRepository } from '@/features/spreads/spreadRepository';
 import {
   preloadTarotCardBack,
@@ -81,7 +92,13 @@ function firstRouteParam(value: string | string[] | undefined): string | undefin
   return Array.isArray(value) ? value[0] : value;
 }
 
-export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' | 'three' } = {}) {
+export function DrawScreen({
+  initialMode,
+  customSpreadId: _customSpreadId,
+}: {
+  initialMode?: 'table' | 'single' | 'three' | 'custom';
+  customSpreadId?: string;
+} = {}) {
   const { theme } = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useRouter();
@@ -101,6 +118,9 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
   const [error, setError] = useState<string | null>(null);
   const [focusedId, setFocusedId] = useState<string | null>(null);
   const [copyNotice, setCopyNotice] = useState<string | null>(null);
+  const [customSpread, setCustomSpread] = useState<CustomSpread | null | undefined>(
+    initialMode === 'custom' ? undefined : null,
+  );
   const [tableBounds, setTableBounds] = useState({ width: 0, height: 0 });
   const [windowTableBounds, setWindowTableBounds] = useState<WindowTableBounds | null>(null);
   const tableViewportRef = useRef<TableViewportTransform>(IDENTITY_TABLE_VIEWPORT);
@@ -132,9 +152,21 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
   );
   const cardsById = useMemo(() => new Map(tarotCards.map((card) => [card.id, card])), []);
   const mode = initialMode ?? firstRouteParam(params.mode);
-  const modeTitle = mode === 'single' ? '单张牌阵' : mode === 'three' ? '三张牌阵' : '自由牌桌';
+  const modeTitle = mode === 'single' ? '单张牌阵' : mode === 'three' ? '三张牌阵' : mode === 'custom' ? (customSpread?.name ?? '自定义牌阵') : '自由牌桌';
+  const availableCards = useMemo(
+    () => cardsForCustomSpreadDeck(tarotCards, customSpread),
+    [customSpread],
+  );
   const draftMode = draft ? drawModeForSession(draft) : null;
   const draftRoute = draft ? drawRouteForSession(draft) : '/draw/table';
+  const draftMatchesCurrentMode = draft
+    ? (mode === 'table' && draftMode === 'free-table') ||
+      (mode === 'single' && draftMode === 'single-card') ||
+      (mode === 'three' && draftMode === 'three-cards') ||
+      (mode === 'custom' &&
+        draftMode === 'custom' &&
+        draft.configuration.customSpreadId === _customSpreadId)
+    : false;
   const chooseMode = (route: '/draw/table' | '/draw/single' | '/draw/three-card') => {
     if (!draft) {
       router.push(route);
@@ -173,6 +205,20 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
       .catch(() => setError('Unable to restore table.'));
   }, []);
   useEffect(() => {
+    if (mode !== 'custom') return;
+    if (!_customSpreadId) {
+      setCustomSpread(null);
+      return;
+    }
+    void customSpreadRepository
+      .get(_customSpreadId)
+      .then((value) => {
+        setCustomSpread(value);
+        if (value) setReversalMode(value.reversalMode);
+      })
+      .catch(() => setCustomSpread(null));
+  }, [_customSpreadId, mode]);
+  useEffect(() => {
     session?.cards.forEach((card) => {
       void preloadTarotCardFront(card.tarotCardId);
     });
@@ -204,21 +250,31 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
     }
     setBusy(true);
     try {
+      if (mode === 'custom' && !customSpread) {
+        setError('牌阵数据不完整，请重新编辑后保存。');
+        return;
+      }
       const spreadId = mode === 'single' ? 'single-card' : mode === 'three' ? 'three-cards' : null;
       const spread = spreadId ? spreadRepository.resolveSpread(spreadId) : null;
+      const snapshot = customSpread ? customSpreadSnapshot(customSpread) : undefined;
       const created = await drawSessionRepository.create({
         spreadId,
         cards: [],
         configuration: {
           ...DEFAULT_DRAW_CONFIGURATION,
           cardCount: 0,
-          spreadId: spreadId ?? 'free-table',
-          spreadPositionIds: spread?.positions.map((position) => position.id) ?? [],
-          reversalMode: reversalModeForDraw(mode, reversalMode),
+          spreadId: snapshot ? `custom:${customSpread!.id}` : spreadId ?? 'free-table',
+          spreadPositionIds:
+            snapshot?.positions.map((position) => position.sourcePositionId) ??
+            spread?.positions.map((position) => position.id) ??
+            [],
+          reversalMode: snapshot?.reversalMode ?? reversalModeForDraw(mode, reversalMode),
           questionText: question.trim(),
           sourceTopicId: firstRouteParam(params.topicId),
           sourceQuestionTemplateId: firstRouteParam(params.questionTemplateId),
-          hiddenDeckCardIds: createHiddenDeck(tarotCards),
+          customSpreadId: customSpread?.id,
+          customSpreadSnapshot: snapshot,
+          hiddenDeckCardIds: createHiddenDeck(availableCards),
           ritual: { stage: 'draw', drawnCount: 0, revealedPositionIndexes: [], cardNotes: {} },
         },
       });
@@ -239,22 +295,28 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
     const { orientation, reversalVariant } = resolveFreeTableReversal(currentSession.configuration);
     const index = currentSession.cards.length;
     const maximumCards =
-      currentSession.configuration.spreadId === 'single-card'
+      customSpreadCardLimit(currentSession.configuration) ??
+      (currentSession.configuration.spreadId === 'single-card'
         ? 1
         : currentSession.configuration.spreadId === 'three-cards'
           ? 3
-          : Number.POSITIVE_INFINITY;
+          : Number.POSITIVE_INFINITY);
     if (index >= maximumCards) return;
     void preloadTarotCardFront(tarotCardId);
     const spreadPositionId =
       currentSession.configuration.spreadPositionIds[index] ?? `free-table.${index + 1}`;
+    const customPosition = customSpreadPosition(
+      currentSession.configuration.customSpreadSnapshot,
+      index,
+    );
     const ritual = ritualState(currentSession);
     const cardId = `table-${index}`;
     const configurationWithPlacement = withInitialTablePlacement(
       currentSession.configuration,
       `position:${index}`,
       index,
-      initialTablePlacement(currentSession.configuration.spreadId, index, initialPlacement),
+      customSpreadInitialPlacement(currentSession.configuration.customSpreadSnapshot, index) ??
+        initialTablePlacement(currentSession.configuration.spreadId, index, initialPlacement),
     );
     persist({
       ...currentSession,
@@ -266,10 +328,11 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
           positionIndex: index,
           spreadPositionId,
           positionSnapshot:
-            currentSession.configuration.spreadId === 'free-table'
+            customPosition?.title ??
+            (currentSession.configuration.spreadId === 'free-table'
               ? `Card ${index + 1}`
               : (spreadRepository.getSpread(currentSession.configuration.spreadId)?.positions[index]
-                  ?.title ?? `Card ${index + 1}`),
+                  ?.title ?? `Card ${index + 1}`)),
           orientation,
           reversalVariant,
           source: 'drawn',
@@ -280,14 +343,15 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
         ...configurationWithPlacement,
         cardCount: index + 1,
         spreadPositionIds:
-          currentSession.configuration.spreadId === 'free-table'
+          currentSession.configuration.spreadId === 'free-table' &&
+          !currentSession.configuration.customSpreadSnapshot
             ? [...currentSession.configuration.spreadPositionIds, spreadPositionId]
             : currentSession.configuration.spreadPositionIds,
         ritual: { ...ritual, stage: 'draw', drawnCount: index + 1 },
       },
     });
   };
-  if (!['table', 'single', 'three'].includes(mode ?? ''))
+  if (!['table', 'single', 'three', 'custom'].includes(mode ?? ''))
     return (
       <MysticScreen scroll>
         <MysticHeader
@@ -298,7 +362,6 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
         <GlassPanel style={styles.choiceCard} variant="elevated">
           <Text variant="subtitle">自由牌桌</Text>
           <Text variant="muted">不预设数量和位置，从底部牌河自由选择并决定何时结束。</Text>
-          <Text variant="muted">状态：可用</Text>
           <Button
             label={draftMode === 'free-table' ? '继续' : '开始'}
             onPress={() => chooseMode('/draw/table')}
@@ -306,8 +369,7 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
         </GlassPanel>
         <GlassPanel style={styles.choiceCard}>
           <Text variant="subtitle">单张牌阵</Text>
-          <Text variant="muted">使用现有 Single Card Spread，固定选择 1 张牌。</Text>
-          <Text variant="muted">状态：可用</Text>
+          <Text variant="muted">聚焦一个问题，记录当下最核心的讯息。</Text>
           <Button
             label={draftMode === 'single-card' ? '继续' : '开始'}
             onPress={() => chooseMode('/draw/single')}
@@ -315,8 +377,7 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
         </GlassPanel>
         <GlassPanel style={styles.choiceCard}>
           <Text variant="subtitle">三张牌阵</Text>
-          <Text variant="muted">固定选择 3 张牌，使用 Past、Present、Future 位置定义。</Text>
-          <Text variant="muted">状态：可用</Text>
+          <Text variant="muted">通过三张牌之间的联系，观察事件的发展与能量流动。</Text>
           <Button
             label={draftMode === 'three-cards' ? '继续' : '开始'}
             onPress={() => chooseMode('/draw/three-card')}
@@ -324,9 +385,8 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
         </GlassPanel>
         <GlassPanel style={styles.choiceCard} variant="subtle">
           <Text variant="subtitle">自定义牌阵</Text>
-          <Text variant="muted">自定义位置编辑器尚未实现。</Text>
-          <Text variant="muted">状态：即将开放</Text>
-          <Button label="查看状态" onPress={() => router.push('/draw/custom')} />
+          <Text variant="muted">自由创建属于你的牌阵，为不同的问题设计不同的观察方式。</Text>
+          <Button label="选择牌阵" onPress={() => router.push('/draw/custom')} />
         </GlassPanel>
         <View style={styles.secondaryActions}>
           <SectionLabel title="其他" description="查看过往抽牌与尚未完成的草稿。" />
@@ -338,6 +398,17 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
         </View>
       </MysticScreen>
     );
+  if (mode === 'custom' && customSpread === undefined) {
+    return <MysticScreen><ActivityIndicator color={theme.colors.moonlight} /></MysticScreen>;
+  }
+  if (mode === 'custom' && !customSpread) {
+    return (
+      <MysticScreen maxWidth={760}>
+        <MysticHeader title="自定义牌阵" subtitle="这个牌阵已删除、不可访问或数据不完整。" onBack={() => router.back()} />
+        <Button label="返回牌阵列表" onPress={() => router.replace('/draw/custom')} />
+      </MysticScreen>
+    );
+  }
   if (!session)
     return (
       <MysticScreen scroll maxWidth={760}>
@@ -352,12 +423,16 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
             <Text variant="eyebrow">未完成的牌桌</Text>
             <Text>{draft.configuration.questionText ?? 'Untitled question'}</Text>
             <Button
-              label="Resume table"
+              label={draftMatchesCurrentMode ? '继续当前牌桌' : '继续已有草稿'}
               onPress={() => {
-                sessionRef.current = draft;
-                setSession(draft);
-                setActiveDrawSession(draft);
-                setDraft(null);
+                if (draftMatchesCurrentMode) {
+                  sessionRef.current = draft;
+                  setSession(draft);
+                  setActiveDrawSession(draft);
+                  setDraft(null);
+                } else {
+                  router.push(draftRoute as never);
+                }
               }}
             />
             <Button
@@ -380,7 +455,14 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
                 style={styles.input}
               />
             </GlassPanel>
-            <View style={styles.reversalSection}>
+            {customSpread ? (
+              <GlassPanel variant="subtle">
+                <SectionLabel title="牌阵设置" description="本次抽牌沿用模板保存的牌组和正逆位规则。" />
+                <Text variant="muted">
+                  {customSpread.cardCount} 张牌 · {customSpread.deckMode === 'full' ? '全套牌' : customSpread.deckMode === 'major' ? '仅大阿卡那' : '仅小阿卡那'} · {customSpread.reversalMode === 'disabled' ? '仅正位' : customSpread.reversalMode === 'standard' ? '正常逆位' : '双逆位'}
+                </Text>
+              </GlassPanel>
+            ) : <View style={styles.reversalSection}>
               <SectionLabel title="逆位设置" description="选择本次抽牌使用的方向规则。" />
               {FREE_TABLE_REVERSAL_OPTIONS.map((option) => {
                 const selected = reversalMode === option.value;
@@ -404,7 +486,7 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
                   </Pressable>
                 );
               })}
-            </View>
+            </View>}
             <Button
               label={busy ? '正在准备牌桌…' : '进入牌桌'}
               disabled={busy}
@@ -423,32 +505,39 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
         .map((card) => card.id)
         .filter((id) => !session.cards.some((card) => card.tarotCardId === id));
   const maximumCards =
-    session.configuration.spreadId === 'single-card'
+    customSpreadCardLimit(session.configuration) ??
+    (session.configuration.spreadId === 'single-card'
       ? 1
       : session.configuration.spreadId === 'three-cards'
         ? 3
-        : Number.POSITIVE_INFINITY;
+        : Number.POSITIVE_INFINITY);
   const canSelectMore = session.cards.length < maximumCards;
   const canFinish =
-    session.configuration.spreadId === 'free-table'
+    session.configuration.spreadId === 'free-table' &&
+    !session.configuration.customSpreadSnapshot
       ? session.cards.length > 0
       : session.cards.length === maximumCards;
   const canBeginReflection = canFinish && ritual.stage === 'reflection';
   const positionTitle = (index: number) =>
-    session.configuration.spreadId === 'free-table'
+    customSpreadPosition(session.configuration.customSpreadSnapshot, index)?.title ??
+    (session.configuration.spreadId === 'free-table'
       ? `Card ${index + 1}`
       : (spreadRepository.getSpread(session.configuration.spreadId)?.positions[index]?.title ??
-        `Card ${index + 1}`);
+        `Card ${index + 1}`));
   const spread = spreadRepository.getSpread(session.configuration.spreadId);
+  const customSnapshot = session.configuration.customSpreadSnapshot;
   const copyInput: BuildReadingCopyTextInput = {
     question: session.configuration.questionText,
-    spreadType: readingCopySpreadType(session.configuration.spreadId),
+    spreadType: customSnapshot ? 'custom' : readingCopySpreadType(session.configuration.spreadId),
     spreadName:
-      session.configuration.spreadId === 'free-table' ? '自由牌阵' : (spread?.name ?? '自定义牌阵'),
+      customSnapshot?.name ??
+      (session.configuration.spreadId === 'free-table' ? '自由牌阵' : (spread?.name ?? '自定义牌阵')),
+    spreadDescription: customSnapshot?.description,
     orientationMode: session.configuration.reversalMode,
     cards: session.cards.map((card) => {
       const positionIndex = card.positionIndex;
       const spreadPosition =
+        customSpreadPosition(customSnapshot, positionIndex) ??
         spread?.positions.find((position) => position.id === card.spreadPositionId) ??
         spread?.positions[positionIndex];
       const storedPositionName = card.positionSnapshot?.trim();
@@ -467,16 +556,18 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
         reversalVariant: card.reversalVariant,
         positionName: position.name,
         positionDescription: position.description,
+        interpretation: ritual.cardNotes?.[card.id] ?? null,
         order: positionIndex + 1,
       };
     }),
   };
   const requiredCopyCardCount =
-    session.configuration.spreadId === 'single-card'
+    customSpreadCardLimit(session.configuration) ??
+    (session.configuration.spreadId === 'single-card'
       ? 1
       : session.configuration.spreadId === 'three-cards'
         ? 3
-        : session.cards.length;
+        : session.cards.length);
   const canCopy = canCopyRevealedReading(
     copyInput,
     ritual.revealedPositionIndexes.map((index) => index + 1),
@@ -510,7 +601,8 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
   const dragZIndex = nextTableZIndex(tableState);
   const hasPresetPlacements =
     session.configuration.spreadId === 'single-card' ||
-    session.configuration.spreadId === 'three-cards';
+    session.configuration.spreadId === 'three-cards' ||
+    customSnapshot !== undefined;
   return (
     <SafeAreaView style={styles.tableScreen}>
       <View style={styles.questionArea}>
@@ -533,7 +625,13 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
         }}
         onWindowBoundsChange={setWindowTableBounds}
       >
-        {hasPresetPlacements && tableBounds.width > 0 && tableBounds.height > 0 ? (
+        {customSnapshot && tableBounds.width > 0 && tableBounds.height > 0 ? (
+          <CustomSpreadPlacementGuides
+            occupiedCount={session.cards.length}
+            positions={customSnapshot.positions}
+            tableBounds={tableBounds}
+          />
+        ) : hasPresetPlacements && tableBounds.width > 0 && tableBounds.height > 0 ? (
           <SpreadPlacementGuides
             cardBounds={{ width: CARD_TABLE_WIDTH, height: CARD_TABLE_HEIGHT }}
             occupiedCount={session.cards.length}
@@ -545,6 +643,11 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
           const revealed = ritual.revealedPositionIndexes.includes(index);
           const cardName = cardsById.get(card.tarotCardId)?.name_zh ?? 'Unknown';
           const placement = tableState.placementsByCardId[tablePlacementKey(card)];
+          const customPosition = customSpreadPosition(customSnapshot, index);
+          const cardBounds = cardBoundsForPosition(customPosition?.orientation ?? 'portrait', {
+            width: CARD_TABLE_WIDTH,
+            height: CARD_TABLE_HEIGHT,
+          });
           if (!placement) return null;
           return (
             <DraggableTableCard
@@ -553,7 +656,7 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
                   ? `${cardName}，${reversalAccessibilityLabel(card.orientation, card.reversalVariant)}，双击查看详情`
                   : '桌面上的未揭示牌，双击揭示'
               }
-              cardBounds={{ width: CARD_TABLE_WIDTH, height: CARD_TABLE_HEIGHT }}
+              cardBounds={cardBounds}
               disabled={tableBounds.width === 0 || tableBounds.height === 0}
               dragZIndex={dragZIndex}
               key={card.id}
@@ -564,14 +667,16 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
               placement={placement}
               tableBounds={tableBounds}
             >
-              <RevealCard
-                revealed={revealed}
-                label={positionTitle(index)}
-                cardId={card.tarotCardId}
-                name={cardName}
-                orientation={card.orientation}
-                reversalVariant={card.reversalVariant}
-              />
+              <OrientedTableCardFrame orientation={customPosition?.orientation ?? 'portrait'}>
+                <RevealCard
+                  revealed={revealed}
+                  label={positionTitle(index)}
+                  cardId={card.tarotCardId}
+                  name={cardName}
+                  orientation={card.orientation}
+                  reversalVariant={card.reversalVariant}
+                />
+              </OrientedTableCardFrame>
             </DraggableTableCard>
           );
         })}
@@ -586,12 +691,18 @@ export function DrawScreen({ initialMode }: { initialMode?: 'table' | 'single' |
               windowTableBounds,
               tableViewportRef.current,
             );
-            const placement = placementFromWindowDrop(
-              unscaledPoint,
-              windowTableBounds,
-              { width: CARD_TABLE_WIDTH, height: CARD_TABLE_HEIGHT },
-              dragZIndex,
-            );
+            const nextPosition = customSpreadPosition(customSnapshot, session.cards.length);
+            const placement = customSnapshot
+              ? customSpreadInitialPlacement(customSnapshot, session.cards.length)
+              : placementFromWindowDrop(
+                  unscaledPoint,
+                  windowTableBounds,
+                  cardBoundsForPosition(nextPosition?.orientation ?? 'portrait', {
+                    width: CARD_TABLE_WIDTH,
+                    height: CARD_TABLE_HEIGHT,
+                  }),
+                  dragZIndex,
+                );
             if (placement) selectFromDeck(tarotCardId, placement);
           }}
           onSelect={selectFromDeck}

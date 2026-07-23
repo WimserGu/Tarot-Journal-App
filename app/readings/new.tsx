@@ -89,9 +89,12 @@ export default function NewReadingScreen() {
       ? {
           ...values,
           spread_id:
-            drawSession.configuration.spreadId === 'free-table'
+            drawSession.configuration.spreadId === 'free-table' ||
+            drawSession.configuration.customSpreadSnapshot
               ? null
               : drawSession.configuration.spreadId,
+          custom_spread_id: drawSession.configuration.customSpreadId ?? null,
+          custom_spread_snapshot: drawSession.configuration.customSpreadSnapshot ?? null,
           cards: drawSessionCardsToForm(drawSession),
         }
       : values;

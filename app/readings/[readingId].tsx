@@ -218,6 +218,7 @@ export default function ReadingDetailScreen() {
         detail.reading.spread_id === 'open' ? detail.cards.length : undefined,
       )
     : null;
+  const customSpreadSnapshot = detail.reading.custom_spread_snapshot ?? null;
   const sourceDrawSessionId = originalDrawSessionId(detail);
   const canCopy = Boolean(
     copyInput && !copySourceLoading && canBuildReadingCopyText(copyInput),
@@ -324,7 +325,10 @@ export default function ReadingDetailScreen() {
       </GlassPanel>
 
       <View style={{ gap: theme.spacing.md }}>
-        <SectionLabel description={spread ? spread.name : '这次记录没有指定牌阵。'} title="牌面" />
+        <SectionLabel
+          description={customSpreadSnapshot?.name ?? spread?.name ?? '这次记录没有指定牌阵。'}
+          title="牌面"
+        />
         {detail.cards.length > 0 ? (
           <View
             style={{
@@ -339,6 +343,13 @@ export default function ReadingDetailScreen() {
               const spreadPosition = spread?.positions.find(
                 (position) => position.id === readingCard.spreadPositionId,
               );
+              const customPosition =
+                customSpreadSnapshot?.positions.find(
+                  (position) => position.sourcePositionId === readingCard.spreadPositionId,
+                ) ??
+                customSpreadSnapshot?.positions.find(
+                  (position) => position.positionIndex === readingCard.position_order,
+                );
               return (
                 <GlassPanel
                   key={readingCard.id}
@@ -358,12 +369,15 @@ export default function ReadingDetailScreen() {
                   )}
                   <View style={{ gap: theme.spacing.xs }}>
                     <MysticText style={{ color: theme.colors.warm }} variant="caption">
-                      {spreadPosition?.title ??
+                      {customPosition?.title ??
+                        spreadPosition?.title ??
                         readingCard.position_name ??
                         `第 ${readingCard.position_order} 张牌`}
                     </MysticText>
-                    {spreadPosition?.description ? (
-                      <MysticText variant="caption">{spreadPosition.description}</MysticText>
+                    {customPosition?.description ?? spreadPosition?.description ? (
+                      <MysticText variant="caption">
+                        {customPosition?.description ?? spreadPosition?.description}
+                      </MysticText>
                     ) : null}
                   </View>
                   <ReadingCardInterpretationEditor

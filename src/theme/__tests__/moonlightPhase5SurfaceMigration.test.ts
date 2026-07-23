@@ -13,7 +13,7 @@ describe('Moonlight Phase 5 surface migration', () => {
     'app/draw/[drawSessionId].tsx',
     'app/questions/history.tsx',
     'app/questions/new.tsx',
-    'app/draw/custom.tsx',
+    'app/draw/custom/index.tsx',
     'app/onboarding.tsx',
     'app/artwork.tsx',
   ])('%s uses the Moonlight surface instead of legacy screen tokens', (path) => {

@@ -78,6 +78,7 @@ export function ReadingForm({
   const cards = useWatch({ control, name: 'cards' }) ?? [];
   const selectedTopicId = useWatch({ control, name: 'topic_id' });
   const selectedSpreadId = useWatch({ control, name: 'spread_id' });
+  const customSpreadSnapshot = initialValues.custom_spread_snapshot ?? null;
   const questionMode = useWatch({ control, name: 'question_mode' });
   const selectedTemplateId = useWatch({ control, name: 'question_template_id' });
   const selectedQuestionTagId = useWatch({ control, name: 'question_tag_id' });
@@ -246,16 +247,21 @@ export function ReadingForm({
         <Pressable
           accessibilityLabel="选择牌阵"
           accessibilityRole="button"
-          disabled={disabled}
+          disabled={disabled || customSpreadSnapshot !== null}
           onPress={() => setSpreadPickerVisible(true)}
           style={({ pressed }) => [
             styles.selector,
             pressed && styles.pressed,
-            disabled && styles.disabled,
+            (disabled || customSpreadSnapshot !== null) && styles.disabled,
           ]}
         >
-          <Text>{readingSpreadLabel(selectedSpread?.name, unspecifiedSpreadLabel)}</Text>
-          <Ionicons color={colors.textMuted} name="chevron-down" size={18} />
+          <Text>
+            {customSpreadSnapshot?.name ??
+              readingSpreadLabel(selectedSpread?.name, unspecifiedSpreadLabel)}
+          </Text>
+          {customSpreadSnapshot ? null : (
+            <Ionicons color={colors.textMuted} name="chevron-down" size={18} />
+          )}
         </Pressable>
       </View>
       <View style={styles.field}>
@@ -486,9 +492,14 @@ export function ReadingForm({
 
           return (
             <ReadingCardEditor
-              canRemove={selectedSpread?.isOpen === true || selectedSpreadId === null}
-              canMoveDown={selectedSpreadId === null && index < fields.length - 1}
-              canMoveUp={selectedSpreadId === null && index > 0}
+              canRemove={
+                !customSpreadSnapshot &&
+                (selectedSpread?.isOpen === true || selectedSpreadId === null)
+              }
+              canMoveDown={
+                !customSpreadSnapshot && selectedSpreadId === null && index < fields.length - 1
+              }
+              canMoveUp={!customSpreadSnapshot && selectedSpreadId === null && index > 0}
               disabled={disabled}
               index={index}
               key={field.id}
@@ -508,7 +519,7 @@ export function ReadingForm({
                 });
               }}
               onPositionNameChange={(positionName) => {
-                if (selectedSpreadId === null)
+                if (selectedSpreadId === null && !customSpreadSnapshot)
                   setValue(`cards.${index}.position_name`, positionName, { shouldDirty: true });
               }}
               onInterpretationChange={(interpretation) =>

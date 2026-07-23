@@ -162,7 +162,6 @@ export default function ReadingTableScreen() {
 
   const highestZIndex =
     Math.max(0, ...Object.values(tableState.placementsByCardId).map((item) => item.zIndex)) + 1;
-  const cardBounds = readingReviewCardBounds(tableState.cards.length);
   const compactCards = tableState.cards.length > 1;
   const savedInterpretation = detail.reading.interpretation ?? '';
   const normalizedInterpretationDraft = interpretationDraft.trim();
@@ -235,6 +234,10 @@ export default function ReadingTableScreen() {
           >
             {tableState.cards.map((card) => {
               const placement = tableState.placementsByCardId[card.id];
+              const cardBounds = readingReviewCardBounds(
+                tableState.cards.length,
+                card.layoutOrientation,
+              );
               if (!placement) return null;
               return (
                 <DraggableTableCard

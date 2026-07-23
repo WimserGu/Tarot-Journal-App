@@ -1,4 +1,8 @@
-import type { CardOrientation, ReversalVariant } from '../../domain/types';
+import type {
+  CardOrientation,
+  CustomSpreadPositionOrientation,
+  ReversalVariant,
+} from '../../domain/types';
 import type { DrawSession, NormalizedTablePlacement, ReversalMode } from '../draw/drawTypes';
 import {
   nextTableZIndex,
@@ -19,6 +23,7 @@ export type ReadingReviewTableCard = {
   reversalVariant: ReversalVariant;
   positionName: string;
   positionDescription: string | null;
+  layoutOrientation: CustomSpreadPositionOrientation;
 };
 
 export type ReadingReviewTableState = {
@@ -62,6 +67,9 @@ export function reversalModeForReadingReview(
   detail: ReadingDetail,
   sourceSession: DrawSession | null,
 ): ReversalMode {
+  if (detail.reading.custom_spread_snapshot) {
+    return detail.reading.custom_spread_snapshot.reversalMode;
+  }
   const containsDirectionalReversal = detail.cards.some(
     ({ reading_card: card }) =>
       card.orientation === 'reversed' && card.reversalVariant !== null,
@@ -90,6 +98,7 @@ export function buildReadingReviewTableState(
         detail.reading.spread_id === 'open' ? orderedCards.length : undefined,
       )
     : null;
+  const customSnapshot = detail.reading.custom_spread_snapshot ?? null;
   let usesSavedDrawLayout = false;
   const cards: ReadingReviewTableCard[] = [];
   const placementsByCardId: Record<string, NormalizedTablePlacement> = {};
@@ -99,6 +108,13 @@ export function buildReadingReviewTableState(
     const spreadPosition = spread?.positions.find(
       (position) => position.id === readingCard.spreadPositionId,
     );
+    const customPosition =
+      customSnapshot?.positions.find(
+        (position) => position.sourcePositionId === readingCard.spreadPositionId,
+      ) ??
+      customSnapshot?.positions.find(
+        (position) => position.positionIndex === readingCard.position_order,
+      );
     const sourceCard = sourceSession?.cards.find(
       (card) => card.positionIndex === readingCard.position_order - 1,
     );
@@ -115,15 +131,23 @@ export function buildReadingReviewTableState(
       orientation: readingCard.orientation,
       reversalVariant: readingCard.reversalVariant,
       positionName:
+        customPosition?.title ??
         spreadPosition?.title ??
         readingCard.position_name ??
         `第 ${readingCard.position_order} 张牌`,
-      positionDescription: spreadPosition?.description ?? null,
+      positionDescription: customPosition?.description ?? spreadPosition?.description ?? null,
+      layoutOrientation: customPosition?.orientation ?? 'portrait',
     });
     placementsByCardId[readingCard.id] = storedPlacement
       ? normalizeTablePlacement(storedPlacement, index)
-      : defaultReadingReviewPlacement(index, orderedCards.length);
-    usesSavedDrawLayout ||= storedPlacement !== undefined;
+      : customPosition
+        ? normalizeTablePlacement({
+            x: customPosition.normalizedX,
+            y: customPosition.normalizedY,
+            zIndex: customPosition.zIndex,
+          }, index)
+        : defaultReadingReviewPlacement(index, orderedCards.length);
+    usesSavedDrawLayout ||= storedPlacement !== undefined || customPosition !== undefined;
   });
 
   return {

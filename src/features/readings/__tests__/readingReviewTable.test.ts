@@ -264,6 +264,28 @@ describe('reading review table state', () => {
     expect(reversalModeForReadingReview(detail([['upright', null]]), null)).toBe('disabled');
   });
 
+  it('restores a deleted custom template from the immutable Reading snapshot', () => {
+    const custom = detail([['upright', null]]);
+    custom.reading.spread_id = null;
+    custom.reading.custom_spread_id = null;
+    custom.reading.custom_spread_snapshot = {
+      sourceSpreadId: 'deleted-spread', name: '关系路径', description: null,
+      cardCount: 1, reversalMode: 'dual', deckMode: 'full',
+      positions: [{ sourcePositionId: 'three-cards.past', positionIndex: 1,
+        title: '关系现状', description: '现在的关系动力', normalizedX: 0.72,
+        normalizedY: 0.31, orientation: 'landscape', zIndex: 7 }],
+    };
+
+    const state = buildReadingReviewTableState(custom, null);
+    expect(state.reversalMode).toBe('dual');
+    expect(state.cards[0]).toMatchObject({
+      positionName: '关系现状', positionDescription: '现在的关系动力',
+      layoutOrientation: 'landscape',
+    });
+    expect(state.placementsByCardId['reading-card-1']).toEqual({ x: 0.72, y: 0.31, zIndex: 7 });
+    expect(state.usesSavedDrawLayout).toBe(true);
+  });
+
   it('resets local layout and full-reversal inspection without mutating initial state', () => {
     const initial = buildReadingReviewTableState(detail(), drawSession('dual'));
     const changed = toggleReadingReviewCardInspection(
@@ -342,7 +364,7 @@ describe('reading review table route', () => {
     expect(tableSource).toContain('immersive');
     expect(tableSource).not.toContain('恢复原布局');
     expect(tableSource).toContain('自由移动或放大牌面，重新观察这次抽牌。');
-    expect(tableSource).toContain('readingReviewCardBounds(tableState.cards.length)');
+    expect(tableSource).toContain('readingReviewCardBounds(');
     expect(cardSource).toContain("size={compact ? 'reviewCompact' : 'review'}");
     expect(tableSource).toContain('reflectionOpen ?');
     expect(tableSource).toContain('拖动移动 · 双指缩放 · 双击恢复大小');

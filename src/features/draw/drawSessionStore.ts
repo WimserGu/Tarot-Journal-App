@@ -50,8 +50,9 @@ export function linkActiveDrawSession(readingId: string): void {
 }
 
 export function drawSessionCardsToForm(session: DrawSession): ReadingCardFormValue[] {
+  const customSnapshot = session.configuration.customSpreadSnapshot;
   const spread =
-    session.configuration.spreadId === 'free-table'
+    session.configuration.spreadId === 'free-table' || customSnapshot
       ? null
       : spreadRepository.resolveSpread(
           session.configuration.spreadId,
@@ -59,8 +60,12 @@ export function drawSessionCardsToForm(session: DrawSession): ReadingCardFormVal
         );
   return session.cards.map((card, index) => ({
     tarot_card_id: card.tarotCardId,
-    position_name: spread?.positions[index]?.title ?? card.positionSnapshot ?? '',
-    spreadPositionId: spread ? card.spreadPositionId : null,
+    position_name:
+      customSnapshot?.positions[index]?.title ??
+      spread?.positions[index]?.title ??
+      card.positionSnapshot ??
+      '',
+    spreadPositionId: customSnapshot || spread ? card.spreadPositionId : null,
     orientation: card.orientation,
     reversalVariant: card.reversalVariant,
     source: card.source,
