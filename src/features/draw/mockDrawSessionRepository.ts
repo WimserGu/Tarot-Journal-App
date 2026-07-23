@@ -21,6 +21,14 @@ function cloneConfiguration(configuration: DrawSession['configuration']) {
     hiddenDeckCardIds: configuration.hiddenDeckCardIds
       ? [...configuration.hiddenDeckCardIds]
       : undefined,
+    customSpreadSnapshot: configuration.customSpreadSnapshot
+      ? {
+          ...configuration.customSpreadSnapshot,
+          positions: configuration.customSpreadSnapshot.positions.map((position) => ({
+            ...position,
+          })),
+        }
+      : undefined,
     ritual: configuration.ritual
       ? {
           ...configuration.ritual,
@@ -72,14 +80,17 @@ export class MockDrawSessionRepository implements DrawSessionRepository {
     const now = this.store.now();
     const id = this.store.createId('draw-session');
     const spread =
-      input.configuration.spreadId === 'free-table'
+      input.configuration.spreadId === 'free-table' || input.configuration.customSpreadSnapshot
         ? null
         : spreadRepository.resolveSpread(input.spreadId ?? input.configuration.spreadId);
     const cards = input.cards.map((card, index) => ({
       ...card,
       drawSessionId: id,
       positionSnapshot:
-        card.positionSnapshot ?? spread?.positions[index]?.title ?? `Card ${index + 1}`,
+        card.positionSnapshot ??
+        input.configuration.customSpreadSnapshot?.positions[index]?.title ??
+        spread?.positions[index]?.title ??
+        `Card ${index + 1}`,
     }));
     validateCards(cards, true);
     const session: DrawSession = {

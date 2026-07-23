@@ -6,6 +6,9 @@ export type TarotSuit = 'wands' | 'cups' | 'swords' | 'pentacles';
 export type CardOrientation = 'upright' | 'reversed';
 export type CardEntrySource = 'drawn' | 'manual';
 export type ReversalVariant = 'left' | 'right' | null;
+export type ReversalMode = 'disabled' | 'standard' | 'dual';
+export type CustomSpreadDeckMode = 'full' | 'major' | 'minor';
+export type CustomSpreadPositionOrientation = 'portrait' | 'landscape';
 export type CardOrientationState =
   | { orientation: 'upright'; reversalVariant: null }
   | {
@@ -136,6 +139,10 @@ export type Reading = {
   question_tag_id?: UUID | null;
   question_text_snapshot: string | null;
   spread_id: string | null;
+  /** Missing only on snapshots created before custom spreads were introduced. */
+  custom_spread_id?: UUID | null;
+  /** Immutable template structure captured when a custom-spread Reading is saved. */
+  custom_spread_snapshot?: CustomSpreadSnapshot | null;
   reading_at: ISODateTime;
   reading_timezone: string;
   interpretation: string | null;
@@ -144,6 +151,27 @@ export type Reading = {
   is_favorite: boolean;
   created_at: ISODateTime;
   updated_at: ISODateTime;
+};
+
+export type CustomSpreadSnapshotPosition = {
+  sourcePositionId: UUID;
+  positionIndex: number;
+  title: string;
+  description: string | null;
+  normalizedX: number;
+  normalizedY: number;
+  orientation: CustomSpreadPositionOrientation;
+  zIndex: number;
+};
+
+export type CustomSpreadSnapshot = {
+  sourceSpreadId: UUID | null;
+  name: string;
+  description: string | null;
+  cardCount: number;
+  reversalMode: ReversalMode;
+  deckMode: CustomSpreadDeckMode;
+  positions: CustomSpreadSnapshotPosition[];
 };
 
 /** Maps directly to the future public.reading_cards table. */

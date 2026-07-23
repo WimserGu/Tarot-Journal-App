@@ -1,13 +1,15 @@
 import type {
   CardEntrySource,
   CardOrientation,
+  CustomSpreadSnapshot,
   ISODateTime,
   ReversalVariant,
+  ReversalMode,
   TarotCard,
   UUID,
 } from '../../domain/types';
 
-export type ReversalMode = 'disabled' | 'standard' | 'dual';
+export type { ReversalMode } from '../../domain/types';
 
 export type NormalizedTablePlacement = {
   x: number;
@@ -29,6 +31,8 @@ export type DrawConfiguration = {
   questionText?: string;
   sourceTopicId?: UUID;
   sourceQuestionTemplateId?: UUID;
+  customSpreadId?: UUID;
+  customSpreadSnapshot?: CustomSpreadSnapshot;
   hiddenDeckCardIds?: number[];
   table?: TarotTableState;
   ritual?: {

@@ -14,6 +14,7 @@ import type {
 import type { DrawSession, DrawnCard, DrawConfiguration } from '../features/draw/drawTypes';
 import { ValidationRepositoryError } from './repositoryErrors';
 import { decodeStoredReversalVariant } from './reversalStorage';
+import { mapCustomSpreadSnapshot } from './supabaseCustomSpreadRepository';
 
 type Row = Record<string, unknown>;
 
@@ -124,6 +125,11 @@ export function mapReadingRow(row: Row): Reading {
     question_tag_id: optionalNullableString(row, 'question_tag_id'),
     question_text_snapshot: nullableString(row, 'question_text_snapshot'),
     spread_id: optionalNullableString(row, 'spread_id'),
+    custom_spread_id: optionalNullableString(row, 'custom_spread_id'),
+    custom_spread_snapshot:
+      row.custom_spread_snapshot === undefined || row.custom_spread_snapshot === null
+        ? null
+        : mapCustomSpreadSnapshot(row.custom_spread_snapshot),
     reading_at: iso(row, 'reading_at'),
     reading_timezone: string(row, 'reading_timezone'),
     interpretation: nullableString(row, 'interpretation'),
@@ -200,6 +206,10 @@ function drawConfiguration(value: unknown): DrawConfiguration {
     configuration.sourceTopicId = value.source_topic_id;
   if (typeof value.source_question_template_id === 'string')
     configuration.sourceQuestionTemplateId = value.source_question_template_id;
+  if (typeof value.custom_spread_id === 'string')
+    configuration.customSpreadId = value.custom_spread_id;
+  if (value.custom_spread_snapshot !== undefined && value.custom_spread_snapshot !== null)
+    configuration.customSpreadSnapshot = mapCustomSpreadSnapshot(value.custom_spread_snapshot);
   if (
     Array.isArray(value.hidden_deck_card_ids) &&
     value.hidden_deck_card_ids.every(Number.isInteger)

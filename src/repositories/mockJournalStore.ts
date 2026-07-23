@@ -26,7 +26,9 @@ export type JournalStoreOptions = {
       | 'question-template'
       | 'question-template-position'
       | 'question-tag'
-      | 'draw-session',
+      | 'draw-session'
+      | 'custom-spread'
+      | 'custom-spread-position',
   ) => UUID;
   now?: () => ISODateTime;
   persistence?: JournalPersistence;
@@ -48,7 +50,9 @@ function defaultCreateId(
     | 'question-template'
     | 'question-template-position'
     | 'question-tag'
-    | 'draw-session',
+    | 'draw-session'
+    | 'custom-spread'
+    | 'custom-spread-position',
 ): UUID {
   return `local-${entity}-${Date.now()}-${Math.random().toString(16).slice(2)}`;
 }
@@ -63,6 +67,8 @@ function copyData(data: JournalData): MutableJournalData {
     reading_cards: [...data.reading_cards],
     reading_follow_ups: [...data.reading_follow_ups],
     draw_sessions: [...(data.draw_sessions ?? [])],
+    custom_spreads: [...(data.custom_spreads ?? [])],
+    custom_spread_positions: [...(data.custom_spread_positions ?? [])],
     tarot_cards: [...data.tarot_cards],
   };
 }
@@ -76,6 +82,8 @@ export const journalSeedData: JournalData = {
   reading_cards: mockReadingCards,
   reading_follow_ups: [],
   draw_sessions: [],
+  custom_spreads: [],
+  custom_spread_positions: [],
   tarot_cards: tarotCards,
 };
 
@@ -92,7 +100,9 @@ export class JournalStore {
       | 'question-template'
       | 'question-template-position'
       | 'question-tag'
-      | 'draw-session',
+      | 'draw-session'
+      | 'custom-spread'
+      | 'custom-spread-position',
   ) => UUID;
   private readonly listeners = new Set<() => void>();
   private readonly nowProvider: () => ISODateTime;
@@ -132,7 +142,9 @@ export class JournalStore {
       | 'question-template'
       | 'question-template-position'
       | 'question-tag'
-      | 'draw-session',
+      | 'draw-session'
+      | 'custom-spread'
+      | 'custom-spread-position',
   ): UUID {
     return this.idProvider(entity);
   }
@@ -163,6 +175,8 @@ export class JournalStore {
       data.reading_cards = seed.reading_cards;
       data.reading_follow_ups = seed.reading_follow_ups;
       data.draw_sessions = seed.draw_sessions;
+      data.custom_spreads = seed.custom_spreads;
+      data.custom_spread_positions = seed.custom_spread_positions;
       data.tarot_cards = seed.tarot_cards;
     });
   }

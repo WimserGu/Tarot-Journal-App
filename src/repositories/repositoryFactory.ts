@@ -7,6 +7,8 @@ import { readingRepository as localReadings } from '../features/readings/mockRea
 import type { ReadingRepository } from '../features/readings/readingRepository';
 import { drawSessionRepository as localDrawSessions } from '../features/draw/mockDrawSessionRepository';
 import type { DrawSessionRepository } from '../features/draw/drawSessionRepository';
+import { customSpreadRepository as localCustomSpreads } from '../features/customSpreads/mockCustomSpreadRepository';
+import type { CustomSpreadRepository } from '../features/customSpreads/customSpreadRepository';
 import { topicRepository as localTopics } from '../features/topics/mockTopicRepository';
 import type { TopicRepository } from '../features/topics/topicRepository';
 import { localReviewRepository } from '../features/reviews/reviewRepository';
@@ -18,6 +20,7 @@ import {
 } from '../features/followups/followUpRepository';
 import { SupabaseFollowUpRepository } from '../features/followups/supabaseFollowUpRepository';
 import { SupabaseDrawSessionRepository } from './supabaseDrawSessionRepository';
+import { SupabaseCustomSpreadRepository } from './supabaseCustomSpreadRepository';
 import { getSupabaseClient } from '../lib/supabase';
 import {
   SupabaseQuestionTemplateRepository,
@@ -34,6 +37,7 @@ export type AppRepositories = {
   reviews: ReviewRepository;
   followUps: FollowUpRepository;
   drawSessions: DrawSessionRepository;
+  customSpreads: CustomSpreadRepository;
 };
 const local: AppRepositories = {
   topics: localTopics,
@@ -43,6 +47,7 @@ const local: AppRepositories = {
   reviews: localReviewRepository,
   followUps: localFollowUpRepository,
   drawSessions: localDrawSessions,
+  customSpreads: localCustomSpreads,
 };
 let overrides: Partial<AppRepositories> = {};
 let cachedSupabase: AppRepositories | null = null;
@@ -61,6 +66,7 @@ export function createRepositories(source?: EnvironmentSource): AppRepositories 
       reviews: new SupabaseReviewRepository(client),
       followUps: new SupabaseFollowUpRepository(client, readings),
       drawSessions: new SupabaseDrawSessionRepository(client),
+      customSpreads: new SupabaseCustomSpreadRepository(client),
     };
   }
   return { ...cachedSupabase, ...overrides };
@@ -108,3 +114,12 @@ export const drawSessionRepository: DrawSessionRepository = new Proxy({} as Draw
   get: (_target, key) =>
     Reflect.get(createRepositories().drawSessions, key).bind(createRepositories().drawSessions),
 });
+export const customSpreadRepository: CustomSpreadRepository = new Proxy(
+  {} as CustomSpreadRepository,
+  {
+    get: (_target, key) =>
+      Reflect.get(createRepositories().customSpreads, key).bind(
+        createRepositories().customSpreads,
+      ),
+  },
+);

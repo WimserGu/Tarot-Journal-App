@@ -2,6 +2,7 @@ import { z } from 'zod';
 
 import type { CardEntrySource, ReadingStatus, ReversalVariant, UUID } from '../../domain/types';
 import { RECORD_TEXT_MAX_LENGTH } from '../../domain/recordText';
+import { customSpreadSnapshotSchema } from '../customSpreads/customSpreadSchema';
 
 import type { CreateReadingInput, ReadingCardInput } from './readingRepository';
 
@@ -81,6 +82,8 @@ export const readingCardFormSchema = z
 export const readingFormSchema = z
   .object({
     spread_id: z.string().trim().nullable(),
+    custom_spread_id: z.string().trim().nullable().optional(),
+    custom_spread_snapshot: customSpreadSnapshotSchema.nullable().optional(),
     topic_id: z.string().trim().min(1, '请选择长期议题。'),
     question_mode: z.enum(['template', 'temporary']),
     question_template_id: z.string().trim().nullable(),
@@ -178,6 +181,8 @@ export function toReadingCreateInput(
 
   return {
     spread_id: values.spread_id,
+    custom_spread_id: values.custom_spread_id ?? null,
+    custom_spread_snapshot: values.custom_spread_snapshot ?? null,
     topic_id: values.topic_id,
     question_template_id: values.question_mode === 'template' ? values.question_template_id : null,
     question_tag_id: values.question_tag_id,

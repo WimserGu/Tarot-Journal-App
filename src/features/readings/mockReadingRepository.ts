@@ -49,6 +49,8 @@ export class MockReadingRepository implements ReadingRepository {
       question_tag_id: values.question_tag_id,
       question_text_snapshot: values.question_text_snapshot,
       spread_id: values.spread_id,
+      custom_spread_id: values.custom_spread_id,
+      custom_spread_snapshot: values.custom_spread_snapshot,
       reading_at: values.reading_at,
       reading_timezone: values.reading_timezone,
       interpretation: values.interpretation,
@@ -163,7 +165,19 @@ export class MockReadingRepository implements ReadingRepository {
       throw new ReadingNotFoundError();
     }
 
-    const values = validateReadingCreateInput(this.store.snapshot(), this.store.userId, input);
+    const immutableCustomSpread = currentReading.custom_spread_snapshot
+      ? {
+          ...input,
+          spread_id: currentReading.spread_id,
+          custom_spread_id: currentReading.custom_spread_id ?? null,
+          custom_spread_snapshot: currentReading.custom_spread_snapshot,
+        }
+      : input;
+    const values = validateReadingCreateInput(
+      this.store.snapshot(),
+      this.store.userId,
+      immutableCustomSpread,
+    );
     const now = this.store.now();
     const questionTextSnapshot =
       currentReading.question_template_id === values.question_template_id
@@ -176,6 +190,8 @@ export class MockReadingRepository implements ReadingRepository {
       question_tag_id: values.question_tag_id,
       question_text_snapshot: questionTextSnapshot,
       spread_id: values.spread_id,
+      custom_spread_id: values.custom_spread_id,
+      custom_spread_snapshot: values.custom_spread_snapshot,
       reading_at: values.reading_at,
       reading_timezone: values.reading_timezone,
       interpretation: values.interpretation,

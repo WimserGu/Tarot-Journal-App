@@ -49,6 +49,8 @@ export function buildInitialReadingFormValues(
 
   return {
     spread_id: 'open',
+    custom_spread_id: null,
+    custom_spread_snapshot: null,
     topic_id: topicIdFromTemplate ?? (hasPrefilledTopic ? (prefill.topic_id ?? '') : ''),
     question_mode: temporaryQuestion.length > 0 ? 'temporary' : template ? 'template' : 'temporary',
     question_template_id: temporaryQuestion.length > 0 ? null : (template?.id ?? null),
@@ -81,6 +83,8 @@ export function buildReadingFormValuesFromDetail(
 
   return {
     spread_id: detail.reading.spread_id,
+    custom_spread_id: detail.reading.custom_spread_id ?? null,
+    custom_spread_snapshot: detail.reading.custom_spread_snapshot ?? null,
     topic_id: detail.topic.id,
     question_mode: templateIsAvailable ? 'template' : 'temporary',
     question_template_id: templateIsAvailable ? (detail.question_template?.id ?? null) : null,

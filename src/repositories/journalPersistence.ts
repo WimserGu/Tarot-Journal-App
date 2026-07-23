@@ -11,10 +11,15 @@ import type {
 } from '../domain/types';
 import { decodeStoredReversalVariant } from './reversalStorage';
 import type { DrawSession } from '../features/draw/drawTypes';
+import type {
+  CustomSpreadPosition,
+  CustomSpreadRecord,
+} from '../features/customSpreads/customSpreadTypes';
+import { customSpreadSnapshotSchema } from '../features/customSpreads/customSpreadSchema';
 
 import type { JournalData, MutableJournalData } from './journalData';
 
-export const JOURNAL_SCHEMA_VERSION = 8;
+export const JOURNAL_SCHEMA_VERSION = 9;
 
 const storagePrefix = '@tarot-journal/v1';
 const schemaKey = `${storagePrefix}/schema`;
@@ -31,6 +36,8 @@ const tableKeys: Record<PersistedTable, string> = {
   reading_cards: `${storagePrefix}/reading_cards`,
   reading_follow_ups: `${storagePrefix}/reading_follow_ups`,
   draw_sessions: `${storagePrefix}/draw_sessions`,
+  custom_spreads: `${storagePrefix}/custom_spreads`,
+  custom_spread_positions: `${storagePrefix}/custom_spread_positions`,
 };
 
 export const journalStorageKeys = {
@@ -77,6 +84,8 @@ function cloneSeed(data: JournalData): MutableJournalData {
     reading_cards: [...data.reading_cards],
     reading_follow_ups: [...data.reading_follow_ups],
     draw_sessions: [...(data.draw_sessions ?? [])],
+    custom_spreads: [...(data.custom_spreads ?? [])],
+    custom_spread_positions: [...(data.custom_spread_positions ?? [])],
     tarot_cards: [...data.tarot_cards],
   };
 }
@@ -130,6 +139,37 @@ function validQuestionTag(value: unknown): value is QuestionTag {
   );
 }
 
+function validCustomSpread(value: unknown): value is CustomSpreadRecord {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.userId === 'string' &&
+    typeof value.name === 'string' &&
+    Number.isInteger(value.cardCount) &&
+    ['disabled', 'standard', 'dual'].includes(String(value.reversalMode)) &&
+    ['full', 'major', 'minor'].includes(String(value.deckMode)) &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string'
+  );
+}
+
+function validCustomSpreadPosition(value: unknown): value is CustomSpreadPosition {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.spreadId === 'string' &&
+    typeof value.userId === 'string' &&
+    Number.isInteger(value.positionIndex) &&
+    typeof value.title === 'string' &&
+    typeof value.normalizedX === 'number' &&
+    typeof value.normalizedY === 'number' &&
+    ['portrait', 'landscape'].includes(String(value.orientation)) &&
+    Number.isInteger(value.zIndex) &&
+    typeof value.createdAt === 'string' &&
+    typeof value.updatedAt === 'string'
+  );
+}
+
 function validReading(value: unknown): value is Reading {
   return (
     hasIdentity(value) &&
@@ -137,7 +177,13 @@ function validReading(value: unknown): value is Reading {
     typeof value.status === 'string' &&
     (value.spread_id === undefined ||
       value.spread_id === null ||
-      typeof value.spread_id === 'string')
+      typeof value.spread_id === 'string') &&
+    (value.custom_spread_id === undefined ||
+      value.custom_spread_id === null ||
+      typeof value.custom_spread_id === 'string') &&
+    (value.custom_spread_snapshot === undefined ||
+      value.custom_spread_snapshot === null ||
+      customSpreadSnapshotSchema.safeParse(value.custom_spread_snapshot).success)
   );
 }
 
@@ -260,6 +306,8 @@ const validators: {
   reading_cards: validReadingCard,
   reading_follow_ups: validReadingFollowUp,
   draw_sessions: validDrawSession,
+  custom_spreads: validCustomSpread,
+  custom_spread_positions: validCustomSpreadPosition,
 };
 
 export class JournalPersistence {
@@ -380,6 +428,8 @@ export class JournalPersistence {
     data.readings.forEach((reading) => {
       reading.spread_id ??= null;
       reading.question_tag_id ??= null;
+      reading.custom_spread_id ??= null;
+      reading.custom_spread_snapshot ??= null;
     });
     data.reading_cards.forEach((card) => {
       const legacyCard = card as ReadingCard & { reversalExpression?: unknown };

@@ -63,6 +63,7 @@ import {
   ValidationRepositoryError,
 } from './repositoryErrors';
 import { encodeStoredReversalVariant } from './reversalStorage';
+import { customSpreadSnapshotRow } from './supabaseCustomSpreadRepository';
 import {
   mapQuestionTemplatePositionRow,
   mapQuestionTagRow,
@@ -87,7 +88,9 @@ function isLegacyReadingRpcSignature(error: DbError): boolean {
   if (!error) return false;
   return (
     error.code === 'PGRST202' ||
-    /(?:create|update)_reading_with_cards.*p_question_tag_id/i.test(error.message ?? '')
+    /(?:create|update)_reading_with_cards.*(?:p_question_tag_id|p_custom_spread)/i.test(
+      error.message ?? '',
+    )
   );
 }
 function mapError(error: DbError, operation: string): RepositoryError {
@@ -390,7 +393,12 @@ export class SupabaseReadingRepository extends SupabaseRepositoryBase implements
   async getReadingFormContext(): Promise<ReadingFormContext> {
     return buildReadingFormContext(await this.loadData(), await this.requireUser());
   }
-  private rpcInput(input: CreateReadingInput, includeQuestionTag = true) {
+  private rpcInput(
+    input: CreateReadingInput,
+    options: { includeQuestionTag?: boolean; includeCustomSpread?: boolean } = {},
+  ) {
+    const includeQuestionTag = options.includeQuestionTag ?? true;
+    const includeCustomSpread = options.includeCustomSpread ?? true;
     return {
       p_topic_id: input.topic_id,
       p_question_template_id: input.question_template_id,
@@ -401,6 +409,14 @@ export class SupabaseReadingRepository extends SupabaseRepositoryBase implements
       p_interpretation: input.interpretation,
       p_status: input.status,
       p_spread_id: input.spread_id ?? null,
+      ...(includeCustomSpread
+        ? {
+            p_custom_spread_id: input.custom_spread_id ?? null,
+            p_custom_spread_snapshot: input.custom_spread_snapshot
+              ? customSpreadSnapshotRow(input.custom_spread_snapshot)
+              : null,
+          }
+        : {}),
       p_cards: input.cards.map((card) => ({
         tarot_card_id: card.tarot_card_id,
         position_name: card.position_name,
@@ -417,8 +433,20 @@ export class SupabaseReadingRepository extends SupabaseRepositoryBase implements
   async createReading(input: CreateReadingInput): Promise<Reading> {
     await this.requireUser();
     let response = await this.client.rpc('create_reading_with_cards', this.rpcInput(input));
+    if (
+      !input.custom_spread_snapshot &&
+      isLegacyReadingRpcSignature(response.error as DbError)
+    ) {
+      response = await this.client.rpc(
+        'create_reading_with_cards',
+        this.rpcInput(input, { includeCustomSpread: false }),
+      );
+    }
     if (input.question_tag_id == null && isLegacyReadingRpcSignature(response.error as DbError)) {
-      response = await this.client.rpc('create_reading_with_cards', this.rpcInput(input, false));
+      response = await this.client.rpc(
+        'create_reading_with_cards',
+        this.rpcInput(input, { includeQuestionTag: false, includeCustomSpread: false }),
+      );
     }
     this.check(response.error as DbError, 'createReading');
     const detail = await this.getReadingDetail(String(response.data));
@@ -432,10 +460,16 @@ export class SupabaseReadingRepository extends SupabaseRepositoryBase implements
       p_reading_id: id,
       ...this.rpcInput(input),
     });
+    if (!input.custom_spread_snapshot && isLegacyReadingRpcSignature(response.error as DbError)) {
+      response = await this.client.rpc('update_reading_with_cards', {
+        p_reading_id: id,
+        ...this.rpcInput(input, { includeCustomSpread: false }),
+      });
+    }
     if (input.question_tag_id == null && isLegacyReadingRpcSignature(response.error as DbError)) {
       response = await this.client.rpc('update_reading_with_cards', {
         p_reading_id: id,
-        ...this.rpcInput(input, false),
+        ...this.rpcInput(input, { includeQuestionTag: false, includeCustomSpread: false }),
       });
     }
     this.check(response.error as DbError, 'updateReading');

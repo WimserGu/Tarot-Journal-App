@@ -12,6 +12,7 @@ import type {
   TarotCard,
   Topic,
   UUID,
+  CustomSpreadSnapshot,
 } from '../../domain/types';
 import { searchTarotCards } from '../../domain/readingUtils';
 import { RECORD_TEXT_MAX_LENGTH } from '../../domain/recordText';
@@ -21,6 +22,7 @@ import {
 } from '../../repositories/repositoryErrors';
 import type { JournalData } from '../../repositories/journalData';
 import { spreadRepository } from '../spreads/spreadRepository';
+import { customSpreadSnapshotSchema } from '../customSpreads/customSpreadSchema';
 
 export type ReadingCardInput = {
   tarot_card_id: number | null;
@@ -48,6 +50,8 @@ export type CreateReadingInput = {
   question_tag_id?: UUID | null;
   temporary_question: string | null;
   spread_id?: string | null;
+  custom_spread_id?: UUID | null;
+  custom_spread_snapshot?: CustomSpreadSnapshot | null;
   reading_at: ISODateTime;
   reading_timezone: string;
   interpretation: string | null;
@@ -271,7 +275,39 @@ function validateCardOrders(cards: readonly ReadingCardInput[]): void {
   }
 }
 
-function validateSpreadCards(spreadId: string | null, cards: NormalizedReadingCardInput[]): void {
+function validateSpreadCards(
+  spreadId: string | null,
+  customSpreadId: UUID | null,
+  customSpreadSnapshot: CustomSpreadSnapshot | null,
+  cards: NormalizedReadingCardInput[],
+): void {
+  if ((customSpreadId === null) !== (customSpreadSnapshot === null)) {
+    throw new ReadingValidationError('自定义牌阵标识与快照必须同时提供。');
+  }
+  if (customSpreadSnapshot) {
+    if (spreadId !== null) throw new ReadingValidationError('自定义牌阵不能同时使用内置牌阵标识。');
+    const snapshot = customSpreadSnapshotSchema.parse(customSpreadSnapshot);
+    if (snapshot.sourceSpreadId !== customSpreadId) {
+      throw new ReadingValidationError('自定义牌阵快照来源不一致。');
+    }
+    if (cards.length !== snapshot.cardCount) {
+      throw new ReadingValidationError('牌数必须与自定义牌阵的牌位数量一致。');
+    }
+    const positions = [...snapshot.positions].sort(
+      (first, second) => first.positionIndex - second.positionIndex,
+    );
+    cards.forEach((card, index) => {
+      const position = positions[index]!;
+      if (
+        card.position_order !== position.positionIndex ||
+        card.spreadPositionId !== position.sourcePositionId
+      ) {
+        throw new ReadingValidationError('自定义牌阵位置与牌序不一致。');
+      }
+      card.position_name = position.title;
+    });
+    return;
+  }
   if (spreadId === null) {
     if (cards.some((card) => card.spreadPositionId !== null))
       throw new ReadingValidationError('没有牌阵的记录不能包含牌阵位置。');
@@ -360,6 +396,8 @@ export type ValidatedReadingCreateInput = Omit<
   cards: NormalizedReadingCardInput[];
   question_text_snapshot: string;
   spread_id: string | null;
+  custom_spread_id: UUID | null;
+  custom_spread_snapshot: CustomSpreadSnapshot | null;
 };
 
 /** Validates the persistence boundary for both form and future API clients. */
@@ -430,7 +468,16 @@ export function validateReadingCreateInput(
   const tarotCardIds = new Set(data.tarot_cards.map((card) => card.id));
   const cards = input.cards.map((card) => validateCardInput(card, tarotCardIds, input.status));
   const spreadId = input.spread_id ?? null;
-  validateSpreadCards(spreadId, cards);
+  const customSpreadId = input.custom_spread_id ?? null;
+  let customSpreadSnapshot: CustomSpreadSnapshot | null = null;
+  try {
+    customSpreadSnapshot = input.custom_spread_snapshot
+      ? customSpreadSnapshotSchema.parse(input.custom_spread_snapshot)
+      : null;
+  } catch {
+    throw new ReadingValidationError('自定义牌阵快照无效。');
+  }
+  validateSpreadCards(spreadId, customSpreadId, customSpreadSnapshot, cards);
 
   return {
     topic_id: topic.id,
@@ -438,6 +485,8 @@ export function validateReadingCreateInput(
     question_tag_id: questionTagId,
     question_text_snapshot: questionText,
     spread_id: spreadId,
+    custom_spread_id: customSpreadId,
+    custom_spread_snapshot: customSpreadSnapshot,
     reading_at: input.reading_at,
     reading_timezone: readingTimezone,
     interpretation,

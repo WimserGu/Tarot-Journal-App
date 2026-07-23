@@ -18,6 +18,7 @@ import {
 } from './repositoryErrors';
 import { mapDrawSessionCardRow, mapDrawSessionRow, mapReadingRow } from './supabaseMappers';
 import { encodeStoredReversalVariant } from './reversalStorage';
+import { customSpreadSnapshotRow } from './supabaseCustomSpreadRepository';
 
 type DbError = { code?: string; message?: string } | null;
 
@@ -92,6 +93,10 @@ export function drawConfigurationRow(session: Pick<DrawSession, 'configuration'>
     question_text: value.questionText,
     source_topic_id: value.sourceTopicId,
     source_question_template_id: value.sourceQuestionTemplateId,
+    custom_spread_id: value.customSpreadId,
+    custom_spread_snapshot: value.customSpreadSnapshot
+      ? customSpreadSnapshotRow(value.customSpreadSnapshot)
+      : null,
     hidden_deck_card_ids: value.hiddenDeckCardIds ?? [],
     table: value.table
       ? {

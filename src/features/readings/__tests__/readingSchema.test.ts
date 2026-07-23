@@ -228,4 +228,28 @@ describe('readingFormSchema', () => {
     expect(input.cards.map((card) => card.position_order)).toEqual([1, 2]);
     expect(input.cards.map((card) => card.tarot_card_id)).toEqual([71, 57]);
   });
+
+  it('passes an immutable custom spread snapshot into Reading creation', () => {
+    const snapshot = {
+      sourceSpreadId: 'spread-1', name: '关系发展', description: '观察变化', cardCount: 1,
+      reversalMode: 'dual' as const, deckMode: 'major' as const,
+      positions: [{ sourcePositionId: 'position-1', positionIndex: 1, title: '现状',
+        description: '关系当前状态', normalizedX: 0.5, normalizedY: 0.5,
+        orientation: 'landscape' as const, zIndex: 1 }],
+    };
+    const result = toReadingCreateInput({
+      spread_id: null,
+      custom_spread_id: 'spread-1',
+      custom_spread_snapshot: snapshot,
+      topic_id: 'topic-id', question_mode: 'temporary', question_template_id: null,
+      question_tag_id: null, temporary_question: '关系如何发展？',
+      reading_date: '2026-07-21', reading_time: '12:00', interpretation: '',
+      cards: [{ tarot_card_id: 0, position_name: '现状', orientation: 'upright',
+        spreadPositionId: 'position-1', source: 'drawn', drawSessionId: 'session-1' }],
+    }, 'completed', 'Africa/Nairobi');
+
+    expect(result.spread_id).toBeNull();
+    expect(result.custom_spread_id).toBe('spread-1');
+    expect(result.custom_spread_snapshot).toEqual(snapshot);
+  });
 });
