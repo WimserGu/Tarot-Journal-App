@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { GlassPanel, MoonButton, MysticText } from '@/components/mystic';
 import { formatHomeDate, type TodayQuestionSummary } from '@/features/home/homeData';
 import { reversalStateLabel } from '@/features/draw/reversalPresentation';
+import { questionDrawModeLabel } from '@/features/questions/questionDrawMode';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 type TodayQuestionCardProps = {
@@ -40,7 +41,9 @@ export function TodayQuestionCard({ question, timeZone, onEdit, onStart }: Today
           justifyContent: 'space-between',
         }}
       >
-        <MysticText variant="caption">{question.topic.title}</MysticText>
+        <MysticText variant="caption">
+          {question.topic.title} · {questionDrawModeLabel(question.question_template.draw_mode)}
+        </MysticText>
         <View
           accessibilityLabel={question.is_completed_today ? '今日已完成' : '今日待记录'}
           style={{

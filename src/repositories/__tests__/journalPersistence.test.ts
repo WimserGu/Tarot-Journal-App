@@ -78,6 +78,7 @@ describe('Journal persistence', () => {
       topic_id: MOCK_TOPIC_IDS.thesis,
       question_text: '今天应如何安排？',
       frequency: 'daily',
+      draw_mode: 'three-cards',
       is_active: true,
       is_pinned: false,
       position_names: ['现状', '建议'],
@@ -89,11 +90,15 @@ describe('Journal persistence', () => {
       topic_id: MOCK_TOPIC_IDS.thesis,
       question_text: '更新后的问题？',
       frequency: 'weekly',
+      draw_mode: 'free-table',
       is_active: true,
       is_pinned: true,
       position_names: ['阻碍'],
     });
     expect((await restartedRepository.getQuestionTemplate(created.id))?.positions).toHaveLength(1);
+    expect(
+      (await restartedRepository.getQuestionTemplate(created.id))?.question_template.draw_mode,
+    ).toBe('free-table');
     await restartedRepository.deleteQuestionTemplate(created.id);
     expect(await restartedRepository.getQuestionTemplate(created.id)).toBeNull();
   });

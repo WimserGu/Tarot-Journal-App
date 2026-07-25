@@ -1,10 +1,16 @@
-import type { QuestionFrequency, QuestionTemplate, UUID } from '@/domain/types';
+import type {
+  QuestionDrawMode,
+  QuestionFrequency,
+  QuestionTemplate,
+  UUID,
+} from '@/domain/types';
 import {
   questionTemplateInputSchema,
   type QuestionTemplateRepository,
 } from './questionTemplateRepository';
 
 export type SaveTodayQuestionInput = {
+  drawMode?: QuestionDrawMode;
   frequency: Extract<QuestionFrequency, 'daily' | 'weekly'>;
   questionText: string;
   topicId: UUID;
@@ -28,6 +34,7 @@ export async function saveTodayQuestion(
   if (input.template && !existingDetail) throw new Error('找不到要修改的固定问题。');
 
   const values = questionTemplateInputSchema.parse({
+    draw_mode: input.drawMode ?? existingDetail?.question_template.draw_mode ?? 'single-card',
     topic_id: input.topicId,
     question_text: input.questionText,
     frequency: input.frequency,

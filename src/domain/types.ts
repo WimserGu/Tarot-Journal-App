@@ -16,6 +16,7 @@ export type CardOrientationState =
       reversalVariant: ReversalVariant;
     };
 export type QuestionFrequency = 'as_needed' | 'daily' | 'weekly';
+export type QuestionDrawMode = 'free-table' | 'single-card' | 'three-cards';
 export type ReadingStatus = 'draft' | 'completed';
 export type FollowUpStatus = 'scheduled' | 'completed';
 export type FollowUpOutcome = 'happened' | 'partly_happened' | 'did_not_happen' | 'still_unclear';
@@ -99,6 +100,7 @@ export type QuestionTemplate = {
   topic_id: UUID;
   question_text: string;
   frequency: QuestionFrequency;
+  draw_mode: QuestionDrawMode;
   is_active: boolean;
   is_pinned: boolean;
   /** Independent ordering among templates in the same Topic. */

@@ -125,6 +125,7 @@ export class MockQuestionTemplateRepository implements QuestionTemplateRepositor
       topic_id: values.topic_id,
       question_text: values.question_text,
       frequency: values.frequency,
+      draw_mode: values.draw_mode,
       is_active: values.is_active,
       is_pinned: values.is_pinned,
       displayOrder:

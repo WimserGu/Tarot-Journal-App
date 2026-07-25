@@ -411,6 +411,7 @@ export class JournalPersistence {
   private migrateData(data: MutableJournalData): void {
     const byTopic = new Map<string, QuestionTemplate[]>();
     data.question_templates.forEach((template) => {
+      template.draw_mode ??= 'single-card';
       const group = byTopic.get(template.topic_id) ?? [];
       group.push(template);
       byTopic.set(template.topic_id, group);

@@ -7,6 +7,7 @@ import {
   MoonButton,
   MysticText,
 } from '@/components/mystic';
+import type { QuestionDrawMode } from '@/domain/types';
 import { TarotCardDisplay } from '@/features/draw/components/TarotCardDisplay';
 import type { HomeFocusContent, HomeFocusModel } from '@/features/home/homeFocusModel';
 import { formatHomeDate, type RecentReadingSummary } from '@/features/home/homeData';
@@ -19,7 +20,12 @@ type HomeFocusCardProps = {
   onOpenReading: (readingId: string) => void;
   onOpenTopic: (topicId: string) => void;
   onRetry: () => void;
-  onStartDailyQuestion: (questionTemplateId: string, topicId: string, questionText: string) => void;
+  onStartDailyQuestion: (
+    questionTemplateId: string,
+    topicId: string,
+    questionText: string,
+    drawMode: QuestionDrawMode,
+  ) => void;
   onStartDraw: (topicId?: string) => void;
   timeZone: string;
 };
@@ -133,6 +139,7 @@ function contentForModel(
               content.questionTemplate.id,
               content.topic.id,
               content.questionTemplate.question_text,
+              content.questionTemplate.draw_mode,
             )
           }
         />

@@ -12,7 +12,8 @@ import {
 } from 'react-native';
 
 import { GlassPanel, MoonButton, MysticText } from '@/components/mystic';
-import type { QuestionTemplate, Topic } from '@/domain/types';
+import type { QuestionDrawMode, QuestionTemplate, Topic } from '@/domain/types';
+import { QUESTION_DRAW_MODE_OPTIONS } from '@/features/questions/questionDrawMode';
 import { saveTodayQuestion } from '@/features/questions/todayQuestionCoordinator';
 import { questionTemplateRepository } from '@/repositories/repositoryFactory';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -34,6 +35,7 @@ export function TodayQuestionManagerModal({
   const [questionText, setQuestionText] = useState('今日日运如何？');
   const [topicId, setTopicId] = useState('');
   const [frequency, setFrequency] = useState<'daily' | 'weekly'>('daily');
+  const [drawMode, setDrawMode] = useState<QuestionDrawMode>('single-card');
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const close = () => {
@@ -46,6 +48,7 @@ export function TodayQuestionManagerModal({
     setQuestionText(editing?.question_text ?? '今日日运如何？');
     setTopicId(editing?.topic_id ?? topics[0]?.id ?? '');
     setFrequency(editing?.frequency === 'weekly' ? 'weekly' : 'daily');
+    setDrawMode(editing?.draw_mode ?? 'single-card');
     setError(null);
   }, [editing, topics, visible]);
 
@@ -55,6 +58,7 @@ export function TodayQuestionManagerModal({
     setError(null);
     try {
       const saved = await saveTodayQuestion(questionTemplateRepository, {
+        drawMode,
         frequency,
         questionText,
         topicId,
@@ -141,6 +145,35 @@ export function TodayQuestionManagerModal({
                       })}
                     >
                       <MysticText variant="caption">{topic.title}</MysticText>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              <MysticText variant="cardTitle">抽牌方式</MysticText>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
+                {QUESTION_DRAW_MODE_OPTIONS.map(({ label, value }) => {
+                  const selected = drawMode === value;
+                  return (
+                    <Pressable
+                      accessibilityRole="radio"
+                      accessibilityState={{ selected }}
+                      key={value}
+                      onPress={() => {
+                        Keyboard.dismiss();
+                        setDrawMode(value);
+                      }}
+                      style={({ pressed }) => ({
+                        backgroundColor: selected ? theme.colors.primary : theme.colors.glassSubtle,
+                        borderColor: selected ? theme.colors.primarySoft : theme.colors.glassBorder,
+                        borderRadius: theme.radii.pill,
+                        borderWidth: 1,
+                        justifyContent: 'center',
+                        minHeight: 42,
+                        opacity: pressed ? theme.opacity.pressed : 1,
+                        paddingHorizontal: theme.spacing.md,
+                      })}
+                    >
+                      <MysticText variant="caption">{label}</MysticText>
                     </Pressable>
                   );
                 })}

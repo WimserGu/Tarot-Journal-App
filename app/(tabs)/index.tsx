@@ -26,6 +26,7 @@ import {
   homeFocusUserKey,
 } from '@/features/home/homeFocusPreference';
 import { buildHomeData, formatHomeDate } from '@/features/home/homeData';
+import { questionDrawRoute } from '@/features/questions/questionDrawMode';
 import { useHomeFocusPreference } from '@/features/home/useHomeFocusPreference';
 import { useHomeRepositoryData } from '@/features/home/useHomeRepositoryData';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -189,9 +190,9 @@ export default function HomeScreen() {
             router.push({ pathname: '/topics/[topicId]', params: { topicId } })
           }
           onRetry={() => void homeRepository.reload()}
-          onStartDailyQuestion={(questionTemplateId, topicId, questionText) =>
+          onStartDailyQuestion={(questionTemplateId, topicId, questionText, drawMode) =>
             router.push({
-              pathname: '/draw/single',
+              pathname: questionDrawRoute(drawMode),
               params: { questionTemplateId, questionText, topicId },
             })
           }
@@ -272,7 +273,7 @@ export default function HomeScreen() {
               }}
               onStart={() => {
                 router.push({
-                  pathname: '/draw/single',
+                  pathname: questionDrawRoute(question.question_template.draw_mode),
                   params: {
                     topicId: question.topic.id,
                     questionTemplateId: question.question_template.id,

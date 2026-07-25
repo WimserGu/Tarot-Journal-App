@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { NotFoundRepositoryError } from '../../repositories/repositoryErrors';
 
 import type {
+  QuestionDrawMode,
   QuestionFrequency,
   QuestionTemplate,
   QuestionTemplatePosition,
@@ -9,6 +10,7 @@ import type {
 } from '../../domain/types';
 
 export type QuestionTemplateInput = {
+  draw_mode: QuestionDrawMode;
   frequency: QuestionFrequency;
   is_active: boolean;
   is_pinned: boolean;
@@ -53,6 +55,7 @@ export class QuestionTemplateNotFoundError extends NotFoundRepositoryError {
 }
 
 export const questionTemplateInputSchema = z.object({
+  draw_mode: z.enum(['free-table', 'single-card', 'three-cards']).default('single-card'),
   frequency: z.enum(['as_needed', 'daily', 'weekly']),
   is_active: z.boolean(),
   is_pinned: z.boolean(),

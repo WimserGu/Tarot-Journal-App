@@ -25,6 +25,7 @@ describe('today question coordinator', () => {
       topic_id: MOCK_TOPIC_IDS.relationship,
       question_text: '旧问题',
       frequency: 'daily',
+      draw_mode: 'single-card',
       is_active: true,
       is_pinned: false,
       position_names: ['观察'],
@@ -33,9 +34,11 @@ describe('today question coordinator', () => {
       topicId: MOCK_TOPIC_IDS.thesis,
       questionText: '新问题',
       frequency: 'weekly',
+      drawMode: 'three-cards',
       template: existing,
     });
     expect(updated.topic_id).toBe(MOCK_TOPIC_IDS.thesis);
+    expect(updated.draw_mode).toBe('three-cards');
     expect((await repository.getQuestionTemplate(existing.id))?.positions[0]?.position_name).toBe(
       '观察',
     );

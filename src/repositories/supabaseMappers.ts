@@ -84,6 +84,10 @@ export function mapQuestionTemplateRow(row: Row): QuestionTemplate {
     topic_id: string(row, 'topic_id'),
     question_text: string(row, 'question_text'),
     frequency: enumValue<QuestionFrequency>(row, 'frequency', ['as_needed', 'daily', 'weekly']),
+    draw_mode:
+      row.draw_mode === undefined
+        ? 'single-card'
+        : enumValue(row, 'draw_mode', ['free-table', 'single-card', 'three-cards']),
     is_active: boolean(row, 'is_active'),
     is_pinned: boolean(row, 'is_pinned'),
     displayOrder: integer(row, 'display_order', true),
