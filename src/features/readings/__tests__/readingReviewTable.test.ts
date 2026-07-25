@@ -348,8 +348,8 @@ describe('reading review table route', () => {
     expect(detailSource).not.toContain('临时问题');
     expect(detailSource).not.toContain('toggleFavorite');
     expect(detailSource).toContain('buildSavedReadingCopyInput');
-    expect(detailSource).toContain('label="复制"');
-    expect(detailSource).toContain('label="AI复制"');
+    expect(detailSource).toContain("label={t('copyReading.actions.copy')}");
+    expect(detailSource).toContain("label={t('copyReading.actions.aiCopy')}");
     expect(detailSource).toContain('flex: 1.4');
     expect(detailSource).toContain('minHeight: 38');
     expect(detailSource).not.toContain('App 抽取');

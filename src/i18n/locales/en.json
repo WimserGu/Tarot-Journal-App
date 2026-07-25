@@ -152,6 +152,10 @@
     }
   },
   "copyReading": {
+    "actions": {
+      "aiCopy": "Copy for AI",
+      "copy": "Copy"
+    },
     "aiInstruction": "Use the following record to offer non-deterministic reflection prompts.",
     "cardsHeading": "Cards",
     "feedback": {

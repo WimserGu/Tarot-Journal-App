@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { MysticText as Text } from '@/components/mystic';
 import { useAppTheme } from '@/theme/useAppTheme';
 export function DrawToolbar({
@@ -13,17 +14,18 @@ export function DrawToolbar({
   onCopy: () => void;
   onAICopy: () => void;
 }) {
+  const { t } = useTranslation();
   return (
     <View style={styles.toolbar}>
       <ToolbarButton
         icon="copy-outline"
-        label="复制"
+        label={t('copyReading.actions.copy')}
         disabled={!canCopy || disabled}
         onPress={onCopy}
       />
       <ToolbarButton
         icon="document-text-outline"
-        label="AI复制"
+        label={t('copyReading.actions.aiCopy')}
         disabled={!canCopy || disabled}
         onPress={onAICopy}
       />

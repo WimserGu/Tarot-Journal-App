@@ -6,6 +6,7 @@ import {
   canCopyRevealedReading,
   COPY_READING_FEEDBACK,
   copyReadingText,
+  readingCopyFeedback,
   readingCopyOrientationLabel,
   readingCopySpreadType,
   type BuildReadingCopyTextInput,
@@ -406,6 +407,12 @@ describe('reading copy prompt', () => {
     expect(write.mock.calls[0]?.[0]).toContain('【抽牌结果】');
     expect(COPY_READING_FEEDBACK.plainSuccess).toBe('已复制牌面');
     expect(COPY_READING_FEEDBACK.aiSuccess).toBe('已复制 AI 解读内容');
+    expect(readingCopyFeedback('en')).toEqual({
+      unavailable: 'The cards are not ready to copy',
+      plainSuccess: 'Cards copied',
+      aiSuccess: 'AI interpretation content copied',
+      failure: 'Could not copy. Please try again later',
+    });
 
     const failingWrite = vi.fn(async (_value: string) => {
       throw new Error('Clipboard unavailable');

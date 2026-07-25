@@ -152,6 +152,10 @@
     }
   },
   "copyReading": {
+    "actions": {
+      "aiCopy": "AI复制",
+      "copy": "复制"
+    },
     "aiInstruction": "请基于以下记录提供非确定性的反思提示。",
     "cardsHeading": "牌面",
     "feedback": {

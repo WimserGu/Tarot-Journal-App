@@ -18,10 +18,10 @@ import {
   buildAIPromptText,
   buildPlainCopyText,
   canBuildReadingCopyText,
-  COPY_READING_FEEDBACK,
   copyReadingText,
   readingCopyCardName,
   readingCopyGenericCard,
+  readingCopyFeedback,
 } from '@/features/draw/copyReadingPrompt';
 import type { DrawSession } from '@/features/draw/drawTypes';
 import { formatFollowUpDate } from '@/features/followups/followUpDate';
@@ -61,7 +61,7 @@ function formatReadingDateTime(value: string, timeZone: string): string {
 export default function ReadingDetailScreen() {
   const router = useRouter();
   const { theme } = useAppTheme();
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const params = useLocalSearchParams<{ readingId?: string | string[] }>();
   const readingId = firstRouteParam(params.readingId);
@@ -120,6 +120,7 @@ export default function ReadingDetailScreen() {
     () => (detail ? buildSavedReadingCopyInput(detail, sourceSession, language) : null),
     [detail, language, sourceSession],
   );
+  const copyFeedback = readingCopyFeedback(language);
 
   const deleteReading = async () => {
     if (!detail) return;
@@ -165,7 +166,7 @@ export default function ReadingDetailScreen() {
 
   const copySavedReading = async (kind: 'plain' | 'ai') => {
     if (!copyInput || copySourceLoading || !canBuildReadingCopyText(copyInput)) {
-      showCopyNotice(COPY_READING_FEEDBACK.unavailable);
+      showCopyNotice(copyFeedback.unavailable);
       return;
     }
     const result = await copyReadingText(
@@ -175,10 +176,10 @@ export default function ReadingDetailScreen() {
     );
     showCopyNotice(
       result === 'failure'
-        ? COPY_READING_FEEDBACK.failure
+        ? copyFeedback.failure
         : kind === 'plain'
-          ? COPY_READING_FEEDBACK.plainSuccess
-          : COPY_READING_FEEDBACK.aiSuccess,
+          ? copyFeedback.plainSuccess
+          : copyFeedback.aiSuccess,
     );
   };
 
@@ -263,7 +264,7 @@ export default function ReadingDetailScreen() {
         <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>
           <MoonButton
             disabled={!canCopy}
-            label="复制"
+            label={t('copyReading.actions.copy')}
             onPress={() => void copySavedReading('plain')}
             style={{
               flex: 0.8,
@@ -276,7 +277,7 @@ export default function ReadingDetailScreen() {
           />
           <MoonButton
             disabled={!canCopy}
-            label="AI复制"
+            label={t('copyReading.actions.aiCopy')}
             onPress={() => void copySavedReading('ai')}
             style={{
               flex: 0.8,

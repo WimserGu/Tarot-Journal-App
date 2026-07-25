@@ -29,11 +29,11 @@ import {
   buildAIPromptText,
   buildPlainCopyText,
   canCopyRevealedReading,
-  COPY_READING_FEEDBACK,
   copyReadingText,
   readingCopyCardName,
   readingCopyGenericCard,
   readingCopyPosition,
+  readingCopyFeedback,
   readingCopySpreadName,
   readingCopySpreadType,
   type BuildReadingCopyTextInput,
@@ -590,6 +590,7 @@ export function DrawScreen({
     ritual.revealedPositionIndexes.map((index) => index + 1),
     requiredCopyCardCount,
   );
+  const copyFeedback = readingCopyFeedback(language);
   const showCopyNotice = (message: string) => {
     setCopyNotice(message);
     if (copyNoticeTimer.current) clearTimeout(copyNoticeTimer.current);
@@ -597,7 +598,7 @@ export function DrawScreen({
   };
   const copyCurrentReading = async (kind: 'plain' | 'ai') => {
     if (!canCopy) {
-      showCopyNotice(COPY_READING_FEEDBACK.unavailable);
+      showCopyNotice(copyFeedback.unavailable);
       return;
     }
     const result = await copyReadingText(
@@ -607,10 +608,10 @@ export function DrawScreen({
     );
     showCopyNotice(
       result === 'failure'
-        ? COPY_READING_FEEDBACK.failure
+        ? copyFeedback.failure
         : kind === 'plain'
-          ? COPY_READING_FEEDBACK.plainSuccess
-          : COPY_READING_FEEDBACK.aiSuccess,
+          ? copyFeedback.plainSuccess
+          : copyFeedback.aiSuccess,
     );
   };
   const focused = session.cards.find((card) => card.id === focusedId) ?? null;

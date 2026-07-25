@@ -4,6 +4,7 @@ import type { ReversalMode } from './drawTypes';
 import {
   formatReadingCopyHeading,
   formatReadingCopyOrder,
+  getReadingCopyFeedback,
   getReadingCopyTranslations,
   type ReadingCopyTranslations,
 } from './readingCopyTranslations';
@@ -33,12 +34,15 @@ export type BuildReadingCopyTextInput = {
 
 export type CopyReadingTextResult = 'success' | 'failure';
 
-export const COPY_READING_FEEDBACK = Object.freeze({
-  unavailable: '请先揭示全部牌面',
-  plainSuccess: '已复制牌面',
-  aiSuccess: '已复制 AI 解读内容',
-  failure: '复制失败，请稍后重试',
-});
+export const COPY_READING_FEEDBACK = Object.freeze(
+  getReadingCopyFeedback('zh-CN'),
+);
+
+export function readingCopyFeedback(
+  language: AppLanguage = 'zh-CN',
+): typeof COPY_READING_FEEDBACK {
+  return getReadingCopyFeedback(language);
+}
 
 type BuiltInPositionKey = keyof ReadingCopyTranslations['builtInPositions'];
 type SpreadTranslationKey = keyof ReadingCopyTranslations['spreadDescriptions'];
