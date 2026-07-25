@@ -7,6 +7,7 @@ import {
   COPY_READING_FEEDBACK,
   copyReadingText,
   readingCopyOrientationLabel,
+  readingCopySpreadType,
   type BuildReadingCopyTextInput,
   type ReadingCopyCard,
 } from '../copyReadingPrompt';
@@ -29,6 +30,10 @@ const input = (value: Partial<BuildReadingCopyTextInput> = {}): BuildReadingCopy
 });
 
 describe('reading copy prompt', () => {
+  it('classifies the built-in Situation spread as a three-card spread', () => {
+    expect(readingCopySpreadType('situation')).toBe('three-card');
+  });
+
   it('builds a minimal unpositioned plain copy without AI instructions', () => {
     const text = buildPlainCopyText(
       input({

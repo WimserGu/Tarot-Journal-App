@@ -111,7 +111,7 @@ const COMMON_REQUIREMENTS = [
 
 export function readingCopySpreadType(spreadId: string): ReadingCopySpreadType {
   if (spreadId === 'single-card') return 'single';
-  if (spreadId === 'three-cards') return 'three-card';
+  if (spreadId === 'three-cards' || spreadId === 'situation') return 'three-card';
   if (spreadId === 'free-table' || spreadId === 'open') return 'free';
   return 'custom';
 }
