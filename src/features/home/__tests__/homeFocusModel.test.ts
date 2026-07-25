@@ -220,14 +220,35 @@ describe('Home focus UI integration', () => {
     resolve(process.cwd(), 'src/features/home/components/HomeFocusCard.tsx'),
     'utf8',
   );
+  const questionDeckSource = readFileSync(
+    resolve(process.cwd(), 'src/features/home/components/TodayQuestionDeck.tsx'),
+    'utf8',
+  );
 
   it('keeps the approved Home modules without the pending follow-up window', () => {
     expect(homeSource).toContain('HomeFocusPickerModal');
-    expect(homeSource).toContain('TodayQuestionCard');
+    expect(homeSource).toContain('TodayQuestionDeck');
     expect(homeSource).toContain('TopicSummaryCard');
     expect(homeSource).not.toContain('usePendingFollowUps');
     expect(homeSource).not.toContain('title="待回顾"');
     expect(homeSource).toContain('设置首页卡片');
+    expect(questionDeckSource).toContain('height: cardSize.height');
+    expect(questionDeckSource).not.toContain('onEdit={() => undefined}');
+    expect(questionDeckSource).toContain('borderBottomWidth: 1');
+    expect(questionDeckSource).toContain('borderRightWidth: 1');
+    expect(questionDeckSource).not.toContain('{ scale: 1 - depth');
+    expect(questionDeckSource).toContain('const MAX_VISIBLE_DECK_LAYERS = 3');
+    expect(questionDeckSource).toContain('MAX_VISIBLE_DECK_LAYERS - 1');
+    expect(questionDeckSource).toContain('const DECK_HORIZONTAL_LAYER_OFFSET = 5');
+    expect(questionDeckSource).toContain('const DECK_VERTICAL_LAYER_OFFSET = 8');
+    expect(questionDeckSource).toContain('right: DECK_RIGHT_GUTTER');
+    expect(questionDeckSource).not.toContain('translateX.setValue(-distance)');
+    expect(questionDeckSource).toContain('Easing.out(Easing.cubic)');
+    expect(questionDeckSource).toContain("outputRange: ['-2.6deg', '0deg', '2.6deg']");
+    expect(questionDeckSource).toContain('outputRange: [-18, 0, -12]');
+    expect(questionDeckSource).not.toContain('previewIndex');
+    expect(questionDeckSource).toContain('Animated.delay(30)');
+    expect(questionDeckSource).toContain('opacity: cardOpacity');
   });
 
   it('provides Loading, Empty, Error, and all four action states', () => {

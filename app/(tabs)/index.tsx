@@ -14,7 +14,7 @@ import type { QuestionTemplate } from '@/domain/types';
 import { useAuth } from '@/features/auth/AuthProvider';
 import { HomeFocusCard } from '@/features/home/components/HomeFocusCard';
 import { HomeFocusPickerModal } from '@/features/home/components/HomeFocusPickerModal';
-import { TodayQuestionCard } from '@/features/home/components/TodayQuestionCard';
+import { TodayQuestionDeck } from '@/features/home/components/TodayQuestionDeck';
 import { TodayQuestionManagerModal } from '@/features/home/components/TodayQuestionManagerModal';
 import { TopicSummaryCard } from '@/features/home/components/TopicSummaryCard';
 import {
@@ -40,6 +40,7 @@ export default function HomeScreen() {
   const homeRepository = useHomeRepositoryData();
   const [questionManagerOpen, setQuestionManagerOpen] = useState(false);
   const [focusPickerOpen, setFocusPickerOpen] = useState(false);
+  const [questionDeckSwipeActive, setQuestionDeckSwipeActive] = useState(false);
   const [focusFallbackNotice, setFocusFallbackNotice] = useState<string | null>(null);
   const fallbackNoticeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [editingQuestion, setEditingQuestion] = useState<QuestionTemplate | null>(null);
@@ -132,7 +133,12 @@ export default function HomeScreen() {
   );
 
   return (
-    <MysticScreen scroll>
+    <MysticScreen
+      bottomSafeArea={false}
+      directionalLockEnabled
+      scroll
+      scrollEnabled={!questionDeckSwipeActive}
+    >
       <View style={{ gap: theme.spacing.xs }}>
         <MysticText style={{ color: theme.colors.primarySoft }} variant="caption">
           {formatHomeDate(now, timeZone)} · MOONLIGHT JOURNAL
@@ -236,53 +242,58 @@ export default function HomeScreen() {
       </View>
 
       <View style={{ gap: theme.spacing.md }}>
-        <View
-          style={{
-            alignItems: 'flex-end',
-            flexDirection: 'row',
-            gap: theme.spacing.md,
-            justifyContent: 'space-between',
-          }}
-        >
-          <SectionLabel
-            description="重复的问题，会逐渐形成属于你的观察轨迹。"
-            title="今日固定问题"
-          />
-          <MoonButton
-            label="添加"
-            onPress={() => {
-              setEditingQuestion(null);
-              setQuestionManagerOpen(true);
-            }}
-            variant="ghost"
-          />
+        <View style={{ gap: theme.spacing.xs }}>
+          <View style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.sm }}>
+            <MysticText variant="sectionTitle">今日固定问题</MysticText>
+            <Pressable
+              accessibilityLabel="添加固定问题"
+              accessibilityRole="button"
+              hitSlop={8}
+              onPress={() => {
+                setEditingQuestion(null);
+                setQuestionManagerOpen(true);
+              }}
+              style={({ pressed }) => ({
+                alignItems: 'center',
+                backgroundColor: theme.colors.glass,
+                borderColor: theme.colors.glassBorder,
+                borderRadius: theme.radii.pill,
+                borderWidth: 1,
+                height: 32,
+                justifyContent: 'center',
+                opacity: pressed ? theme.opacity.pressed : 1,
+                width: 32,
+              })}
+            >
+              <Ionicons color={theme.icons.primary} name="add" size={21} />
+            </Pressable>
+          </View>
+          <MysticText variant="caption">重复的问题，会逐渐形成属于你的观察轨迹。</MysticText>
         </View>
         {homeRepository.loading ? (
           <MysticText variant="caption">正在加载固定问题…</MysticText>
         ) : null}
         {homeRepository.error ? <MysticText>{homeRepository.error}</MysticText> : null}
         {homeData.today_questions.length > 0 ? (
-          homeData.today_questions.map((question) => (
-            <TodayQuestionCard
-              key={question.question_template.id}
-              question={question}
-              timeZone={timeZone}
-              onEdit={() => {
-                setEditingQuestion(question.question_template);
-                setQuestionManagerOpen(true);
-              }}
-              onStart={() => {
-                router.push({
-                  pathname: questionDrawRoute(question.question_template.draw_mode),
-                  params: {
-                    topicId: question.topic.id,
-                    questionTemplateId: question.question_template.id,
-                    questionText: question.question_template.question_text,
-                  },
-                });
-              }}
-            />
-          ))
+          <TodayQuestionDeck
+            onEdit={(question) => {
+              setEditingQuestion(question.question_template);
+              setQuestionManagerOpen(true);
+            }}
+            onStart={(question) => {
+              router.push({
+                pathname: questionDrawRoute(question.question_template.draw_mode),
+                params: {
+                  topicId: question.topic.id,
+                  questionTemplateId: question.question_template.id,
+                  questionText: question.question_template.question_text,
+                },
+              });
+            }}
+            onSwipeActiveChange={setQuestionDeckSwipeActive}
+            questions={homeData.today_questions}
+            timeZone={timeZone}
+          />
         ) : !homeRepository.loading && !homeRepository.error ? (
           <EmptyMysticState
             actionLabel="添加固定问题"

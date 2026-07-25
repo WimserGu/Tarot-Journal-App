@@ -7,13 +7,20 @@ import { questionDrawModeLabel } from '@/features/questions/questionDrawMode';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 type TodayQuestionCardProps = {
+  compact?: boolean;
   question: TodayQuestionSummary;
   timeZone: string;
   onEdit: () => void;
   onStart: () => void;
 };
 
-export function TodayQuestionCard({ question, timeZone, onEdit, onStart }: TodayQuestionCardProps) {
+export function TodayQuestionCard({
+  compact = false,
+  question,
+  timeZone,
+  onEdit,
+  onStart,
+}: TodayQuestionCardProps) {
   const { theme } = useAppTheme();
   const lastRecordLabel = question.last_reading_at
     ? formatHomeDate(question.last_reading_at, timeZone)
@@ -31,7 +38,11 @@ export function TodayQuestionCard({ question, timeZone, onEdit, onStart }: Today
         : '暂无历史牌面';
 
   return (
-    <GlassPanel variant="subtle">
+    <GlassPanel
+      padding={compact ? theme.spacing.md : undefined}
+      style={compact ? { gap: theme.spacing.sm } : undefined}
+      variant="subtle"
+    >
       <View
         style={{
           alignItems: 'center',
@@ -69,16 +80,23 @@ export function TodayQuestionCard({ question, timeZone, onEdit, onStart }: Today
 
       <MysticText variant="cardTitle">{question.question_template.question_text}</MysticText>
 
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md }}>
-        <View style={{ flexBasis: 140, flexGrow: 1, gap: theme.spacing.xs }}>
-          <MysticText variant="caption">上次记录</MysticText>
-          <MysticText>{lastRecordLabel}</MysticText>
+      {compact ? (
+        <View style={{ gap: theme.spacing.xs }}>
+          <MysticText variant="caption">上次记录 · {lastRecordLabel}</MysticText>
+          <MysticText numberOfLines={2}>{lastCardLabel}</MysticText>
         </View>
-        <View style={{ flexBasis: 190, flexGrow: 2, gap: theme.spacing.xs }}>
-          <MysticText variant="caption">上次出现的牌</MysticText>
-          <MysticText>{lastCardLabel}</MysticText>
+      ) : (
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md }}>
+          <View style={{ flexBasis: 140, flexGrow: 1, gap: theme.spacing.xs }}>
+            <MysticText variant="caption">上次记录</MysticText>
+            <MysticText>{lastRecordLabel}</MysticText>
+          </View>
+          <View style={{ flexBasis: 190, flexGrow: 2, gap: theme.spacing.xs }}>
+            <MysticText variant="caption">上次出现的牌</MysticText>
+            <MysticText>{lastCardLabel}</MysticText>
+          </View>
         </View>
-      </View>
+      )}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
         <MoonButton label="开始抽牌" onPress={onStart} />

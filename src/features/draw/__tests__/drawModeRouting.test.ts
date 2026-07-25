@@ -13,6 +13,9 @@ describe('draw mode information architecture', () => {
   it('keeps the home instant-draw entry pointed at the mode selection page', () => {
     expect(homeSource).toContain("router.push('/draw'");
     expect(homeSource).toContain('手动录入实体牌');
+    expect(homeSource).toContain('bottomSafeArea={false}');
+    expect(homeSource).toContain('accessibilityLabel="添加固定问题"');
+    expect(homeSource).not.toContain('label="添加"');
   });
 
   it('shows four draw modes, excludes manual entry, and keeps history secondary', () => {
