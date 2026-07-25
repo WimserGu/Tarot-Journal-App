@@ -163,6 +163,126 @@
     "interpretationHeading": "Interpretation",
     "questionHeading": "Question",
     "resultHeading": "Draw result",
-    "spreadHeading": "Spread"
+    "spreadHeading": "Spread",
+    "templates": {
+      "format": {
+        "blockSeparator": ":",
+        "headingClose": "]",
+        "headingOpen": "[",
+        "inlineSeparator": " | ",
+        "labelSeparator": ": "
+      },
+      "headings": {
+        "interpretationRequirements": "INTERPRETATION GUIDELINES",
+        "orientationRules": "ORIENTATION RULES",
+        "overallInterpretation": "OVERALL INTERPRETATION",
+        "question": "TAROT QUESTION",
+        "result": "DRAW RESULT",
+        "spread": "SPREAD",
+        "spreadDescription": "SPREAD DESCRIPTION"
+      },
+      "labels": {
+        "genericCard": "Card {{order}}",
+        "genericPosition": "Position {{order}}",
+        "generalRules": "General rules",
+        "interpretation": "Interpretation",
+        "originalSpreadDescription": "Original spread description",
+        "overallInterpretation": "Overall interpretation",
+        "positionMeaning": "Position meaning",
+        "positionNotes": "Position notes",
+        "question": "Question",
+        "spread": "Spread",
+        "userNote": "User note"
+      },
+      "defaultSpreadNames": {
+        "custom": "Custom Spread",
+        "free": "Free-form Spread",
+        "single": "Single Card Spread",
+        "threeCard": "Three Card Spread"
+      },
+      "orientations": {
+        "brief": {
+          "left": "Left-rotation reversal",
+          "reversed": "Reversed",
+          "right": "Right-rotation reversal",
+          "upright": "Upright"
+        },
+        "detailed": {
+          "left": "Left-rotation reversal (upright energy underexpressed)",
+          "reversed": "Reversed",
+          "right": "Right-rotation reversal (upright energy overexpressed)",
+          "upright": "Upright"
+        },
+        "rules": {
+          "disabled": [
+            "This reading uses upright cards only. Interpret each card through its direct, flowing, and relatively balanced expression."
+          ],
+          "dual": [
+            "This reading uses the dual-reversal system:",
+            "- Upright: The card's core energy is expressed directly, fluidly, or in relative balance.",
+            "- Left-rotation reversal: The card's upright energy is weakened, insufficient, blocked, difficult to initiate, or underexpressed. Read it primarily as underexpressed energy rather than applying a fixed negative reversed meaning.",
+            "- Right-rotation reversal: The card's upright energy is excessive, intensified, imbalanced, amplified, or creating pressure and countereffects through overexpression. Read it primarily as overexpressed energy rather than applying a fixed negative reversed meaning.",
+            "",
+            "Interpret each energy state in the context of the whole spread and the question. Do not draw conclusions from one card alone."
+          ],
+          "standard": [
+            "This reading uses standard upright and reversed orientations:",
+            "- Upright: The card's energy is expressed directly, fluidly, or in relative balance.",
+            "- Reversed: Use the card's meaning and context to assess whether its energy is blocked, internalized, delayed, imbalanced, weakened, or excessive. Do not treat a reversed card as automatically negative."
+          ]
+        }
+      },
+      "builtInPositions": {
+        "singleCardReflection": {
+          "description": "The central message, state, influence, or point of reflection that deserves the most attention in the current question.",
+          "name": "Core message"
+        },
+        "situationAdvice": {
+          "description": "An attitude or course of action worth considering in the current situation.",
+          "name": "Advice"
+        },
+        "situationChallenge": {
+          "description": "The resistance, tension, or issue that needs to be faced in the current situation.",
+          "name": "Challenge"
+        },
+        "situationSituation": {
+          "description": "The main situation that needs to be understood.",
+          "name": "Situation"
+        },
+        "threeCardsFuture": {
+          "description": "A direction the current pattern may develop toward, not an inevitable outcome.",
+          "name": "Future"
+        },
+        "threeCardsPast": {
+          "description": "The background and existing influences that shaped the current situation.",
+          "name": "Past"
+        },
+        "threeCardsPresent": {
+          "description": "The current state, momentum, or key factor at work now.",
+          "name": "Present"
+        }
+      },
+      "spreadDescriptions": {
+        "custom": "This is a custom spread. Each card belongs to a specific position. Prioritize the saved position name and meaning, then examine connections, causes, tensions, and the overall structure across positions.",
+        "free": "This is a free-form draw without preset positions. Use draw order, repeated imagery, suit distribution, number or court-card patterns, and relationships between neighboring cards to identify the logic of the spread.",
+        "single": "This is a single-card reading. Interpret the card as the central message, state, influence, or point of reflection within the user's current question.",
+        "threeCard": "This is a three-card reading. Interpret the sequence, interactions, and overall structure of the three cards. When stable positions are present, follow their saved meanings. Without stable positions, read the cards as one continuous narrative rather than three isolated answers."
+      },
+      "spreadRequirements": {
+        "custom": "Interpret every card according to its position while also examining whether the positions form causes, stages, tensions, complements, or turning points. Do not assume every card describes the same person, and do not ignore multiple subjects in the question. Conclude by integrating all positions into a direct response to the user's actual question.",
+        "free": "Do not force fixed positions onto the cards. Identify the main thread first, then assess whether the sequence suggests an opening, development, turning point, or landing point. Neighboring cards may qualify one another, and different cards may describe different people, relationship dynamics, or real-world conditions. Clearly distinguish what the cards directly support from contextual inference.",
+        "single": "Respond directly to the user's question and explain the card's specific relevance to it. Do not merely list generic meanings or expand beyond the question. Distinguish between a current tendency reflected by the card and facts that can be independently confirmed, and avoid absolute claims.",
+        "threeCard": "Identify the central logic expressed by all three cards before explaining the role of each card. Later cards may complement, qualify, explain, or advance earlier cards. Avoid a mechanical card-by-card list. End with a coherent response to the user's question."
+      },
+      "commonRequirements": [
+        "Read the spread as a coherent whole and stay closely connected to the user's original question.",
+        "Later cards may explain, qualify, or complement earlier cards. Different cards may describe the user, another person, relationship dynamics, or the surrounding situation.",
+        "Cards may reflect current psychology, relationship dynamics, or tendencies, but they cannot confirm another person's private thoughts, private facts, or an inevitable future.",
+        "For relationship questions, distinguish possible inner feelings, observable actions, and independently verifiable facts.",
+        "Do not invent unsupported scenarios such as a third party, infidelity, illness, or death.",
+        "When several interpretations are reasonable, compare their internal consistency and explain which interpretation is better supported and why.",
+        "Use natural, clear, and specific language. Avoid vague or unnecessarily mystical phrasing."
+      ]
+    }
   }
 }

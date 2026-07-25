@@ -34,6 +34,67 @@ describe('reading copy prompt', () => {
     expect(readingCopySpreadType('situation')).toBe('three-card');
   });
 
+  it('builds an English AI template while preserving user-authored text', () => {
+    const text = buildReadingCopyText(
+      input({
+        language: 'en',
+        question: '这段关系目前最值得关注什么？',
+        spreadType: 'custom',
+        spreadName: '关系路径',
+        spreadDescription: '观察关系从当下走向下一阶段。',
+        overallInterpretation: '我感觉双方都需要放慢节奏。',
+        orientationMode: 'dual',
+        cards: [
+          card({
+            cardName: 'Three of Cups',
+            interpretation: '这张牌让我想到重新建立信任。',
+            orientation: 'reversed',
+            positionDescription: 'How the relationship is functioning now.',
+            positionName: 'Current dynamic',
+            reversalVariant: 'left',
+          }),
+        ],
+      }),
+    );
+
+    expect(text).toContain('[TAROT QUESTION]\n这段关系目前最值得关注什么？');
+    expect(text).toContain('[SPREAD]\n关系路径');
+    expect(text).toContain(
+      'Original spread description: 观察关系从当下走向下一阶段。',
+    );
+    expect(text).toContain(
+      '1. Current dynamic: Three of Cups | Left-rotation reversal (upright energy underexpressed)',
+    );
+    expect(text).toContain('User note: 这张牌让我想到重新建立信任。');
+    expect(text).toContain('[OVERALL INTERPRETATION]\n我感觉双方都需要放慢节奏。');
+    expect(text).toContain('[INTERPRETATION GUIDELINES]');
+    expect(text).toContain('General rules:');
+    expect(text).not.toContain('【');
+  });
+
+  it('builds English plain copy labels and brief orientation terms', () => {
+    const text = buildPlainCopyText(
+      input({
+        language: 'en',
+        question: 'What should I notice?',
+        orientationMode: 'dual',
+        cards: [
+          card({
+            cardName: 'The Moon',
+            interpretation: 'Notice what remains unclear.',
+            orientation: 'reversed',
+            positionName: 'Focus',
+            reversalVariant: 'right',
+          }),
+        ],
+      }),
+    );
+
+    expect(text).toContain('Question:\nWhat should I notice?');
+    expect(text).toContain('Focus:\nThe Moon | Right-rotation reversal');
+    expect(text).toContain('Interpretation: Notice what remains unclear.');
+  });
+
   it('builds a minimal unpositioned plain copy without AI instructions', () => {
     const text = buildPlainCopyText(
       input({
