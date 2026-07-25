@@ -42,6 +42,7 @@ export const COPY_READING_FEEDBACK = Object.freeze({
 
 type BuiltInPositionKey = keyof ReadingCopyTranslations['builtInPositions'];
 type SpreadTranslationKey = keyof ReadingCopyTranslations['spreadDescriptions'];
+type DefaultSpreadNameKey = keyof ReadingCopyTranslations['defaultSpreadNames'];
 
 const BUILT_IN_POSITION_KEYS: Record<string, BuiltInPositionKey> = {
   'single-card.reflection': 'singleCardReflection',
@@ -51,6 +52,15 @@ const BUILT_IN_POSITION_KEYS: Record<string, BuiltInPositionKey> = {
   'situation.situation': 'situationSituation',
   'situation.challenge': 'situationChallenge',
   'situation.advice': 'situationAdvice',
+};
+
+const BUILT_IN_SPREAD_NAME_KEYS: Record<string, DefaultSpreadNameKey> = {
+  custom: 'custom',
+  'single-card': 'single',
+  'three-cards': 'threeCard',
+  situation: 'situation',
+  open: 'free',
+  'free-table': 'free',
 };
 
 function spreadTranslationKey(spreadType: ReadingCopySpreadType): SpreadTranslationKey {
@@ -73,6 +83,41 @@ export function readingCopySpreadType(spreadId: string): ReadingCopySpreadType {
   if (spreadId === 'three-cards' || spreadId === 'situation') return 'three-card';
   if (spreadId === 'free-table' || spreadId === 'open') return 'free';
   return 'custom';
+}
+
+export function readingCopyCardName(
+  card: { name_zh: string; name_en: string },
+  language: AppLanguage = 'zh-CN',
+): string {
+  return language === 'en' ? card.name_en : card.name_zh;
+}
+
+export function readingCopySpreadName(
+  spreadId: string,
+  language: AppLanguage = 'zh-CN',
+): string | null {
+  const key = BUILT_IN_SPREAD_NAME_KEYS[spreadId];
+  return key ? getReadingCopyTranslations(language).defaultSpreadNames[key] : null;
+}
+
+export function readingCopyGenericPosition(
+  order: number,
+  language: AppLanguage = 'zh-CN',
+): string {
+  return formatReadingCopyOrder(
+    getReadingCopyTranslations(language).labels.genericPosition,
+    order,
+  );
+}
+
+export function readingCopyGenericCard(
+  order: number,
+  language: AppLanguage = 'zh-CN',
+): string {
+  return formatReadingCopyOrder(
+    getReadingCopyTranslations(language).labels.genericCard,
+    order,
+  );
 }
 
 export function readingCopyPosition(

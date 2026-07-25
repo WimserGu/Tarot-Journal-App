@@ -3,6 +3,13 @@ import type {
   CustomSpreadPositionOrientation,
   ReversalVariant,
 } from '../../domain/types';
+import type { AppLanguage } from '../../i18n/languagePreference';
+import {
+  readingCopyCardName,
+  readingCopyGenericCard,
+  readingCopyGenericPosition,
+  readingCopyPosition,
+} from '../draw/copyReadingPrompt';
 import type { DrawSession, NormalizedTablePlacement, ReversalMode } from '../draw/drawTypes';
 import {
   nextTableZIndex,
@@ -87,6 +94,7 @@ export function reversalModeForReadingReview(
 export function buildReadingReviewTableState(
   detail: ReadingDetail,
   sourceSession: DrawSession | null,
+  language: AppLanguage = 'zh-CN',
 ): ReadingReviewTableState {
   const orderedCards = [...detail.cards].sort(
     (first, second) =>
@@ -105,9 +113,11 @@ export function buildReadingReviewTableState(
 
   orderedCards.forEach(({ reading_card: readingCard, tarot_card: tarotCard }, index) => {
     if (readingCard.tarot_card_id === null) return;
-    const spreadPosition = spread?.positions.find(
-      (position) => position.id === readingCard.spreadPositionId,
-    );
+    const spreadPosition = readingCard.spreadPositionId
+      ? spread?.positions.find(
+          (position) => position.id === readingCard.spreadPositionId,
+        )
+      : undefined;
     const customPosition =
       customSnapshot?.positions.find(
         (position) => position.sourcePositionId === readingCard.spreadPositionId,
@@ -122,20 +132,29 @@ export function buildReadingReviewTableState(
     const storedPlacement = sourceCard
       ? (storedPlacements?.[tablePlacementKey(sourceCard)] ?? storedPlacements?.[sourceCard.id])
       : undefined;
+    const localizedPosition = readingCopyPosition(
+      customSnapshot ? '' : readingCard.spreadPositionId ?? '',
+      customPosition?.title ??
+        readingCard.position_name ??
+        spreadPosition?.title ??
+        readingCopyGenericPosition(readingCard.position_order, language),
+      customPosition?.description ?? spreadPosition?.description,
+      language,
+    );
 
     cards.push({
       id: readingCard.id,
       tarotCardId: readingCard.tarot_card_id,
-      cardName: tarotCard?.name_zh ?? '未知牌面',
+      cardName: tarotCard
+        ? readingCopyCardName(tarotCard, language)
+        : readingCopyGenericCard(readingCard.position_order, language),
       order: readingCard.position_order,
       orientation: readingCard.orientation,
       reversalVariant: readingCard.reversalVariant,
       positionName:
-        customPosition?.title ??
-        spreadPosition?.title ??
-        readingCard.position_name ??
-        `第 ${readingCard.position_order} 张牌`,
-      positionDescription: customPosition?.description ?? spreadPosition?.description ?? null,
+        localizedPosition.name ??
+        readingCopyGenericPosition(readingCard.position_order, language),
+      positionDescription: localizedPosition.description,
       layoutOrientation: customPosition?.orientation ?? 'portrait',
     });
     placementsByCardId[readingCard.id] = storedPlacement

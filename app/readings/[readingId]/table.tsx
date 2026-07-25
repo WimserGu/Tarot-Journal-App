@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import {
@@ -16,6 +17,10 @@ import { RECORD_TEXT_MAX_LENGTH } from '@/domain/recordText';
 import { TarotTableSurface } from '@/features/draw/components/TarotTableSurface';
 import type { TableBounds } from '@/features/draw/tablePlacement';
 import { reversalModeLabel } from '@/features/draw/reversalPresentation';
+import {
+  readingCopyCardName,
+  readingCopyGenericCard,
+} from '@/features/draw/copyReadingPrompt';
 import {
   ReadingReviewTableCard,
   readingReviewCardBounds,
@@ -34,6 +39,7 @@ import {
 } from '@/repositories/repositoryFactory';
 import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 
 function firstRouteParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -42,6 +48,8 @@ function firstRouteParam(value: string | string[] | undefined): string | undefin
 export default function ReadingTableScreen() {
   const router = useRouter();
   const { theme } = useAppTheme();
+  const { i18n } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const styles = useMemo(() => createStyles(theme), [theme]);
   const params = useLocalSearchParams<{ readingId?: string | string[] }>();
   const readingId = firstRouteParam(params.readingId);
@@ -70,8 +78,9 @@ export default function ReadingTableScreen() {
       setTableState(null);
       return;
     }
-    if (loadedTableReadingId.current === detail.reading.id) return;
-    loadedTableReadingId.current = detail.reading.id;
+    const localizedReadingKey = `${detail.reading.id}:${language}`;
+    if (loadedTableReadingId.current === localizedReadingKey) return;
+    loadedTableReadingId.current = localizedReadingKey;
     let active = true;
     const sessionId = originalDrawSessionId(detail);
     setSourceLoading(true);
@@ -79,7 +88,7 @@ export default function ReadingTableScreen() {
       .catch(() => null)
       .then((sourceSession) => {
         if (!active) return;
-        const nextState = buildReadingReviewTableState(detail, sourceSession);
+        const nextState = buildReadingReviewTableState(detail, sourceSession, language);
         setInitialState(nextState);
         setTableState(nextState);
       })
@@ -89,7 +98,7 @@ export default function ReadingTableScreen() {
     return () => {
       active = false;
     };
-  }, [detail]);
+  }, [detail, language]);
 
   useEffect(() => {
     setInterpretationDraft(detail?.reading.interpretation ?? '');
@@ -346,7 +355,10 @@ export default function ReadingTableScreen() {
                 {cardReflections.map(({ reading_card: card, tarot_card: tarotCard }) => (
                   <View key={card.id} style={styles.cardReflection}>
                     <MysticText style={styles.reflectionCardName} variant="caption">
-                      {tarotCard?.name_zh ?? card.position_name ?? `第 ${card.position_order} 张牌`}
+                      {tarotCard
+                        ? readingCopyCardName(tarotCard, language)
+                        : card.position_name ??
+                          readingCopyGenericCard(card.position_order, language)}
                     </MysticText>
                     <MysticText>{card.interpretation}</MysticText>
                   </View>

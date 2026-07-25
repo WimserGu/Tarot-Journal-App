@@ -150,8 +150,8 @@ describe('reading review table state', () => {
       ['reversed', 'right'],
     ]);
     expect(state.cards[0]).toMatchObject({
-      positionName: 'Past',
-      positionDescription: 'What led here.',
+      positionName: '过去',
+      positionDescription: '形成当前情况的背景与既有影响。',
     });
     expect(state.placementsByCardId['reading-card-2']).toEqual({
       x: 0.45,
@@ -170,6 +170,22 @@ describe('reading review table state', () => {
     delete session.configuration.table;
     const state = buildReadingReviewTableState(detail(), session);
     expect(state.usesSavedDrawLayout).toBe(false);
+  });
+
+  it('localizes built-in review presentation while preserving saved legacy names', () => {
+    const input = detail();
+    const localized = buildReadingReviewTableState(input, null, 'en');
+    expect(localized.cards[0]).toMatchObject({
+      cardName: tarotCards[0]!.name_en,
+      positionName: 'Past',
+      positionDescription:
+        'The background and existing influences that shaped the current situation.',
+    });
+
+    input.cards[0]!.reading_card.spreadPositionId = null;
+    input.cards[0]!.reading_card.position_name = 'Original saved position';
+    const legacy = buildReadingReviewTableState(input, null, 'en');
+    expect(legacy.cards[0]!.positionName).toBe('Original saved position');
   });
 
   it('moves cards independently, clamps them to the table, and raises the dragged card', () => {

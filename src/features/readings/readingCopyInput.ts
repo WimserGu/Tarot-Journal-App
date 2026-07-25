@@ -1,9 +1,13 @@
-import type { DrawSession } from '../draw/drawTypes';
+import type { AppLanguage } from '../../i18n/languagePreference';
 import {
+  readingCopyCardName,
+  readingCopyGenericPosition,
   readingCopyPosition,
+  readingCopySpreadName,
   readingCopySpreadType,
   type BuildReadingCopyTextInput,
 } from '../draw/copyReadingPrompt';
+import type { DrawSession } from '../draw/drawTypes';
 import { spreadRepository } from '../spreads/spreadRepository';
 
 import type { ReadingDetail } from './readingRepository';
@@ -17,6 +21,7 @@ function isGeneratedFreePosition(name: string | null, order: number): boolean {
 export function buildSavedReadingCopyInput(
   detail: ReadingDetail,
   sourceSession: DrawSession | null,
+  language: AppLanguage = 'zh-CN',
 ): BuildReadingCopyTextInput {
   const storedSpreadId = detail.reading.spread_id;
   const customSnapshot = detail.reading.custom_spread_snapshot ?? null;
@@ -31,45 +36,56 @@ export function buildSavedReadingCopyInput(
       : configuredSpread;
 
   return {
+    language,
     question: detail.question_text,
     spreadType,
     spreadName:
       customSnapshot?.name ??
-      spread?.name ??
-      (spreadType === 'free'
-        ? '自由牌阵'
-        : spreadType === 'custom'
-          ? '自定义牌阵'
-          : null),
+      readingCopySpreadName(copySpreadId, language) ??
+      (spreadType === 'custom'
+        ? readingCopySpreadName('custom', language)
+        : spread?.name ?? null),
     spreadDescription: customSnapshot?.description,
     overallInterpretation: detail.reading.interpretation,
     orientationMode: reversalModeForReadingReview(detail, sourceSession),
     cards: detail.cards.map(({ reading_card: card, tarot_card: tarotCard }) => {
-      const spreadPosition =
+      const snapshotPosition =
         customSnapshot?.positions.find(
           (position) => position.sourcePositionId === card.spreadPositionId,
         ) ??
         customSnapshot?.positions.find(
           (position) => position.positionIndex === card.position_order,
-        ) ??
-        spread?.positions.find((position) => position.id === card.spreadPositionId) ??
-        spread?.positions[card.position_order - 1];
+        );
+      const stableSpreadPosition = card.spreadPositionId
+        ? spread?.positions.find(
+            (position) => position.id === card.spreadPositionId,
+          )
+        : undefined;
       const omitGeneratedFreePosition =
         spreadType === 'free' &&
         (!card.position_name ||
           isGeneratedFreePosition(card.position_name, card.position_order));
-      const position = readingCopyPosition(
-        card.spreadPositionId ?? '',
-        omitGeneratedFreePosition
+
+      const fallbackName = customSnapshot
+        ? snapshotPosition?.title ?? card.position_name
+        : omitGeneratedFreePosition
           ? null
-          : customSnapshot
-            ? spreadPosition?.title ?? card.position_name
-            : card.position_name ?? spreadPosition?.title,
-        spreadPosition?.description,
+          : card.position_name ??
+            stableSpreadPosition?.title ??
+            (spreadType === 'free'
+              ? null
+              : readingCopyGenericPosition(card.position_order, language));
+      const position = readingCopyPosition(
+        customSnapshot ? '' : card.spreadPositionId ?? '',
+        fallbackName,
+        customSnapshot
+          ? snapshotPosition?.description
+          : stableSpreadPosition?.description,
+        language,
       );
 
       return {
-        cardName: tarotCard?.name_zh ?? '',
+        cardName: tarotCard ? readingCopyCardName(tarotCard, language) : '',
         orientation: card.orientation,
         reversalVariant: card.reversalVariant,
         positionName: position.name,

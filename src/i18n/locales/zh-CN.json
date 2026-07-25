@@ -198,6 +198,7 @@
         "custom": "自定义牌阵",
         "free": "自由牌阵",
         "single": "单牌阵",
+        "situation": "情境牌阵",
         "threeCard": "三牌阵"
       },
       "orientations": {

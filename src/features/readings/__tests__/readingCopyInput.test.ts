@@ -121,6 +121,48 @@ describe('saved Reading copy input', () => {
     expect(buildPlainCopyText(input)).not.toContain('Card 1：');
   });
 
+  it('localizes built-in card, spread, and position presentation in English', () => {
+    const input = buildSavedReadingCopyInput(
+      detail(),
+      sourceSession('dual'),
+      'en',
+    );
+
+    expect(input.language).toBe('en');
+    expect(input.spreadName).toBe('Three Card Spread');
+    expect(input.cards.map((card) => card.cardName)).toEqual([
+      tarotCards[0]!.name_en,
+      tarotCards[1]!.name_en,
+      tarotCards[2]!.name_en,
+    ]);
+    expect(input.cards.map((card) => card.positionName)).toEqual([
+      'Past',
+      'Present',
+      'Future',
+    ]);
+    expect(buildPlainCopyText(input)).toContain('Left-rotation reversal');
+  });
+
+  it('preserves a legacy saved position instead of inferring one by card order', () => {
+    const legacy = detail();
+    legacy.cards[0]!.reading_card.spreadPositionId = null;
+    legacy.cards[0]!.reading_card.position_name = 'Original saved position';
+
+    const input = buildSavedReadingCopyInput(legacy, null, 'en');
+
+    expect(input.cards[0]!.positionName).toBe('Original saved position');
+  });
+
+  it('uses a localized generic position when legacy position data is absent', () => {
+    const legacy = detail();
+    legacy.cards[0]!.reading_card.spreadPositionId = null;
+    legacy.cards[0]!.reading_card.position_name = null;
+
+    const input = buildSavedReadingCopyInput(legacy, null, 'en');
+
+    expect(input.cards[0]!.positionName).toBe('Position 1');
+  });
+
   it('falls back conservatively when an old saved Reading has no source session', () => {
     const upright = detail(null);
     upright.cards = upright.cards.map((item) => ({
@@ -174,5 +216,14 @@ describe('saved Reading copy input', () => {
     expect(buildPlainCopyText(input)).toContain('解读：第一张的记录');
     expect(buildAIPromptText(input)).toContain('牌阵原始说明：观察关系发展');
     expect(buildAIPromptText(input)).toContain('牌位说明：\n1. 牌位 1：含义 1');
+
+    const englishInput = buildSavedReadingCopyInput(custom, null, 'en');
+    expect(englishInput.spreadName).toBe('关系路径');
+    expect(englishInput.spreadDescription).toBe('观察关系发展');
+    expect(englishInput.cards[0]).toMatchObject({
+      positionName: '牌位 1',
+      positionDescription: '含义 1',
+      interpretation: '第一张的记录',
+    });
   });
 });

@@ -1,6 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
@@ -30,7 +31,10 @@ import {
   canCopyRevealedReading,
   COPY_READING_FEEDBACK,
   copyReadingText,
+  readingCopyCardName,
+  readingCopyGenericCard,
   readingCopyPosition,
+  readingCopySpreadName,
   readingCopySpreadType,
   type BuildReadingCopyTextInput,
 } from '@/features/draw/copyReadingPrompt';
@@ -87,6 +91,7 @@ import {
 } from '@/features/tarot/artwork/tarotArtworkPreload';
 import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 
 function firstRouteParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -100,6 +105,8 @@ export function DrawScreen({
   customSpreadId?: string;
 } = {}) {
   const { theme } = useAppTheme();
+  const { i18n } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useRouter();
   const params = useLocalSearchParams<{
@@ -521,17 +528,24 @@ export function DrawScreen({
   const positionTitle = (index: number) =>
     customSpreadPosition(session.configuration.customSpreadSnapshot, index)?.title ??
     (session.configuration.spreadId === 'free-table'
-      ? `Card ${index + 1}`
-      : (spreadRepository.getSpread(session.configuration.spreadId)?.positions[index]?.title ??
-        `Card ${index + 1}`));
+      ? readingCopyGenericCard(index + 1, language)
+      : readingCopyPosition(
+          spreadRepository.getSpread(session.configuration.spreadId)?.positions[index]?.id ?? '',
+          null,
+          null,
+          language,
+        ).name ?? readingCopyGenericCard(index + 1, language));
   const spread = spreadRepository.getSpread(session.configuration.spreadId);
   const customSnapshot = session.configuration.customSpreadSnapshot;
   const copyInput: BuildReadingCopyTextInput = {
+    language,
     question: session.configuration.questionText,
     spreadType: customSnapshot ? 'custom' : readingCopySpreadType(session.configuration.spreadId),
     spreadName:
       customSnapshot?.name ??
-      (session.configuration.spreadId === 'free-table' ? '自由牌阵' : (spread?.name ?? '自定义牌阵')),
+      readingCopySpreadName(session.configuration.spreadId, language) ??
+      spread?.name ??
+      readingCopySpreadName('custom', language),
     spreadDescription: customSnapshot?.description,
     orientationMode: session.configuration.reversalMode,
     cards: session.cards.map((card) => {
@@ -546,12 +560,15 @@ export function DrawScreen({
         (storedPositionName === `Card ${positionIndex + 1}` ||
           storedPositionName === `第${positionIndex + 1}张`);
       const position = readingCopyPosition(
-        card.spreadPositionId,
+        customSnapshot ? '' : card.spreadPositionId,
         isGeneratedFreePosition ? null : storedPositionName || spreadPosition?.title,
         spreadPosition?.description,
+        language,
       );
       return {
-        cardName: cardsById.get(card.tarotCardId)?.name_zh ?? '',
+        cardName: cardsById.has(card.tarotCardId)
+          ? readingCopyCardName(cardsById.get(card.tarotCardId)!, language)
+          : '',
         orientation: card.orientation,
         reversalVariant: card.reversalVariant,
         positionName: position.name,
@@ -641,7 +658,10 @@ export function DrawScreen({
         ) : null}
         {session.cards.map((card, index) => {
           const revealed = ritual.revealedPositionIndexes.includes(index);
-          const cardName = cardsById.get(card.tarotCardId)?.name_zh ?? 'Unknown';
+          const tarotCard = cardsById.get(card.tarotCardId);
+          const cardName = tarotCard
+            ? readingCopyCardName(tarotCard, language)
+            : readingCopyGenericCard(index + 1, language);
           const placement = tableState.placementsByCardId[tablePlacementKey(card)];
           const customPosition = customSpreadPosition(customSnapshot, index);
           const cardBounds = cardBoundsForPosition(customPosition?.orientation ?? 'portrait', {
@@ -737,7 +757,11 @@ export function DrawScreen({
           visible
           title={positionTitle(focused.positionIndex)}
           cardId={focused.tarotCardId}
-          name={cardsById.get(focused.tarotCardId)?.name_zh ?? 'Unknown'}
+          name={
+            cardsById.has(focused.tarotCardId)
+              ? readingCopyCardName(cardsById.get(focused.tarotCardId)!, language)
+              : readingCopyGenericCard(focused.positionIndex + 1, language)
+          }
           englishName={cardsById.get(focused.tarotCardId)?.name_en}
           orientation={focused.orientation}
           reversalVariant={focused.reversalVariant}

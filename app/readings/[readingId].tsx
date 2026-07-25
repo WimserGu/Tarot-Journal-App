@@ -1,6 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Alert, Share, View } from 'react-native';
 
 import {
@@ -19,6 +20,8 @@ import {
   canBuildReadingCopyText,
   COPY_READING_FEEDBACK,
   copyReadingText,
+  readingCopyCardName,
+  readingCopyGenericCard,
 } from '@/features/draw/copyReadingPrompt';
 import type { DrawSession } from '@/features/draw/drawTypes';
 import { formatFollowUpDate } from '@/features/followups/followUpDate';
@@ -38,6 +41,7 @@ import {
   readingRepository,
 } from '@/repositories/repositoryFactory';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 
 function firstRouteParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
@@ -57,6 +61,8 @@ function formatReadingDateTime(value: string, timeZone: string): string {
 export default function ReadingDetailScreen() {
   const router = useRouter();
   const { theme } = useAppTheme();
+  const { i18n } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const params = useLocalSearchParams<{ readingId?: string | string[] }>();
   const readingId = firstRouteParam(params.readingId);
   const {
@@ -111,8 +117,8 @@ export default function ReadingDetailScreen() {
   );
 
   const copyInput = useMemo(
-    () => (detail ? buildSavedReadingCopyInput(detail, sourceSession) : null),
-    [detail, sourceSession],
+    () => (detail ? buildSavedReadingCopyInput(detail, sourceSession, language) : null),
+    [detail, language, sourceSession],
   );
 
   const deleteReading = async () => {
@@ -359,7 +365,11 @@ export default function ReadingDetailScreen() {
                   {readingCard.tarot_card_id !== null ? (
                     <TarotCardDisplay
                       cardId={readingCard.tarot_card_id}
-                      name={tarotCard?.name_zh ?? '未知牌面'}
+                      name={
+                        tarotCard
+                          ? readingCopyCardName(tarotCard, language)
+                          : readingCopyGenericCard(readingCard.position_order, language)
+                      }
                       orientation={readingCard.orientation}
                       reversalVariant={readingCard.reversalVariant}
                       size="standard"

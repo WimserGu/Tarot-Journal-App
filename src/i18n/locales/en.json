@@ -198,6 +198,7 @@
         "custom": "Custom Spread",
         "free": "Free-form Spread",
         "single": "Single Card Spread",
+        "situation": "Situation Spread",
         "threeCard": "Three Card Spread"
       },
       "orientations": {
