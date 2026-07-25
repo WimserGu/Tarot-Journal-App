@@ -276,6 +276,7 @@ Journal content, interpretations, Follow-Ups, and personal patterns remain priva
 
 - Manual recording of physical tarot cards.
 - In-app Single Card, Three Card, and Free Table experiences.
+- User-owned custom spreads with reusable structured positions, layout, deck scope, and reversal settings.
 - Persistent DrawSessions, draft continuation, draw history, and links between original draws and resulting Readings.
 - Standard upright/reversed and optional neutral dual-reversal recording.
 
@@ -311,7 +312,7 @@ Import is limited to user-initiated pasted text, and parsing remains local. Ever
 ### 8.7 Current limitations
 
 - A persisted Reading currently supports no more than ten cards, pending a final product decision on the long-term limit.
-- Custom spread creation is not available.
+- Custom spread creation is approved and entering implementation; availability depends on the corresponding local migration and client release.
 - Push notifications are not part of the current scheduling behavior.
 - Supabase migration and remote-verification status varies by feature and remains an operational concern outside this Product Brief.
 - Progression, Direction Lab, in-app Community, and AI assistance are not current product capabilities.
@@ -326,7 +327,7 @@ This section records areas of possible future exploration. It is not an approved
 | Direction Lab and personal orientation definitions | **Future dependency / not approved**    | Dual Reversal product approval, privacy model, conceptual schema, UX review        |
 | Community                                          | **Research / not approved**             | Explicit sharing model, moderation, consent, redaction, safety and legal review    |
 | AI assistance                                      | **Future consideration / not approved** | Allowed-use boundary, privacy and data-flow design, traceability, evaluation rules |
-| Custom spread creation                             | **Future dependency / not approved**    | Spread lifecycle, versioning, editing UX, historical compatibility                 |
+| Custom spread creation                             | **Approved / in implementation**        | Deliver the approved lifecycle, editing UX, atomic persistence, and immutable historical snapshots |
 | Optional notifications                             | **Future consideration / not approved** | Permission strategy, timezone behavior, quiet design, opt-in and platform review   |
 
 Future work must extend the Journal rather than compete with it. No future module should become a separate product center without an explicit revision to this Brief.
