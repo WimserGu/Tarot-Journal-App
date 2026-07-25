@@ -151,6 +151,267 @@
       "title": "Create your first Topic"
     }
   },
+  "draw": {
+    "modeNames": {
+      "free": "Free Table",
+      "single": "Single Card Spread",
+      "three": "Three Card Spread",
+      "custom": "Custom Spread"
+    },
+    "draftAlert": {
+      "title": "Existing draw draft",
+      "message": "Only one draw draft can be kept at a time. Continue the existing draft, or delete it before starting a new mode.",
+      "continue": "Continue existing draft",
+      "deleteAndStart": "Delete and start"
+    },
+    "errors": {
+      "incompleteSpread": "The spread data is incomplete. Edit and save it again.",
+      "restore": "Could not restore the table.",
+      "save": "Could not save the table; the current view remains available.",
+      "questionRequired": "Enter a question first.",
+      "start": "Could not start the table."
+    },
+    "selection": {
+      "eyebrow": "Quick Draw",
+      "title": "Choose a draw style",
+      "subtitle": "Choose the pace that fits this moment. A flow begins only after you select it.",
+      "freeDescription": "No preset count or positions. Choose freely from the card river and decide when to finish.",
+      "singleDescription": "Focus on one question and record the message that matters most right now.",
+      "threeDescription": "Explore development and energy flow through the relationships among three cards.",
+      "customDescription": "Create spreads for different questions and ways of observing.",
+      "start": "Start",
+      "continue": "Continue",
+      "chooseSpread": "Choose spread",
+      "otherTitle": "Other",
+      "otherDescription": "View previous draws and unfinished drafts.",
+      "history": "Draw history"
+    },
+    "missingCustom": {
+      "subtitle": "This spread was deleted, is unavailable, or has incomplete data.",
+      "back": "Back to spreads"
+    },
+    "customList": {
+      "saved": "Spread saved",
+      "updated": "Spread updated",
+      "loadError": "Could not load spreads. Please try again later.",
+      "deleteTitle": "Delete “{{name}}”?",
+      "deleteMessage": "The spread template cannot be restored after deletion. Historical records created with it will not be affected.",
+      "delete": "Delete",
+      "deleted": "Spread deleted",
+      "deleteError": "Could not delete the spread. Please try again later.",
+      "title": "Custom Spreads",
+      "subtitle": "Tap a spread to begin a draw, or swipe left to edit or delete it.",
+      "unavailableTitle": "Custom Spreads are unavailable",
+      "unavailableDescription": "You can create and use Custom Spreads after the database update is complete.",
+      "mySpreads": "My spreads",
+      "waitingDatabase": "Waiting for database update",
+      "limitReached": "Custom Spread limit reached",
+      "create": "Create Custom Spread",
+      "createAnother": "Create another Custom Spread",
+      "empty": "Saved spreads appear here and can be reused.",
+      "summary": "{{count}} cards · {{deck}} · {{reversal}}",
+      "edit": "Edit",
+      "deleteAccessibility": "Delete {{name}}",
+      "editAccessibility": "Edit {{name}}",
+      "accessibilityHint": "Open this spread and begin a draw; swipe left to edit or delete it.",
+      "tapToDraw": "Tap to begin"
+    },
+    "prepare": {
+      "title": "What would you like to explore?",
+      "subtitle": "Bring your attention to the question before entering the table.",
+      "unfinished": "Unfinished table",
+      "continueCurrent": "Continue current table",
+      "continueDraft": "Continue existing draft",
+      "untitledQuestion": "Untitled question",
+      "discardDraft": "Discard draft",
+      "questionTitle": "Question",
+      "questionDescription": "It can be one sentence or a description of how you feel right now.",
+      "questionPlaceholder": "Write what you would like to explore",
+      "spreadSettings": "Spread settings",
+      "spreadSettingsDescription": "This draw uses the deck and orientation rules saved with the template.",
+      "reversalTitle": "Orientation settings",
+      "reversalDescription": "Choose the orientation rules for this draw.",
+      "selected": "Selected",
+      "preparing": "Preparing table…",
+      "enter": "Enter table"
+    },
+    "deckModes": {
+      "full": "Full deck",
+      "major": "Major Arcana only",
+      "minor": "Minor Arcana only"
+    },
+    "reversalOptions": {
+      "disabled": {
+        "label": "Upright only",
+        "description": "All selected cards remain upright."
+      },
+      "standard": {
+        "label": "Standard reversals",
+        "description": "Use traditional upright and reversed cards."
+      },
+      "dual": {
+        "label": "Dual reversals",
+        "description": "Reversals are divided into left-rotation and right-rotation states."
+      }
+    },
+    "table": {
+      "revealedProgress": "{{revealed}} / {{total}} revealed",
+      "revealedCardAccessibility": "{{card}}, {{orientation}}, double tap for details",
+      "hiddenCardAccessibility": "Face-down card on the table, double tap to reveal",
+      "faceDownAccessibility": "{{label}}, face-down tarot card",
+      "cardBackAccessibility": "Face-down tarot card",
+      "cardFrontAccessibility": "Tarot card {{card}}",
+      "restoreOrientation": "Restore {{orientation}}",
+      "showFullReversal": "Show {{orientation}} as a full reversal",
+      "selectFaceDown": "Select face-down card {{count}}",
+      "selectFaceDownHint": "Tap to select, or drag this card upward onto the table.",
+      "faceDownCard": "Face-down card",
+      "remainingDeck": "Remaining face-down deck",
+      "draggedFaceDown": "Dragged face-down card",
+      "allCardsSelected": "All cards for this spread have been selected. Reveal them in any order.",
+      "revealAll": "Reveal all",
+      "beginReflection": "Begin reflection",
+      "empty": "Choose a card from the river below, then tap or drag it onto the table."
+    },
+    "focus": {
+      "noteLabel": "Temporary card note",
+      "notePlaceholder": "Temporary observation note (not automatically saved to the Reading)",
+      "close": "Close"
+    }
+  },
+  "readingForm": {
+    "new": {
+      "drawEyebrow": "App draw result",
+      "physicalEyebrow": "Physical deck record",
+      "title": "New spread record",
+      "subtitle": "Turn this draw into a private journal entry you can revisit over time.",
+      "loading": "Preparing the record form…",
+      "loadErrorTitle": "Could not prepare the record",
+      "reload": "Reload",
+      "saveError": "Could not save this record."
+    },
+    "unsaved": {
+      "title": "Discard unsaved record?",
+      "message": "The cards and interpretations entered here will be lost.",
+      "cancel": "Keep editing",
+      "discard": "Discard changes"
+    },
+    "emptyTopics": {
+      "title": "Create a Topic first",
+      "action": "Create Topic"
+    },
+    "fields": {
+      "spread": "Spread",
+      "topic": "Topic",
+      "questionTag": "Question tag (optional)",
+      "questionTagDescription": "Tags belong to the current Topic and group similar questions across time.",
+      "chooseTopicFirst": "Choose a Topic first",
+      "uncategorized": "Uncategorized",
+      "noTagsHint": "Add question tags and suggested relationship tags from the Topic detail page.",
+      "question": "Question",
+      "fixedQuestion": "Fixed question",
+      "temporaryQuestion": "One-time question",
+      "chooseFixedQuestion": "Choose a fixed question",
+      "noFixedQuestions": "This Topic has no active fixed questions.",
+      "temporaryQuestionPlaceholder": "Enter the question for this record",
+      "dateTime": "Date and time",
+      "date": "Record date",
+      "time": "Record time",
+      "cards": "Cards",
+      "addCard": "Add a card",
+      "overallInterpretation": "Overall interpretation",
+      "overallPlaceholder": "Write your overall observations and feelings about this draw"
+    },
+    "frequency": {
+      "daily": "Daily",
+      "weekly": "Weekly",
+      "asNeeded": "As needed"
+    },
+    "spreadChange": {
+      "title": "Changing spreads will remove cards",
+      "message": "The new spread has only {{count}} positions. Remove the extra selected cards?",
+      "confirm": "Change spread"
+    },
+    "actions": {
+      "saveDraft": "Save draft",
+      "save": "Save record"
+    },
+    "modals": {
+      "chooseSpread": "Choose spread",
+      "noSpreads": "No spreads are available.",
+      "chooseTopic": "Choose Topic",
+      "noTopics": "No Topics yet.",
+      "chooseQuestion": "Choose fixed question"
+    },
+    "unspecifiedSpread": "Legacy record (spread unspecified)",
+    "spreadDescriptions": {
+      "singleCard": "A brief reflection on the present moment.",
+      "threeCards": "Past, present, and a possible future direction.",
+      "situation": "Situation, challenge, and advice.",
+      "open": "Records card order without assigning fixed meanings."
+    },
+    "card": {
+      "title": "Card {{count}}",
+      "moveUp": "Move this card up",
+      "moveDown": "Move this card down",
+      "remove": "Remove this card",
+      "position": "Spread position",
+      "positionAccessibility": "Position for card {{count}}",
+      "positionPlaceholder": "For example: Current situation",
+      "tarotCard": "Tarot card",
+      "chooseAccessibility": "Choose tarot card {{count}}",
+      "choose": "Choose tarot card",
+      "orientation": "Orientation",
+      "setOrientation": "Set to {{orientation}}",
+      "source": "Source: {{source}}",
+      "sourceDrawn": "App draw",
+      "sourceManual": "Added manually",
+      "interpretation": "Interpretation for this card (optional)",
+      "interpretationAccessibility": "Interpretation for card {{count}}",
+      "interpretationPlaceholder": "Record what this card means in the current question"
+    },
+    "picker": {
+      "title": "Choose a tarot card",
+      "close": "Close card picker",
+      "search": "Search tarot cards",
+      "searchPlaceholder": "Search Chinese, English, or card ID",
+      "category": "Category",
+      "clear": "Clear",
+      "clearAccessibility": "Clear search and filters",
+      "all": "All",
+      "major": "Major Arcana",
+      "minor": "Minor Arcana",
+      "allSuits": "All suits",
+      "wands": "Wands",
+      "cups": "Cups",
+      "swords": "Swords",
+      "pentacles": "Pentacles",
+      "filter": "Filter by {{filter}}",
+      "empty": "No matching tarot cards.",
+      "select": "Select {{card}}{{selected}}",
+      "selectedSuffix": ", selected",
+      "thumbnail": "{{card}} thumbnail",
+      "selected": "Selected"
+    },
+    "selectionModal": {
+      "close": "Close selector"
+    },
+    "validation": {
+      "positionTooLong": "Spread positions cannot exceed 120 characters.",
+      "cardInterpretationTooLong": "A card interpretation cannot exceed {{max}} characters.",
+      "uprightVariant": "An upright card cannot have a left- or right-rotation state.",
+      "manualSession": "A manually added card cannot be linked to a draw session.",
+      "chooseTopic": "Choose a Topic.",
+      "questionTooLong": "Question text cannot exceed 1,000 characters.",
+      "invalidDate": "Enter a valid date, for example 2026-07-10.",
+      "invalidTime": "Enter a valid time, for example 08:30.",
+      "overallTooLong": "The overall interpretation cannot exceed {{max}} characters.",
+      "chooseQuestionMode": "Choose a fixed question or switch to a one-time question.",
+      "enterQuestion": "Enter a one-time question.",
+      "needsCard": "A completed record needs at least one card.",
+      "chooseEveryCard": "Choose a tarot card for every added position."
+    }
+  },
   "copyReading": {
     "actions": {
       "aiCopy": "Copy for AI",

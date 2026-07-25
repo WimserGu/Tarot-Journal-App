@@ -10,6 +10,7 @@ import {
   type ViewStyle,
   View,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import {
   TABLE_EDGE_SCROLL_INDICATOR_VISIBLE,
   centeredLoopOffset,
@@ -33,6 +34,7 @@ export function TableEdge({
   onDrop?: (id: number, point: { x: number; y: number }) => void;
   onSelect: (id: number) => void;
 }) {
+  const { t } = useTranslation();
   const { theme } = useAppTheme();
   const listRef = useRef<FlatList<LoopedDeckItem>>(null);
   const containerRef = useRef<View>(null);
@@ -191,8 +193,10 @@ export function TableEdge({
           renderItem={({ item }) => (
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={`Select face-down card ${item.position + 1}`}
-              accessibilityHint="Tap to select, or drag this card upward onto the table"
+              accessibilityLabel={t('draw.table.selectFaceDown', {
+                count: item.position + 1,
+              })}
+              accessibilityHint={t('draw.table.selectFaceDownHint')}
               onPressIn={() => prepareCardPickup(item.cardId)}
               onPressOut={() => {
                 if (draggedCardId.current === null) {
@@ -208,7 +212,7 @@ export function TableEdge({
               }}
             >
               <View style={styles.card}>
-                <FaceDownCard label="Face-down card" />
+                <FaceDownCard label={t('draw.table.faceDownCard')} />
               </View>
             </Pressable>
           )}
@@ -221,7 +225,7 @@ export function TableEdge({
           scrollEventThrottle={16}
           showsHorizontalScrollIndicator={TABLE_EDGE_SCROLL_INDICATOR_VISIBLE}
           contentContainerStyle={styles.deck}
-          accessibilityLabel="Remaining face-down deck"
+          accessibilityLabel={t('draw.table.remainingDeck')}
         />
       </View>
       {dragPreview ? (
@@ -229,7 +233,7 @@ export function TableEdge({
           pointerEvents="none"
           style={[styles.dragPreview, { left: dragPreview.x - 37, top: dragPreview.y - 64 }]}
         >
-          <FaceDownCard label="Dragged face-down card" />
+          <FaceDownCard label={t('draw.table.draggedFaceDown')} />
         </View>
       ) : null}
     </View>

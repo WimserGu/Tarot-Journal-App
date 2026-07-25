@@ -13,10 +13,14 @@ import {
 describe('dual reversal presentation', () => {
   it('uses the final product names and accessible labels', () => {
     expect(reversalModeLabel('dual')).toBe('双逆位模式');
-    expect(reversalStateLabel('reversed', 'left')).toBe('逆位・左旋');
-    expect(reversalStateLabel('reversed', 'right')).toBe('逆位・右旋');
-    expect(reversalAccessibilityLabel('reversed', 'left')).toBe('逆位，左旋三十度');
-    expect(reversalAccessibilityLabel('reversed', 'right')).toBe('逆位，右旋三十度');
+    expect(reversalStateLabel('reversed', 'left')).toBe('左旋逆位');
+    expect(reversalStateLabel('reversed', 'right')).toBe('右旋逆位');
+    expect(reversalAccessibilityLabel('reversed', 'left', 'en')).toBe(
+      'Left-rotation reversal',
+    );
+    expect(reversalAccessibilityLabel('reversed', 'right', 'en')).toBe(
+      'Right-rotation reversal',
+    );
   });
 
   it('offers only states that are valid for each mode', () => {

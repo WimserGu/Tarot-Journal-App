@@ -1,5 +1,6 @@
 import { memo, useEffect, useMemo, useState } from 'react';
 import { Animated, Image, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import type { CardOrientation, ReversalVariant } from '@/domain/types';
 import {
   type ArtworkReversalDisplay,
@@ -58,6 +59,7 @@ export const TarotCardArtworkImage = memo(function TarotCardArtworkImage({
   accessibilityLabel?: string;
   onLoad?: () => void;
 }) {
+  const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
   useEffect(() => setFailed(false), [deckThemeId, side, tarotCardId]);
   const source =
@@ -78,7 +80,10 @@ export const TarotCardArtworkImage = memo(function TarotCardArtworkImage({
     };
   }, [source]);
   const label =
-    accessibilityLabel ?? (side === 'back' ? '未揭示的塔罗牌' : `塔罗牌 ${tarotCardId ?? '未知'}`);
+    accessibilityLabel ??
+    (side === 'back'
+      ? t('draw.table.cardBackAccessibility')
+      : t('draw.table.cardFrontAccessibility', { card: tarotCardId ?? '?' }));
 
   const displayedReversalVariant = reversalVariantForArtworkDisplay(
     reversalVariant,

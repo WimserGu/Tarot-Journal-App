@@ -1,4 +1,6 @@
 import type { CardOrientation, ReversalVariant } from '../../domain/types';
+import type { AppLanguage } from '../../i18n/languagePreference';
+import { readingCopyOrientationLabel } from './copyReadingPrompt';
 import type { ReversalMode } from './drawTypes';
 
 export type ArtworkReversalDisplay = 'traditional' | 'directional';
@@ -13,21 +15,21 @@ export function reversalVariantForArtworkDisplay(
 export function reversalStateLabel(
   orientation: CardOrientation,
   reversalVariant: ReversalVariant,
+  language: AppLanguage = 'zh-CN',
 ): string {
-  if (orientation === 'upright') return '正位';
-  if (reversalVariant === 'left') return '逆位・左旋';
-  if (reversalVariant === 'right') return '逆位・右旋';
-  return '逆位';
+  return (
+    readingCopyOrientationLabel('dual', orientation, reversalVariant, false, language) ??
+    readingCopyOrientationLabel('standard', orientation, reversalVariant, false, language) ??
+    ''
+  );
 }
 
 export function reversalAccessibilityLabel(
   orientation: CardOrientation,
   reversalVariant: ReversalVariant,
+  language: AppLanguage = 'zh-CN',
 ): string {
-  if (orientation === 'upright') return '正位';
-  if (reversalVariant === 'left') return '逆位，左旋三十度';
-  if (reversalVariant === 'right') return '逆位，右旋三十度';
-  return '逆位';
+  return reversalStateLabel(orientation, reversalVariant, language);
 }
 
 export function reversalModeLabel(mode: ReversalMode): string {

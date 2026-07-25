@@ -14,6 +14,7 @@ import {
   StyleSheet,
   View,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { MysticText as Text } from '@/components/mystic';
 import { useAppTheme } from '@/theme/useAppTheme';
 import type { WindowTableBounds } from '../tablePlacement';
@@ -35,7 +36,7 @@ export function useTarotTableScale(): number {
 export function TarotTableSurface({
   children,
   empty,
-  emptyMessage = '从下方牌河选择一张牌，轻触或拖到桌面。',
+  emptyMessage,
   immersive = false,
   onLayout,
   onViewportChange,
@@ -51,6 +52,9 @@ export function TarotTableSurface({
   resetViewportKey?: number;
 }>) {
   const { theme } = useAppTheme();
+  const { t } = useTranslation();
+  const resolvedEmptyMessage =
+    emptyMessage === undefined ? t('draw.table.empty') : emptyMessage;
   const surfaceRef = useRef<View>(null);
   const [viewport, setViewport] = useState(IDENTITY_TABLE_VIEWPORT);
   const viewportRef = useRef(IDENTITY_TABLE_VIEWPORT);
@@ -248,10 +252,10 @@ export function TarotTableSurface({
           ))}
         </View>
       ) : null}
-      {empty && emptyMessage ? (
+      {empty && resolvedEmptyMessage ? (
         <View style={styles.empty}>
           <Text variant="muted" style={styles.placeholder}>
-            {emptyMessage}
+            {resolvedEmptyMessage}
           </Text>
         </View>
       ) : null}

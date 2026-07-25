@@ -4,6 +4,7 @@ import { RECORD_TEXT_MAX_LENGTH } from '@/domain/recordText';
 import { useEffect, useMemo, useState } from 'react';
 import { Controller, useFieldArray, useForm, useWatch } from 'react-hook-form';
 import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { MoonButton as Button, MysticText as Text } from '@/components/mystic';
 import type { TarotCard } from '@/domain/types';
@@ -11,6 +12,8 @@ import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { cardsForSpread } from '@/features/spreads/spreadMapping';
 import { spreadRepository } from '@/features/spreads/spreadRepository';
+import { readingCopySpreadName } from '@/features/draw/copyReadingPrompt';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 
 import { ReadingCardEditor } from './ReadingCardEditor';
 import { SelectionModal, type SelectionOption } from './SelectionModal';
@@ -18,12 +21,12 @@ import { TarotCardPickerModal } from './TarotCardPickerModal';
 import { getDefaultCardsForTemplate } from '../readingFormState';
 import {
   createEmptyReadingCard,
+  createReadingFormSchema,
   getCompletedCardsError,
-  readingFormSchema,
   type ReadingFormValues,
 } from '../readingSchema';
 import type { ReadingFormContext } from '../readingRepository';
-import { LEGACY_UNSPECIFIED_SPREAD_LABEL, readingSpreadLabel } from '../readingSpreadPresentation';
+import { readingSpreadLabel } from '../readingSpreadPresentation';
 import type { ReversalMode } from '@/features/draw/drawTypes';
 
 type ReadingFormProps = {
@@ -38,6 +41,13 @@ type ReadingFormProps = {
   reversalMode?: ReversalMode;
 };
 
+const SPREAD_DESCRIPTION_KEYS: Record<string, string> = {
+  'single-card': 'singleCard',
+  'three-cards': 'threeCards',
+  situation: 'situation',
+  open: 'open',
+};
+
 function isBlankCard(card: ReadingFormValues['cards'][number]): boolean {
   return card.tarot_card_id === null;
 }
@@ -50,10 +60,14 @@ export function ReadingForm({
   onDirtyChange,
   onSave,
   saveError,
-  unspecifiedSpreadLabel = LEGACY_UNSPECIFIED_SPREAD_LABEL,
+  unspecifiedSpreadLabel,
   reversalMode,
 }: ReadingFormProps) {
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
+  const resolvedUnspecifiedSpreadLabel =
+    unspecifiedSpreadLabel ?? t('readingForm.unspecifiedSpread');
   const styles = useMemo(() => createStyles(theme), [theme]);
   const colors = useMemo(
     () => ({
@@ -61,6 +75,10 @@ export function ReadingForm({
       textMuted: theme.colors.textMuted,
     }),
     [theme],
+  );
+  const localizedSchema = useMemo(
+    () => createReadingFormSchema(language),
+    [language],
   );
   const {
     clearErrors,
@@ -72,7 +90,7 @@ export function ReadingForm({
     setValue,
   } = useForm<ReadingFormValues>({
     defaultValues: initialValues,
-    resolver: zodResolver(readingFormSchema),
+    resolver: zodResolver(localizedSchema),
   });
   const { append, fields, move, replace } = useFieldArray({ control, name: 'cards' });
   const cards = useWatch({ control, name: 'cards' }) ?? [];
@@ -109,8 +127,8 @@ export function ReadingForm({
   if (context.topics.length === 0) {
     return (
       <View style={styles.emptyState}>
-        <Text variant="subtitle">先创建一个长期议题</Text>
-        <Button label="创建长期议题" onPress={onCreateTopic} />
+        <Text variant="subtitle">{t('readingForm.emptyTopics.title')}</Text>
+        <Button label={t('readingForm.emptyTopics.action')} onPress={onCreateTopic} />
       </View>
     );
   }
@@ -124,12 +142,20 @@ export function ReadingForm({
     id: template.id,
     label: template.question_text,
     description:
-      template.frequency === 'daily' ? '每日' : template.frequency === 'weekly' ? '每周' : '按需',
+      t(
+        template.frequency === 'daily'
+          ? 'readingForm.frequency.daily'
+          : template.frequency === 'weekly'
+            ? 'readingForm.frequency.weekly'
+            : 'readingForm.frequency.asNeeded',
+      ),
   }));
   const spreadOptions: SelectionOption[] = spreadRepository.listSpreads().map((spread) => ({
     id: spread.id,
-    label: spread.name,
-    description: spread.description,
+    label: readingCopySpreadName(spread.id, language) ?? spread.name,
+    description: SPREAD_DESCRIPTION_KEYS[spread.id]
+      ? t(`readingForm.spreadDescriptions.${SPREAD_DESCRIPTION_KEYS[spread.id]}`)
+      : spread.description,
   }));
   const disabled = isSaving || isSubmitting;
 
@@ -190,11 +216,11 @@ export function ReadingForm({
       .some((card) => card.tarot_card_id !== null);
     if (!removed) return applySpread(spreadId);
     Alert.alert(
-      '更换牌阵会移除牌面',
-      `新牌阵只有 ${next.positions.length} 个位置。确认移除多出的已选牌吗？`,
+      t('readingForm.spreadChange.title'),
+      t('readingForm.spreadChange.message', { count: next.positions.length }),
       [
-        { text: '取消', style: 'cancel' },
-        { text: '确认更换', style: 'destructive', onPress: () => applySpread(spreadId) },
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('readingForm.spreadChange.confirm'), style: 'destructive', onPress: () => applySpread(spreadId) },
       ],
     );
   };
@@ -228,7 +254,7 @@ export function ReadingForm({
       clearErrors('cards');
 
       if (status === 'completed') {
-        const completionError = getCompletedCardsError(values.cards);
+        const completionError = getCompletedCardsError(values.cards, language);
 
         if (completionError) {
           setError('cards', { message: completionError, type: 'manual' });
@@ -243,9 +269,9 @@ export function ReadingForm({
   return (
     <View style={styles.form}>
       <View style={styles.field}>
-        <Text variant="subtitle">牌阵</Text>
+        <Text variant="subtitle">{t('readingForm.fields.spread')}</Text>
         <Pressable
-          accessibilityLabel="选择牌阵"
+          accessibilityLabel={t('readingForm.modals.chooseSpread')}
           accessibilityRole="button"
           disabled={disabled || customSpreadSnapshot !== null}
           onPress={() => setSpreadPickerVisible(true)}
@@ -257,7 +283,12 @@ export function ReadingForm({
         >
           <Text>
             {customSpreadSnapshot?.name ??
-              readingSpreadLabel(selectedSpread?.name, unspecifiedSpreadLabel)}
+              readingSpreadLabel(
+                selectedSpread
+                  ? readingCopySpreadName(selectedSpread.id, language) ?? selectedSpread.name
+                  : undefined,
+                resolvedUnspecifiedSpreadLabel,
+              )}
           </Text>
           {customSpreadSnapshot ? null : (
             <Ionicons color={colors.textMuted} name="chevron-down" size={18} />
@@ -265,9 +296,9 @@ export function ReadingForm({
         </Pressable>
       </View>
       <View style={styles.field}>
-        <Text variant="subtitle">长期议题</Text>
+        <Text variant="subtitle">{t('readingForm.fields.topic')}</Text>
         <Pressable
-          accessibilityLabel="选择长期议题"
+          accessibilityLabel={t('readingForm.modals.chooseTopic')}
           accessibilityRole="button"
           disabled={disabled}
           onPress={() => setTopicPickerVisible(true)}
@@ -277,7 +308,7 @@ export function ReadingForm({
             disabled ? styles.disabled : null,
           ]}
         >
-          <Text>{selectedTopic?.title ?? '选择长期议题'}</Text>
+          <Text>{selectedTopic?.title ?? t('readingForm.modals.chooseTopic')}</Text>
           <Ionicons color={colors.textMuted} name="chevron-forward" size={20} />
         </Pressable>
         {errors.topic_id?.message ? (
@@ -286,11 +317,11 @@ export function ReadingForm({
       </View>
 
       <View style={styles.field}>
-        <Text variant="subtitle">问题标签（可选）</Text>
-        <Text variant="muted">标签只属于当前 Topic，用于汇总不同时间里表达相近的问题。</Text>
+        <Text variant="subtitle">{t('readingForm.fields.questionTag')}</Text>
+        <Text variant="muted">{t('readingForm.fields.questionTagDescription')}</Text>
         {!selectedTopicId ? (
           <Pressable
-            accessibilityLabel="先选择长期议题，再选择问题标签"
+            accessibilityLabel={t('readingForm.fields.chooseTopicFirst')}
             accessibilityRole="button"
             disabled={disabled}
             onPress={() => setTopicPickerVisible(true)}
@@ -300,7 +331,7 @@ export function ReadingForm({
               disabled ? styles.disabled : null,
             ]}
           >
-            <Text>先选择长期议题</Text>
+            <Text>{t('readingForm.fields.chooseTopicFirst')}</Text>
             <Ionicons color={colors.textMuted} name="chevron-forward" size={20} />
           </Pressable>
         ) : (
@@ -318,7 +349,7 @@ export function ReadingForm({
               ]}
             >
               <Text style={selectedQuestionTagId === null ? styles.segmentTextSelected : undefined}>
-                未分类
+                {t('readingForm.fields.uncategorized')}
               </Text>
             </Pressable>
             {availableQuestionTags.map((tag) => {
@@ -344,24 +375,24 @@ export function ReadingForm({
           </View>
         )}
         {selectedTopicId && availableQuestionTags.length === 0 ? (
-          <Text variant="muted">可在 Topic 详情页添加问题标签和关系类推荐标签。</Text>
+          <Text variant="muted">{t('readingForm.fields.noTagsHint')}</Text>
         ) : null}
       </View>
 
       <View style={styles.field}>
-        <Text variant="subtitle">问题</Text>
+        <Text variant="subtitle">{t('readingForm.fields.question')}</Text>
         <View style={styles.segmentedControl}>
           {(
             [
-              ['template', '固定问题'],
-              ['temporary', '临时问题'],
+              ['template', t('readingForm.fields.fixedQuestion')],
+              ['temporary', t('readingForm.fields.temporaryQuestion')],
             ] as const
           ).map(([mode, label]) => {
             const selected = questionMode === mode;
 
             return (
               <Pressable
-                accessibilityLabel={`使用${label}`}
+                accessibilityLabel={label}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
                 disabled={disabled}
@@ -391,7 +422,7 @@ export function ReadingForm({
         {questionMode === 'template' ? (
           <>
             <Pressable
-              accessibilityLabel="选择固定问题"
+              accessibilityLabel={t('readingForm.fields.chooseFixedQuestion')}
               accessibilityRole="button"
               disabled={disabled || !selectedTopicId}
               onPress={() => setQuestionPickerVisible(true)}
@@ -401,14 +432,14 @@ export function ReadingForm({
                 disabled || !selectedTopicId ? styles.disabled : null,
               ]}
             >
-              <Text>{selectedTemplate?.question_text ?? '选择固定问题'}</Text>
+              <Text>{selectedTemplate?.question_text ?? t('readingForm.fields.chooseFixedQuestion')}</Text>
               <Ionicons color={colors.textMuted} name="chevron-forward" size={20} />
             </Pressable>
             {errors.question_template_id?.message ? (
               <Text style={styles.errorText}>{errors.question_template_id.message}</Text>
             ) : null}
             {selectedTopicId && availableQuestions.length === 0 ? (
-              <Text variant="muted">这个议题还没有启用中的固定问题。</Text>
+              <Text variant="muted">{t('readingForm.fields.noFixedQuestions')}</Text>
             ) : null}
           </>
         ) : (
@@ -417,13 +448,13 @@ export function ReadingForm({
             name="temporary_question"
             render={({ field: { onBlur, onChange, value } }) => (
               <TextInput
-                accessibilityLabel="临时问题"
+                accessibilityLabel={t('readingForm.fields.temporaryQuestion')}
                 editable={!disabled}
                 maxLength={1000}
                 multiline
                 onBlur={onBlur}
                 onChangeText={onChange}
-                placeholder="输入本次想记录的问题"
+                placeholder={t('readingForm.fields.temporaryQuestionPlaceholder')}
                 placeholderTextColor={colors.textMuted}
                 style={[styles.input, styles.questionInput]}
                 textAlignVertical="top"
@@ -438,14 +469,14 @@ export function ReadingForm({
       </View>
 
       <View style={styles.field}>
-        <Text variant="subtitle">日期和时间</Text>
+        <Text variant="subtitle">{t('readingForm.fields.dateTime')}</Text>
         <View style={styles.dateTimeRow}>
           <Controller
             control={control}
             name="reading_date"
             render={({ field: { onBlur, onChange, value } }) => (
               <TextInput
-                accessibilityLabel="记录日期"
+                accessibilityLabel={t('readingForm.fields.date')}
                 editable={!disabled}
                 keyboardType="numbers-and-punctuation"
                 onBlur={onBlur}
@@ -462,7 +493,7 @@ export function ReadingForm({
             name="reading_time"
             render={({ field: { onBlur, onChange, value } }) => (
               <TextInput
-                accessibilityLabel="记录时间"
+                accessibilityLabel={t('readingForm.fields.time')}
                 editable={!disabled}
                 keyboardType="numbers-and-punctuation"
                 onBlur={onBlur}
@@ -484,7 +515,7 @@ export function ReadingForm({
       </View>
 
       <View style={styles.cardsSection}>
-        <Text variant="subtitle">牌面</Text>
+        <Text variant="subtitle">{t('readingForm.fields.cards')}</Text>
         {fields.map((field, index) => {
           const value = cards[index] ?? createEmptyReadingCard();
           const selectedCard =
@@ -550,7 +581,7 @@ export function ReadingForm({
         })}
         {selectedSpread?.isOpen && fields.length < 10 ? (
           <Pressable
-            accessibilityLabel="添加一张牌"
+            accessibilityLabel={t('readingForm.fields.addCard')}
             accessibilityRole="button"
             disabled={disabled}
             onPress={() => {
@@ -564,7 +595,7 @@ export function ReadingForm({
             ]}
           >
             <Ionicons color={colors.accent} name="add" size={20} />
-            <Text style={styles.addCardLabel}>添加一张牌</Text>
+            <Text style={styles.addCardLabel}>{t('readingForm.fields.addCard')}</Text>
           </Pressable>
         ) : null}
         {errors.cards?.message ? (
@@ -573,20 +604,20 @@ export function ReadingForm({
       </View>
 
       <View style={styles.field}>
-        <Text variant="subtitle">总体解读</Text>
+        <Text variant="subtitle">{t('readingForm.fields.overallInterpretation')}</Text>
         <Controller
           control={control}
           name="interpretation"
           render={({ field: { onBlur, onChange, value } }) => (
             <TextInput
-              accessibilityLabel="总体解读"
+              accessibilityLabel={t('readingForm.fields.overallInterpretation')}
               editable={!disabled}
               maxLength={RECORD_TEXT_MAX_LENGTH}
               multiline
               numberOfLines={5}
               onBlur={onBlur}
               onChangeText={onChange}
-              placeholder="写下这次抽牌的整体观察和感受"
+              placeholder={t('readingForm.fields.overallPlaceholder')}
               placeholderTextColor={colors.textMuted}
               style={[styles.input, styles.interpretationInput]}
               textAlignVertical="top"
@@ -602,18 +633,18 @@ export function ReadingForm({
       {saveError ? <Text style={styles.errorText}>{saveError}</Text> : null}
       <View style={styles.saveActions}>
         <Button
-          accessibilityLabel="暂存草稿"
+          accessibilityLabel={t('readingForm.actions.saveDraft')}
           disabled={disabled}
-          label="暂存草稿"
+          label={t('readingForm.actions.saveDraft')}
           loading={disabled}
           onPress={() => save('draft')}
           style={styles.saveAction}
           variant="secondary"
         />
         <Button
-          accessibilityLabel="保存正式记录"
+          accessibilityLabel={t('readingForm.actions.save')}
           disabled={disabled}
-          label="保存记录"
+          label={t('readingForm.actions.save')}
           loading={disabled}
           onPress={() => save('completed')}
           style={styles.saveAction}
@@ -621,27 +652,27 @@ export function ReadingForm({
       </View>
 
       <SelectionModal
-        emptyMessage="没有可用牌阵。"
+        emptyMessage={t('readingForm.modals.noSpreads')}
         onClose={() => setSpreadPickerVisible(false)}
         onSelect={selectSpread}
         options={spreadOptions}
-        title="选择牌阵"
+        title={t('readingForm.modals.chooseSpread')}
         visible={isSpreadPickerVisible}
       />
       <SelectionModal
-        emptyMessage="还没有长期议题。"
+        emptyMessage={t('readingForm.modals.noTopics')}
         onClose={() => setTopicPickerVisible(false)}
         onSelect={selectTopic}
         options={topicOptions}
-        title="选择长期议题"
+        title={t('readingForm.modals.chooseTopic')}
         visible={isTopicPickerVisible}
       />
       <SelectionModal
-        emptyMessage="这个议题还没有启用中的固定问题。"
+        emptyMessage={t('readingForm.fields.noFixedQuestions')}
         onClose={() => setQuestionPickerVisible(false)}
         onSelect={selectTemplate}
         options={questionOptions}
-        title="选择固定问题"
+        title={t('readingForm.modals.chooseQuestion')}
         visible={isQuestionPickerVisible}
       />
       <TarotCardPickerModal

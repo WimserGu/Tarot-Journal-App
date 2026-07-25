@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { MysticText as Text } from '@/components/mystic';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -28,11 +29,12 @@ export function SelectionModal({
   visible,
 }: SelectionModalProps) {
   const { theme } = useAppTheme();
+  const { t } = useTranslation();
   return (
     <Modal animationType="slide" onRequestClose={onClose} transparent visible={visible}>
       <View style={styles.overlay}>
         <Pressable
-          accessibilityLabel="关闭选择器"
+          accessibilityLabel={t('readingForm.selectionModal.close')}
           onPress={onClose}
           style={[styles.backdrop, { backgroundColor: theme.colors.overlay }]}
         />
@@ -52,7 +54,7 @@ export function SelectionModal({
         >
           <View style={styles.header}>
             <Text variant="subtitle">{title}</Text>
-            <Pressable accessibilityLabel="关闭" onPress={onClose} style={styles.closeButton}>
+            <Pressable accessibilityLabel={t('readingForm.selectionModal.close')} onPress={onClose} style={styles.closeButton}>
               <Ionicons color={theme.icons.primary} name="close" size={22} />
             </Pressable>
           </View>

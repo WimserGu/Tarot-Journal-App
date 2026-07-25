@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   createEmptyReadingCard,
+  createReadingFormSchema,
   getCompletedCardsError,
   readingFormSchema,
   toReadingCreateInput,
@@ -27,6 +28,36 @@ describe('readingFormSchema', () => {
   it('allows a draft with no cards but keeps formal-card validation separate', () => {
     expect(getCompletedCardsError([])).toBe('正式记录至少需要一张牌。');
     expect(getCompletedCardsError([createEmptyReadingCard()])).toBe('正式记录至少需要一张牌。');
+  });
+
+  it('provides English form and completion validation without changing user data', () => {
+    const result = createReadingFormSchema('en').safeParse({
+      spread_id: null,
+      topic_id: '',
+      question_mode: 'temporary',
+      question_template_id: null,
+      question_tag_id: null,
+      temporary_question: '',
+      reading_date: 'invalid',
+      reading_time: 'invalid',
+      cards: [],
+      interpretation: '',
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues.map((issue) => issue.message)).toEqual(
+        expect.arrayContaining([
+          'Choose a Topic.',
+          'Enter a valid date, for example 2026-07-10.',
+          'Enter a valid time, for example 08:30.',
+          'Enter a one-time question.',
+        ]),
+      );
+    }
+    expect(getCompletedCardsError([], 'en')).toBe(
+      'A completed record needs at least one card.',
+    );
   });
 
   it('accepts the Fool card id 0 and rejects ids outside the canonical catalog', () => {

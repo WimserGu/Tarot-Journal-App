@@ -151,6 +151,267 @@
       "title": "创建第一个 Topic"
     }
   },
+  "draw": {
+    "modeNames": {
+      "free": "自由牌桌",
+      "single": "单张牌阵",
+      "three": "三张牌阵",
+      "custom": "自定义牌阵"
+    },
+    "draftAlert": {
+      "title": "已有抽牌草稿",
+      "message": "一次只能保留一个抽牌草稿。你可以继续现有草稿，或删除后开始新的模式。",
+      "continue": "继续现有草稿",
+      "deleteAndStart": "删除并开始"
+    },
+    "errors": {
+      "incompleteSpread": "牌阵数据不完整，请重新编辑后保存。",
+      "restore": "无法恢复牌桌。",
+      "save": "无法保存牌桌，当前画面仍会保留。",
+      "questionRequired": "请先输入问题。",
+      "start": "无法开始牌桌。"
+    },
+    "selection": {
+      "eyebrow": "即时抽牌",
+      "title": "选择抽牌方式",
+      "subtitle": "选择适合此刻的节奏。只有主动选择后，才会进入对应流程。",
+      "freeDescription": "不预设数量和位置，从底部牌河自由选择并决定何时结束。",
+      "singleDescription": "聚焦一个问题，记录当下最核心的讯息。",
+      "threeDescription": "通过三张牌之间的联系，观察事件的发展与能量流动。",
+      "customDescription": "自由创建属于你的牌阵，为不同的问题设计不同的观察方式。",
+      "start": "开始",
+      "continue": "继续",
+      "chooseSpread": "选择牌阵",
+      "otherTitle": "其他",
+      "otherDescription": "查看过往抽牌与尚未完成的草稿。",
+      "history": "抽牌历史"
+    },
+    "missingCustom": {
+      "subtitle": "这个牌阵已删除、不可访问或数据不完整。",
+      "back": "返回牌阵列表"
+    },
+    "customList": {
+      "saved": "牌阵已保存",
+      "updated": "牌阵已更新",
+      "loadError": "牌阵加载失败，请稍后重试。",
+      "deleteTitle": "删除“{{name}}”？",
+      "deleteMessage": "删除后，该牌阵模板将无法恢复。使用该牌阵创建的历史记录不会受到影响。",
+      "delete": "删除",
+      "deleted": "牌阵已删除",
+      "deleteError": "删除失败，请稍后重试。",
+      "title": "自定义牌阵",
+      "subtitle": "轻触牌阵开始抽牌，左滑可编辑或删除。",
+      "unavailableTitle": "自定义牌阵暂不可用",
+      "unavailableDescription": "数据库更新完成后即可创建和使用自定义牌阵。",
+      "mySpreads": "我的牌阵",
+      "waitingDatabase": "等待数据库更新",
+      "limitReached": "已达到自定义牌阵上限",
+      "create": "创建自定义牌阵",
+      "createAnother": "创建新的自定义牌阵",
+      "empty": "保存后，你的牌阵会显示在这里并可重复使用。",
+      "summary": "{{count}}张牌 · {{deck}} · {{reversal}}",
+      "edit": "编辑",
+      "deleteAccessibility": "删除{{name}}",
+      "editAccessibility": "编辑{{name}}",
+      "accessibilityHint": "打开并使用这个牌阵抽牌；向左滑动可以编辑或删除。",
+      "tapToDraw": "轻触开始抽牌"
+    },
+    "prepare": {
+      "title": "此刻，你想探索什么？",
+      "subtitle": "先把注意力放在问题上，再进入牌桌。",
+      "unfinished": "未完成的牌桌",
+      "continueCurrent": "继续当前牌桌",
+      "continueDraft": "继续已有草稿",
+      "untitledQuestion": "未命名问题",
+      "discardDraft": "删除草稿",
+      "questionTitle": "问题",
+      "questionDescription": "可以是一句话，也可以是一段此刻的心情。",
+      "questionPlaceholder": "写下你想探索的问题",
+      "spreadSettings": "牌阵设置",
+      "spreadSettingsDescription": "本次抽牌沿用模板保存的牌组和正逆位规则。",
+      "reversalTitle": "逆位设置",
+      "reversalDescription": "选择本次抽牌使用的方向规则。",
+      "selected": "已选择",
+      "preparing": "正在准备牌桌…",
+      "enter": "进入牌桌"
+    },
+    "deckModes": {
+      "full": "全套牌",
+      "major": "仅大阿卡那",
+      "minor": "仅小阿卡那"
+    },
+    "reversalOptions": {
+      "disabled": {
+        "label": "不使用逆位",
+        "description": "所有选中的牌都保持正位。"
+      },
+      "standard": {
+        "label": "普通正逆位",
+        "description": "使用传统的正位与倒置逆位。"
+      },
+      "dual": {
+        "label": "双逆位模式",
+        "description": "逆位分为左旋与右旋，由你自行定义两个方向的意义。"
+      }
+    },
+    "table": {
+      "revealedProgress": "已揭示 {{revealed}} / {{total}}",
+      "revealedCardAccessibility": "{{card}}，{{orientation}}，双击查看详情",
+      "hiddenCardAccessibility": "桌面上的未揭示牌，双击揭示",
+      "faceDownAccessibility": "{{label}}，未揭示的塔罗牌",
+      "cardBackAccessibility": "未揭示的塔罗牌",
+      "cardFrontAccessibility": "塔罗牌 {{card}}",
+      "restoreOrientation": "恢复{{orientation}}",
+      "showFullReversal": "将{{orientation}}转为完全逆位",
+      "selectFaceDown": "选择第 {{count}} 张未揭示牌",
+      "selectFaceDownHint": "轻触选择，或向上拖动到牌桌。",
+      "faceDownCard": "未揭示牌",
+      "remainingDeck": "剩余未揭示牌堆",
+      "draggedFaceDown": "正在拖动的未揭示牌",
+      "allCardsSelected": "此牌阵的牌已全部选完，你仍可按任意顺序揭示。",
+      "revealAll": "一键揭开",
+      "beginReflection": "开始记录",
+      "empty": "从下方牌河选择一张牌，轻触或拖到桌面。"
+    },
+    "focus": {
+      "noteLabel": "临时卡片备注",
+      "notePlaceholder": "临时观察备注（不会自动写入 Reading）",
+      "close": "关闭"
+    }
+  },
+  "readingForm": {
+    "new": {
+      "drawEyebrow": "App 抽牌结果",
+      "physicalEyebrow": "实体牌记录",
+      "title": "新增牌阵记录",
+      "subtitle": "把这次抽牌整理成一页可以长期回看的私人日记。",
+      "loading": "正在准备记录表单…",
+      "loadErrorTitle": "暂时无法准备记录",
+      "reload": "重新加载",
+      "saveError": "暂时无法保存这条记录。"
+    },
+    "unsaved": {
+      "title": "放弃未保存的记录？",
+      "message": "离开后，本次输入的牌面和解读将丢失。",
+      "cancel": "继续编辑",
+      "discard": "放弃修改"
+    },
+    "emptyTopics": {
+      "title": "先创建一个长期议题",
+      "action": "创建长期议题"
+    },
+    "fields": {
+      "spread": "牌阵",
+      "topic": "长期议题",
+      "questionTag": "问题标签（可选）",
+      "questionTagDescription": "标签只属于当前 Topic，用于汇总不同时间里表达相近的问题。",
+      "chooseTopicFirst": "先选择长期议题",
+      "uncategorized": "未分类",
+      "noTagsHint": "可在 Topic 详情页添加问题标签和关系类推荐标签。",
+      "question": "问题",
+      "fixedQuestion": "固定问题",
+      "temporaryQuestion": "临时问题",
+      "chooseFixedQuestion": "选择固定问题",
+      "noFixedQuestions": "这个议题还没有启用中的固定问题。",
+      "temporaryQuestionPlaceholder": "输入本次想记录的问题",
+      "dateTime": "日期和时间",
+      "date": "记录日期",
+      "time": "记录时间",
+      "cards": "牌面",
+      "addCard": "添加一张牌",
+      "overallInterpretation": "总体解读",
+      "overallPlaceholder": "写下这次抽牌的整体观察和感受"
+    },
+    "frequency": {
+      "daily": "每日",
+      "weekly": "每周",
+      "asNeeded": "按需"
+    },
+    "spreadChange": {
+      "title": "更换牌阵会移除牌面",
+      "message": "新牌阵只有 {{count}} 个位置。确认移除多出的已选牌吗？",
+      "confirm": "确认更换"
+    },
+    "actions": {
+      "saveDraft": "暂存草稿",
+      "save": "保存记录"
+    },
+    "modals": {
+      "chooseSpread": "选择牌阵",
+      "noSpreads": "没有可用牌阵。",
+      "chooseTopic": "选择长期议题",
+      "noTopics": "还没有长期议题。",
+      "chooseQuestion": "选择固定问题"
+    },
+    "unspecifiedSpread": "旧记录（未指定牌阵）",
+    "spreadDescriptions": {
+      "singleCard": "一次简短的当下回看。",
+      "threeCards": "过去、现在与可能的未来方向。",
+      "situation": "情境、挑战与建议。",
+      "open": "只记录牌序，不附加语义。"
+    },
+    "card": {
+      "title": "第 {{count}} 张牌",
+      "moveUp": "上移这张牌",
+      "moveDown": "下移这张牌",
+      "remove": "删除这张牌",
+      "position": "牌阵位置",
+      "positionAccessibility": "第 {{count}} 张牌的位置",
+      "positionPlaceholder": "例如：现状",
+      "tarotCard": "塔罗牌",
+      "chooseAccessibility": "选择第 {{count}} 张塔罗牌",
+      "choose": "选择塔罗牌",
+      "orientation": "方向",
+      "setOrientation": "设为{{orientation}}",
+      "source": "来源：{{source}}",
+      "sourceDrawn": "App 抽取",
+      "sourceManual": "手动添加",
+      "interpretation": "这张牌的解读（可选）",
+      "interpretationAccessibility": "第 {{count}} 张牌的解读",
+      "interpretationPlaceholder": "记录这张牌在本次问题中的含义"
+    },
+    "picker": {
+      "title": "选择塔罗牌",
+      "close": "关闭选牌",
+      "search": "搜索塔罗牌",
+      "searchPlaceholder": "搜索中文、英文或牌名标识",
+      "category": "分类",
+      "clear": "清除",
+      "clearAccessibility": "清除搜索和筛选",
+      "all": "全部",
+      "major": "大阿卡那",
+      "minor": "小阿卡那",
+      "allSuits": "全部花色",
+      "wands": "权杖",
+      "cups": "圣杯",
+      "swords": "宝剑",
+      "pentacles": "星币",
+      "filter": "按{{filter}}筛选",
+      "empty": "没有匹配的塔罗牌。",
+      "select": "选择 {{card}}{{selected}}",
+      "selectedSuffix": "，已选",
+      "thumbnail": "{{card}}牌面缩略图",
+      "selected": "已选"
+    },
+    "selectionModal": {
+      "close": "关闭选择器"
+    },
+    "validation": {
+      "positionTooLong": "牌阵位置不能超过 120 个字符。",
+      "cardInterpretationTooLong": "单牌解读不能超过 {{max}} 个字符。",
+      "uprightVariant": "正位牌不能设置左旋或右旋状态。",
+      "manualSession": "手动添加的牌不能关联抽牌会话。",
+      "chooseTopic": "请选择长期议题。",
+      "questionTooLong": "问题文字不能超过 1000 个字符。",
+      "invalidDate": "请输入有效日期，例如 2026-07-10。",
+      "invalidTime": "请输入有效时间，例如 08:30。",
+      "overallTooLong": "总体解读不能超过 {{max}} 个字符。",
+      "chooseQuestionMode": "请选择固定问题，或切换为临时问题。",
+      "enterQuestion": "请输入临时问题。",
+      "needsCard": "正式记录至少需要一张牌。",
+      "chooseEveryCard": "请为每个已添加的牌位选择塔罗牌。"
+    }
+  },
   "copyReading": {
     "actions": {
       "aiCopy": "AI复制",

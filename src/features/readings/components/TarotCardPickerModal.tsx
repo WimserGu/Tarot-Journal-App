@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FlatList, Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 import { MysticText as Text } from '@/components/mystic';
@@ -7,6 +8,8 @@ import type { TarotCard } from '@/domain/types';
 import { CardArtwork } from '@/features/draw/components/CardArtwork';
 import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage } from '@/i18n/languagePreference';
+import { readingCopyCardName } from '@/features/draw/copyReadingPrompt';
 
 import {
   defaultTarotCardPickerFilters,
@@ -28,24 +31,24 @@ type TarotCardPickerModalProps = {
 };
 
 const arcanaFilters: readonly { label: string; value: ArcanaFilter }[] = [
-  { label: '全部', value: 'all' },
-  { label: '大阿卡那', value: 'major' },
-  { label: '小阿卡那', value: 'minor' },
+  { label: 'all', value: 'all' },
+  { label: 'major', value: 'major' },
+  { label: 'minor', value: 'minor' },
 ];
 
 const suitFilters: readonly { label: string; value: SuitFilter }[] = [
-  { label: '全部花色', value: 'all' },
-  { label: '权杖', value: 'wands' },
-  { label: '圣杯', value: 'cups' },
-  { label: '宝剑', value: 'swords' },
-  { label: '星币', value: 'pentacles' },
+  { label: 'allSuits', value: 'all' },
+  { label: 'wands', value: 'wands' },
+  { label: 'cups', value: 'cups' },
+  { label: 'swords', value: 'swords' },
+  { label: 'pentacles', value: 'pentacles' },
 ];
 
 const suitLabels = {
-  cups: '圣杯',
-  pentacles: '星币',
-  swords: '宝剑',
-  wands: '权杖',
+  cups: 'cups',
+  pentacles: 'pentacles',
+  swords: 'swords',
+  wands: 'wands',
 } as const;
 
 export function TarotCardPickerModal({
@@ -56,6 +59,8 @@ export function TarotCardPickerModal({
   visible,
 }: TarotCardPickerModalProps) {
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const styles = useMemo(() => createStyles(theme), [theme]);
   const colors = useMemo(
     () => ({
@@ -79,30 +84,30 @@ export function TarotCardPickerModal({
     <Modal animationType="slide" onRequestClose={onClose} visible={visible}>
       <View style={styles.screen}>
         <View style={styles.header}>
-          <Text variant="title">选择塔罗牌</Text>
-          <Pressable accessibilityLabel="关闭选牌" onPress={onClose} style={styles.closeButton}>
+          <Text variant="title">{t('readingForm.picker.title')}</Text>
+          <Pressable accessibilityLabel={t('readingForm.picker.close')} onPress={onClose} style={styles.closeButton}>
             <Ionicons color={colors.text} name="close" size={24} />
           </Pressable>
         </View>
         <TextInput
-          accessibilityLabel="搜索塔罗牌"
+          accessibilityLabel={t('readingForm.picker.search')}
           autoFocus
           onChangeText={(query) => setFilters((current) => ({ ...current, query }))}
-          placeholder="搜索中文、英文或牌名标识"
+          placeholder={t('readingForm.picker.searchPlaceholder')}
           placeholderTextColor={colors.textMuted}
           style={styles.searchInput}
           value={filters.query}
         />
         <View style={styles.filterHeader}>
-          <Text variant="muted">分类</Text>
+          <Text variant="muted">{t('readingForm.picker.category')}</Text>
           {hasActiveTarotCardPickerFilters(filters) ? (
             <Pressable
-              accessibilityLabel="清除搜索和筛选"
+              accessibilityLabel={t('readingForm.picker.clearAccessibility')}
               accessibilityRole="button"
               onPress={clearFilters}
               style={({ pressed }) => [styles.clearButton, pressed ? styles.pressed : null]}
             >
-              <Text style={styles.clearButtonText}>清除</Text>
+              <Text style={styles.clearButtonText}>{t('readingForm.picker.clear')}</Text>
             </Pressable>
           ) : null}
         </View>
@@ -112,7 +117,9 @@ export function TarotCardPickerModal({
 
             return (
               <Pressable
-                accessibilityLabel={`筛选${filter.label}`}
+                accessibilityLabel={t('readingForm.picker.filter', {
+                  filter: t(`readingForm.picker.${filter.label}`),
+                })}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
                 key={filter.value}
@@ -123,7 +130,9 @@ export function TarotCardPickerModal({
                   pressed ? styles.pressed : null,
                 ]}
               >
-                <Text style={selected ? styles.filterSelectedText : undefined}>{filter.label}</Text>
+                <Text style={selected ? styles.filterSelectedText : undefined}>
+                  {t(`readingForm.picker.${filter.label}`)}
+                </Text>
               </Pressable>
             );
           })}
@@ -135,7 +144,9 @@ export function TarotCardPickerModal({
 
               return (
                 <Pressable
-                  accessibilityLabel={`按${filter.label}筛选`}
+                  accessibilityLabel={t('readingForm.picker.filter', {
+                    filter: t(`readingForm.picker.${filter.label}`),
+                  })}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
                   key={filter.value}
@@ -147,7 +158,7 @@ export function TarotCardPickerModal({
                   ]}
                 >
                   <Text style={selected ? styles.filterSelectedText : undefined}>
-                    {filter.label}
+                    {t(`readingForm.picker.${filter.label}`)}
                   </Text>
                 </Pressable>
               );
@@ -160,16 +171,25 @@ export function TarotCardPickerModal({
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           keyboardShouldPersistTaps="handled"
           keyExtractor={(card) => String(card.id)}
-          ListEmptyComponent={<Text variant="muted">没有匹配的塔罗牌。</Text>}
+          ListEmptyComponent={<Text variant="muted">{t('readingForm.picker.empty')}</Text>}
           renderItem={({ item: card }) =>
             (() => {
               const selected = isTarotCardSelected(card.id, selectedCardIds);
-              const categoryLabel = card.arcana === 'major' ? '大阿卡那' : '小阿卡那';
-              const suitLabel = card.suit === null ? null : suitLabels[card.suit];
+              const categoryLabel = t(
+                card.arcana === 'major' ? 'readingForm.picker.major' : 'readingForm.picker.minor',
+              );
+              const suitLabel =
+                card.suit === null
+                  ? null
+                  : t(`readingForm.picker.${suitLabels[card.suit]}`);
+              const cardName = readingCopyCardName(card, language);
 
               return (
                 <Pressable
-                  accessibilityLabel={`选择 ${card.name_zh}${selected ? '，已选' : ''}`}
+                  accessibilityLabel={t('readingForm.picker.select', {
+                    card: cardName,
+                    selected: selected ? t('readingForm.picker.selectedSuffix') : '',
+                  })}
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
                   onPress={() => selectCard(card)}
@@ -181,21 +201,23 @@ export function TarotCardPickerModal({
                 >
                   <View style={styles.cardFace}>
                     <CardArtwork
-                      accessibilityLabel={`${card.name_zh}牌面缩略图`}
+                      accessibilityLabel={t('readingForm.picker.thumbnail', { card: cardName })}
                       cardId={card.id}
                       orientation="upright"
                       size="picker"
                     />
                   </View>
                   <View style={styles.cardCopy}>
-                    <Text>{card.name_zh}</Text>
-                    <Text variant="muted">{card.name_en}</Text>
+                    <Text>{cardName}</Text>
+                    <Text variant="muted">
+                      {language === 'en' ? card.name_zh : card.name_en}
+                    </Text>
                     <Text variant="muted">{suitLabel ?? categoryLabel}</Text>
                   </View>
                   {selected ? (
                     <View style={styles.selectedStatus}>
                       <Ionicons color={colors.accent} name="checkmark-circle" size={20} />
-                      <Text style={styles.selectedText}>已选</Text>
+                      <Text style={styles.selectedText}>{t('readingForm.picker.selected')}</Text>
                     </View>
                   ) : null}
                 </Pressable>

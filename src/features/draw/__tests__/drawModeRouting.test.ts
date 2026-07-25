@@ -19,22 +19,18 @@ describe('draw mode information architecture', () => {
   });
 
   it('shows four draw modes, excludes manual entry, and keeps history secondary', () => {
-    expect(selectionSource).toContain('选择抽牌方式');
-    expect(selectionSource).toContain('自由牌桌');
-    expect(selectionSource).toContain('单张牌阵');
-    expect(selectionSource).toContain('三张牌阵');
-    expect(selectionSource).toContain('自定义牌阵');
-    expect(selectionSource).toContain('聚焦一个问题，记录当下最核心的讯息。');
-    expect(selectionSource).toContain(
-      '通过三张牌之间的联系，观察事件的发展与能量流动。',
-    );
-    expect(selectionSource).toContain(
-      '自由创建属于你的牌阵，为不同的问题设计不同的观察方式。',
-    );
+    expect(selectionSource).toContain("t('draw.selection.title')");
+    expect(selectionSource).toContain("t('draw.modeNames.free')");
+    expect(selectionSource).toContain("t('draw.modeNames.single')");
+    expect(selectionSource).toContain("t('draw.modeNames.three')");
+    expect(selectionSource).toContain("t('draw.modeNames.custom')");
+    expect(selectionSource).toContain("t('draw.selection.singleDescription')");
+    expect(selectionSource).toContain("t('draw.selection.threeDescription')");
+    expect(selectionSource).toContain("t('draw.selection.customDescription')");
     expect(selectionSource).not.toContain('状态：可用');
     expect(selectionSource).not.toContain('手动录入实体牌');
-    expect(selectionSource).toContain('<SectionLabel title="其他"');
-    expect(selectionSource).toContain('抽牌历史');
+    expect(selectionSource).toContain("t('draw.selection.otherTitle')");
+    expect(selectionSource).toContain("t('draw.selection.history')");
   });
 
   it('routes each implemented mode independently and identifies its active draft', () => {

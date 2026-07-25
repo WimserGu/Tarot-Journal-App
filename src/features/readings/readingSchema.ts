@@ -3,8 +3,13 @@ import { z } from 'zod';
 import type { CardEntrySource, ReadingStatus, ReversalVariant, UUID } from '../../domain/types';
 import { RECORD_TEXT_MAX_LENGTH } from '../../domain/recordText';
 import { customSpreadSnapshotSchema } from '../customSpreads/customSpreadSchema';
+import type { AppLanguage } from '../../i18n/languagePreference';
 
 import type { CreateReadingInput, ReadingCardInput } from './readingRepository';
+import {
+  formatReadingFormValidation,
+  getReadingFormValidationTranslations,
+} from './readingFormTranslations';
 
 export type ReadingQuestionMode = 'template' | 'temporary';
 
@@ -47,10 +52,13 @@ function isValidLocalTime(value: string): boolean {
   return hour >= 0 && hour <= 23 && minute >= 0 && minute <= 59;
 }
 
-export const readingCardFormSchema = z
-  .object({
+export function createReadingCardFormSchema(
+  language: AppLanguage = 'zh-CN',
+) {
+  const messages = getReadingFormValidationTranslations(language);
+  return z.object({
     tarot_card_id: z.number().int().min(0).max(77).nullable(),
-    position_name: z.string().trim().max(120, '牌阵位置不能超过 120 个字符。'),
+    position_name: z.string().trim().max(120, messages.positionTooLong),
     orientation: z.enum(['upright', 'reversed']),
     reversalVariant: z.enum(['left', 'right']).nullable().optional(),
     source: z.enum(['drawn', 'manual']).optional(),
@@ -59,49 +67,65 @@ export const readingCardFormSchema = z
     interpretation: z
       .string()
       .trim()
-      .max(RECORD_TEXT_MAX_LENGTH, `单牌解读不能超过 ${RECORD_TEXT_MAX_LENGTH} 个字符。`)
+      .max(
+        RECORD_TEXT_MAX_LENGTH,
+        formatReadingFormValidation(messages.cardInterpretationTooLong, {
+          max: RECORD_TEXT_MAX_LENGTH,
+        }),
+      )
       .optional(),
   })
   .superRefine((value, context) => {
     if (value.orientation === 'upright' && value.reversalVariant !== null) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
-        message: '正位牌不能设置左旋或右旋状态。',
+        message: messages.uprightVariant,
         path: ['reversalVariant'],
       });
     }
     if ((value.source ?? 'manual') === 'manual' && (value.drawSessionId ?? null) !== null) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
-        message: '手动添加的牌不能关联抽牌会话。',
+        message: messages.manualSession,
         path: ['drawSessionId'],
       });
     }
   });
+}
 
-export const readingFormSchema = z
-  .object({
+export const readingCardFormSchema = createReadingCardFormSchema();
+
+export function createReadingFormSchema(
+  language: AppLanguage = 'zh-CN',
+) {
+  const messages = getReadingFormValidationTranslations(language);
+  return z.object({
     spread_id: z.string().trim().nullable(),
     custom_spread_id: z.string().trim().nullable().optional(),
     custom_spread_snapshot: customSpreadSnapshotSchema.nullable().optional(),
-    topic_id: z.string().trim().min(1, '请选择长期议题。'),
+    topic_id: z.string().trim().min(1, messages.chooseTopic),
     question_mode: z.enum(['template', 'temporary']),
     question_template_id: z.string().trim().nullable(),
     question_tag_id: z.string().trim().nullable(),
-    temporary_question: z.string().trim().max(1000, '问题文字不能超过 1000 个字符。'),
-    reading_date: z.string().refine(isValidLocalDate, '请输入有效日期，例如 2026-07-10。'),
-    reading_time: z.string().refine(isValidLocalTime, '请输入有效时间，例如 08:30。'),
-    cards: z.array(readingCardFormSchema),
+    temporary_question: z.string().trim().max(1000, messages.questionTooLong),
+    reading_date: z.string().refine(isValidLocalDate, messages.invalidDate),
+    reading_time: z.string().refine(isValidLocalTime, messages.invalidTime),
+    cards: z.array(createReadingCardFormSchema(language)),
     interpretation: z
       .string()
       .trim()
-      .max(RECORD_TEXT_MAX_LENGTH, `总体解读不能超过 ${RECORD_TEXT_MAX_LENGTH} 个字符。`),
+      .max(
+        RECORD_TEXT_MAX_LENGTH,
+        formatReadingFormValidation(messages.overallTooLong, {
+          max: RECORD_TEXT_MAX_LENGTH,
+        }),
+      ),
   })
   .superRefine((value, context) => {
     if (value.question_mode === 'template' && value.question_template_id === null) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
-        message: '请选择固定问题，或切换为临时问题。',
+        message: messages.chooseQuestionMode,
         path: ['question_template_id'],
       });
     }
@@ -109,11 +133,14 @@ export const readingFormSchema = z
     if (value.question_mode === 'temporary' && value.temporary_question.length === 0) {
       context.addIssue({
         code: z.ZodIssueCode.custom,
-        message: '请输入临时问题。',
+        message: messages.enterQuestion,
         path: ['temporary_question'],
       });
     }
   });
+}
+
+export const readingFormSchema = createReadingFormSchema();
 
 export type ReadingFormValues = z.infer<typeof readingFormSchema>;
 
@@ -138,15 +165,19 @@ export function getMeaningfulReadingCards(
   );
 }
 
-export function getCompletedCardsError(cards: readonly ReadingCardFormValue[]): string | null {
+export function getCompletedCardsError(
+  cards: readonly ReadingCardFormValue[],
+  language: AppLanguage = 'zh-CN',
+): string | null {
+  const messages = getReadingFormValidationTranslations(language);
   const meaningfulCards = getMeaningfulReadingCards(cards);
 
   if (meaningfulCards.length === 0) {
-    return '正式记录至少需要一张牌。';
+    return messages.needsCard;
   }
 
   if (meaningfulCards.some((card) => card.tarot_card_id === null)) {
-    return '请为每个已添加的牌位选择塔罗牌。';
+    return messages.chooseEveryCard;
   }
 
   return null;

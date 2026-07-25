@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { RECORD_TEXT_MAX_LENGTH } from '@/domain/recordText';
 import { useMemo } from 'react';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { MysticText as Text } from '@/components/mystic';
 import type { TarotCard } from '@/domain/types';
@@ -11,6 +12,11 @@ import { reversalStatesForMode } from '@/features/draw/reversalPresentation';
 import { TarotCardDisplay } from '@/features/draw/components/TarotCardDisplay';
 import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage } from '@/i18n/languagePreference';
+import {
+  readingCopyCardName,
+  readingCopyOrientationLabel,
+} from '@/features/draw/copyReadingPrompt';
 
 type ReadingCardEditorProps = {
   canRemove?: boolean;
@@ -86,26 +92,28 @@ export function ReadingCardEditor({
   reversalMode,
 }: ReadingCardEditorProps) {
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const styles = useMemo(() => createStyles(theme), [theme]);
   return (
     <View style={styles.card}>
       <View style={styles.header}>
-        <Text variant="subtitle">第 {index + 1} 张牌</Text>
+        <Text variant="subtitle">{t('readingForm.card.title', { count: index + 1 })}</Text>
         <View style={styles.tools}>
           <ToolButton
-            accessibilityLabel="上移这张牌"
+            accessibilityLabel={t('readingForm.card.moveUp')}
             disabled={disabled || !canMoveUp}
             icon="arrow-up-outline"
             onPress={onMoveUp}
           />
           <ToolButton
-            accessibilityLabel="下移这张牌"
+            accessibilityLabel={t('readingForm.card.moveDown')}
             disabled={disabled || !canMoveDown}
             icon="arrow-down-outline"
             onPress={onMoveDown}
           />
           <ToolButton
-            accessibilityLabel="删除这张牌"
+            accessibilityLabel={t('readingForm.card.remove')}
             disabled={disabled || !canRemove}
             icon="trash-outline"
             onPress={onRemove}
@@ -115,12 +123,12 @@ export function ReadingCardEditor({
       </View>
 
       <View style={styles.field}>
-        <Text variant="muted">牌阵位置</Text>
+        <Text variant="muted">{t('readingForm.card.position')}</Text>
         <TextInput
-          accessibilityLabel={`第 ${index + 1} 张牌的位置`}
+          accessibilityLabel={t('readingForm.card.positionAccessibility', { count: index + 1 })}
           editable={!disabled}
           onChangeText={onPositionNameChange}
-          placeholder="例如：现状"
+          placeholder={t('readingForm.card.positionPlaceholder')}
           placeholderTextColor={theme.colors.textMuted}
           style={styles.input}
           value={value.position_name}
@@ -128,9 +136,9 @@ export function ReadingCardEditor({
       </View>
 
       <View style={styles.field}>
-        <Text variant="muted">塔罗牌</Text>
+        <Text variant="muted">{t('readingForm.card.tarotCard')}</Text>
         <Pressable
-          accessibilityLabel={`选择第 ${index + 1} 张塔罗牌`}
+          accessibilityLabel={t('readingForm.card.chooseAccessibility', { count: index + 1 })}
           accessibilityRole="button"
           disabled={disabled}
           onPress={onChooseCard}
@@ -143,31 +151,49 @@ export function ReadingCardEditor({
           {selectedCard ? (
             <TarotCardDisplay
               cardId={selectedCard.id}
-              name={selectedCard.name_zh}
+              name={readingCopyCardName(selectedCard, language)}
               orientation={value.orientation}
               reversalVariant={value.reversalVariant ?? null}
               size="compact"
             />
           ) : null}
           <View style={styles.cardSelectorCopy}>
-            <Text>{selectedCard ? selectedCard.name_zh : '选择塔罗牌'}</Text>
-            {selectedCard ? <Text variant="muted">{selectedCard.name_en}</Text> : null}
+            <Text>
+              {selectedCard
+                ? readingCopyCardName(selectedCard, language)
+                : t('readingForm.card.choose')}
+            </Text>
+            {selectedCard ? (
+              <Text variant="muted">
+                {language === 'en' ? selectedCard.name_zh : selectedCard.name_en}
+              </Text>
+            ) : null}
           </View>
           <Ionicons color={theme.colors.textMuted} name="chevron-forward" size={20} />
         </Pressable>
       </View>
 
       <View style={styles.field}>
-        <Text variant="muted">方向</Text>
+        <Text variant="muted">{t('readingForm.card.orientation')}</Text>
         <View style={styles.variantOptions}>
           {reversalStatesForMode(reversalMode).map((state) => {
+            const stateLabel =
+              readingCopyOrientationLabel(
+                reversalMode ?? 'dual',
+                state.orientation,
+                state.reversalVariant,
+                false,
+                language,
+              ) ?? '';
             const selected =
               value.orientation === state.orientation &&
               (value.reversalVariant ?? null) === state.reversalVariant;
 
             return (
               <Pressable
-                accessibilityLabel={`设为${state.label}`}
+                accessibilityLabel={t('readingForm.card.setOrientation', {
+                  orientation: stateLabel,
+                })}
                 accessibilityRole="button"
                 accessibilityState={{ selected }}
                 disabled={disabled}
@@ -182,7 +208,9 @@ export function ReadingCardEditor({
                   pressed && !disabled ? styles.pressed : null,
                 ]}
               >
-                <Text style={selected ? styles.segmentTextSelected : undefined}>{state.label}</Text>
+                <Text style={selected ? styles.segmentTextSelected : undefined}>
+                  {stateLabel}
+                </Text>
               </Pressable>
             );
           })}
@@ -190,19 +218,27 @@ export function ReadingCardEditor({
       </View>
 
       <Text variant="muted">
-        来源：{(value.source ?? 'manual') === 'drawn' ? 'App 抽取' : '手动添加'}
+        {t('readingForm.card.source', {
+          source: t(
+            (value.source ?? 'manual') === 'drawn'
+              ? 'readingForm.card.sourceDrawn'
+              : 'readingForm.card.sourceManual',
+          ),
+        })}
       </Text>
 
       <View style={styles.field}>
-        <Text variant="muted">这张牌的解读（可选）</Text>
+        <Text variant="muted">{t('readingForm.card.interpretation')}</Text>
         <TextInput
-          accessibilityLabel={`第 ${index + 1} 张牌的解读`}
+          accessibilityLabel={t('readingForm.card.interpretationAccessibility', {
+            count: index + 1,
+          })}
           editable={!disabled}
           maxLength={RECORD_TEXT_MAX_LENGTH}
           multiline
           numberOfLines={3}
           onChangeText={onInterpretationChange}
-          placeholder="记录这张牌在本次问题中的含义"
+          placeholder={t('readingForm.card.interpretationPlaceholder')}
           placeholderTextColor={theme.colors.textMuted}
           style={[styles.input, styles.interpretationInput]}
           textAlignVertical="top"

@@ -1,5 +1,6 @@
 import { memo, useCallback, useEffect, useMemo, useState } from 'react';
 import { AccessibilityInfo, Animated, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import type { CardOrientation, ReversalVariant } from '@/domain/types';
 import {
   reversalAccessibilityLabel,
@@ -13,6 +14,7 @@ import {
 } from '@/features/tarot/artwork/tarotArtworkRegistry';
 import { CARD_TABLE_HEIGHT, CARD_TABLE_WIDTH, CardArtwork } from './CardArtwork';
 import { FaceDownCard } from './FaceDownCard';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 
 export const RevealCard = memo(function RevealCard({
   revealed,
@@ -29,6 +31,8 @@ export const RevealCard = memo(function RevealCard({
   orientation: CardOrientation;
   reversalVariant?: ReversalVariant;
 }) {
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const [reduceMotion, setReduceMotion] = useState(false);
   const [frontReady, setFrontReady] = useState(revealed);
   const opacity = useState(new Animated.Value(revealed ? 1 : 0))[0];
@@ -69,7 +73,7 @@ export const RevealCard = memo(function RevealCard({
     variant,
     isDualReversal && showTraditionalReversal,
   );
-  const accessibilityLabel = `${name}，${reversalAccessibilityLabel(orientation, variant)}`;
+  const accessibilityLabel = `${name}, ${reversalAccessibilityLabel(orientation, variant, language)}`;
   const animatedRotation = useMemo(
     () =>
       rotation.interpolate({
@@ -108,10 +112,10 @@ export const RevealCard = memo(function RevealCard({
       useNativeDriver: true,
     }).start();
   };
-  const originalStateLabel = reversalStateLabel(orientation, variant);
+  const originalStateLabel = reversalStateLabel(orientation, variant, language);
   const rotationButtonLabel = showTraditionalReversal
-    ? `恢复${originalStateLabel}`
-    : `将${originalStateLabel}转为完全逆位`;
+    ? t('draw.table.restoreOrientation', { orientation: originalStateLabel })
+    : t('draw.table.showFullReversal', { orientation: originalStateLabel });
   const displayedRotation = showTraditionalReversal
     ? getTraditionalReversalInspectionRotation(variant)
     : getCardArtworkRotation(orientation, displayedVariant);
@@ -120,7 +124,11 @@ export const RevealCard = memo(function RevealCard({
   const canReveal = revealed && frontReady;
   return (
     <View
-      accessibilityLabel={canReveal ? accessibilityLabel : `${label}，未揭示的塔罗牌`}
+      accessibilityLabel={
+        canReveal
+          ? accessibilityLabel
+          : t('draw.table.faceDownAccessibility', { label })
+      }
       style={[styles.container, !canReveal ? styles.preloadClip : null]}
     >
       <Animated.View

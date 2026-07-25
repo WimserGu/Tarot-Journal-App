@@ -19,8 +19,8 @@ const spreadCard = readFileSync(
 
 describe('custom spread routes', () => {
   it('exposes management, edit, delete, limit, and draw actions', () => {
-    expect(management).toContain('创建自定义牌阵');
-    expect(management).toContain('已达到自定义牌阵上限');
+    expect(management).toContain("t('draw.customList.create')");
+    expect(management).toContain("t('draw.customList.limitReached')");
     expect(management).toContain('customSpreadRepository.delete');
     expect(management).toContain("pathname: '/draw/custom/[spreadId]/draw'");
   });
@@ -60,8 +60,8 @@ describe('custom spread routes', () => {
     expect(spreadCard).not.toContain('MoonButton');
     expect(management).toContain('scrollEnabled={!cardSwipeActive}');
     expect(management).toContain('directionalLockEnabled');
-    expect(management).toContain('轻触牌阵开始抽牌，左滑可编辑或删除');
-    expect(management).toContain("setFeedback('牌阵已删除')");
+    expect(management).toContain("t('draw.customList.subtitle')");
+    expect(management).toContain("setFeedback(t('draw.customList.deleted'))");
     expect(management).toContain('setTimeout(() => setFeedback(null), 2200)');
   });
 });

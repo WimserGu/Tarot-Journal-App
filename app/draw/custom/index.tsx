@@ -2,6 +2,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Alert, Pressable, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { GlassPanel, MysticHeader, MysticScreen, MysticText } from '@/components/mystic';
 import { CustomSpreadCard } from '@/features/customSpreads/components/CustomSpreadCard';
@@ -10,9 +11,9 @@ import type { CustomSpread } from '@/features/customSpreads/customSpreadTypes';
 import { customSpreadRepository } from '@/repositories/repositoryFactory';
 import { useAppTheme } from '@/theme/useAppTheme';
 
-function noticeText(notice: string | undefined): string | null {
-  if (notice === 'saved') return '牌阵已保存';
-  if (notice === 'updated') return '牌阵已更新';
+function noticeKey(notice: string | undefined): string | null {
+  if (notice === 'saved') return 'draw.customList.saved';
+  if (notice === 'updated') return 'draw.customList.updated';
   return null;
 }
 
@@ -20,11 +21,15 @@ export default function CustomSpreadRoute() {
   const router = useRouter();
   const { notice } = useLocalSearchParams<{ notice?: string }>();
   const { theme } = useAppTheme();
+  const { t } = useTranslation();
   const [spreads, setSpreads] = useState<CustomSpread[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [backendUnavailable, setBackendUnavailable] = useState(false);
-  const [feedback, setFeedback] = useState<string | null>(() => noticeText(notice));
+  const [feedback, setFeedback] = useState<string | null>(() => {
+    const key = noticeKey(notice);
+    return key ? t(key) : null;
+  });
   const [openSpreadId, setOpenSpreadId] = useState<string | null>(null);
   const [cardSwipeActive, setCardSwipeActive] = useState(false);
   const [createHovered, setCreateHovered] = useState(false);
@@ -39,12 +44,12 @@ export default function CustomSpreadRoute() {
         setBackendUnavailable(true);
         setError(null);
       } else {
-        setError('牌阵加载失败，请稍后重试。');
+        setError(t('draw.customList.loadError'));
       }
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void load();
@@ -63,20 +68,20 @@ export default function CustomSpreadRoute() {
   const createDisabled = atLimit || backendUnavailable;
   const remove = (spread: CustomSpread) =>
     Alert.alert(
-      `删除“${spread.name}”？`,
-      '删除后，该牌阵模板将无法恢复。使用该牌阵创建的历史记录不会受到影响。',
+      t('draw.customList.deleteTitle', { name: spread.name }),
+      t('draw.customList.deleteMessage'),
       [
-        { text: '取消', style: 'cancel' },
+        { text: t('common.cancel'), style: 'cancel' },
         {
-          text: '删除',
+          text: t('draw.customList.delete'),
           style: 'destructive',
           onPress: async () => {
             try {
               await customSpreadRepository.delete(spread.id, spread.updatedAt);
               setOpenSpreadId(null);
-              setFeedback('牌阵已删除');
+              setFeedback(t('draw.customList.deleted'));
             } catch {
-              setError('删除失败，请稍后重试。');
+              setError(t('draw.customList.deleteError'));
             }
           },
         },
@@ -93,16 +98,16 @@ export default function CustomSpreadRoute() {
         scrollEnabled={!cardSwipeActive}
       >
         <MysticHeader
-          eyebrow="CUSTOM SPREADS"
+          eyebrow={t('draw.modeNames.custom')}
           onBack={() => router.replace('/draw')}
-          subtitle="轻触牌阵开始抽牌，左滑可编辑或删除"
-          title="自定义牌阵"
+          subtitle={t('draw.customList.subtitle')}
+          title={t('draw.customList.title')}
         />
         {error ? <MysticText style={{ color: theme.colors.danger }}>{error}</MysticText> : null}
         {backendUnavailable ? (
           <GlassPanel variant="subtle">
-            <MysticText variant="subtitle">自定义牌阵暂不可用</MysticText>
-            <MysticText variant="muted">数据库更新完成后即可创建和使用自定义牌阵。</MysticText>
+            <MysticText variant="subtitle">{t('draw.customList.unavailableTitle')}</MysticText>
+            <MysticText variant="muted">{t('draw.customList.unavailableDescription')}</MysticText>
           </GlassPanel>
         ) : null}
 
@@ -110,7 +115,7 @@ export default function CustomSpreadRoute() {
         {!loading ? (
           <View style={styles.collection}>
             <View style={styles.collectionHeader}>
-              <MysticText variant="sectionTitle">我的牌阵</MysticText>
+              <MysticText variant="sectionTitle">{t('draw.customList.mySpreads')}</MysticText>
               <MysticText style={{ color: theme.colors.primarySoft }} variant="caption">
                 {spreads.length} / 10
               </MysticText>
@@ -166,12 +171,12 @@ export default function CustomSpreadRoute() {
             </View>
             <MysticText numberOfLines={1} style={styles.createLabel} variant="subtitle">
               {backendUnavailable
-                ? '等待数据库更新'
+                ? t('draw.customList.waitingDatabase')
                 : atLimit
-                  ? '已达到自定义牌阵上限'
+                  ? t('draw.customList.limitReached')
                   : spreads.length === 0
-                    ? '创建自定义牌阵'
-                    : '创建新的自定义牌阵'}
+                    ? t('draw.customList.create')
+                    : t('draw.customList.createAnother')}
             </MysticText>
             <MysticText variant="caption">{spreads.length} / 10</MysticText>
           </Pressable>
@@ -179,7 +184,7 @@ export default function CustomSpreadRoute() {
 
         {!loading && spreads.length === 0 ? (
           <GlassPanel variant="subtle">
-            <MysticText variant="muted">保存后，你的牌阵会显示在这里并可重复使用。</MysticText>
+            <MysticText variant="muted">{t('draw.customList.empty')}</MysticText>
           </GlassPanel>
         ) : null}
       </MysticScreen>

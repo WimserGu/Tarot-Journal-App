@@ -1,4 +1,5 @@
 import { DeckCardBack } from './CardArtwork';
+import { useTranslation } from 'react-i18next';
 
 export function FaceDownCard({
   label,
@@ -7,5 +8,11 @@ export function FaceDownCard({
   label: string;
   size?: 'river' | 'table';
 }) {
-  return <DeckCardBack accessibilityLabel={`${label}，未揭示的塔罗牌`} size={size} />;
+  const { t } = useTranslation();
+  return (
+    <DeckCardBack
+      accessibilityLabel={t('draw.table.faceDownAccessibility', { label })}
+      size={size}
+    />
+  );
 }

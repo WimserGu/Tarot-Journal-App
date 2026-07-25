@@ -105,7 +105,7 @@ export function DrawScreen({
   customSpreadId?: string;
 } = {}) {
   const { theme } = useAppTheme();
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useRouter();
@@ -159,7 +159,14 @@ export function DrawScreen({
   );
   const cardsById = useMemo(() => new Map(tarotCards.map((card) => [card.id, card])), []);
   const mode = initialMode ?? firstRouteParam(params.mode);
-  const modeTitle = mode === 'single' ? '单张牌阵' : mode === 'three' ? '三张牌阵' : mode === 'custom' ? (customSpread?.name ?? '自定义牌阵') : '自由牌桌';
+  const modeTitle =
+    mode === 'single'
+      ? t('draw.modeNames.single')
+      : mode === 'three'
+        ? t('draw.modeNames.three')
+        : mode === 'custom'
+          ? customSpread?.name ?? t('draw.modeNames.custom')
+          : t('draw.modeNames.free');
   const availableCards = useMemo(
     () => cardsForCustomSpreadDeck(tarotCards, customSpread),
     [customSpread],
@@ -188,13 +195,13 @@ export function DrawScreen({
       return;
     }
     Alert.alert(
-      '已有抽牌草稿',
-      '一次只能保留一个抽牌草稿。你可以继续现有草稿，或删除后开始新的模式。',
+      t('draw.draftAlert.title'),
+      t('draw.draftAlert.message'),
       [
-        { text: '取消', style: 'cancel' },
-        { text: '继续现有草稿', onPress: () => router.push(draftRoute as never) },
+        { text: t('common.cancel'), style: 'cancel' },
+        { text: t('draw.draftAlert.continue'), onPress: () => router.push(draftRoute as never) },
         {
-          text: '删除并开始',
+          text: t('draw.draftAlert.deleteAndStart'),
           style: 'destructive',
           onPress: () =>
             void drawSessionRepository.delete(draft.id).then(() => {
@@ -209,8 +216,8 @@ export function DrawScreen({
     void drawSessionRepository
       .getActiveDraft()
       .then(setDraft)
-      .catch(() => setError('Unable to restore table.'));
-  }, []);
+      .catch(() => setError(t('draw.errors.restore')));
+  }, [t]);
   useEffect(() => {
     if (mode !== 'custom') return;
     if (!_customSpreadId) {
@@ -246,19 +253,19 @@ export function DrawScreen({
       })
       .catch(() => {
         if (version.current === current) {
-          setError('Unable to save the table; the current view remains available.');
+          setError(t('draw.errors.save'));
         }
       });
   };
   const start = async () => {
     if (!question.trim() || busy) {
-      setError('Enter a question first.');
+      setError(t('draw.errors.questionRequired'));
       return;
     }
     setBusy(true);
     try {
       if (mode === 'custom' && !customSpread) {
-        setError('牌阵数据不完整，请重新编辑后保存。');
+        setError(t('draw.errors.incompleteSpread'));
         return;
       }
       const spreadId = mode === 'single' ? 'single-card' : mode === 'three' ? 'three-cards' : null;
@@ -290,7 +297,7 @@ export function DrawScreen({
       setActiveDrawSession(created);
       setDraft(null);
     } catch {
-      setError('Unable to start the table.');
+      setError(t('draw.errors.start'));
     } finally {
       setBusy(false);
     }
@@ -362,43 +369,43 @@ export function DrawScreen({
     return (
       <MysticScreen scroll>
         <MysticHeader
-          eyebrow="即时抽牌"
-          title="选择抽牌方式"
-          subtitle="选择适合此刻的节奏。只有主动选择后，才会进入对应流程。"
+          eyebrow={t('draw.selection.eyebrow')}
+          title={t('draw.selection.title')}
+          subtitle={t('draw.selection.subtitle')}
         />
         <GlassPanel style={styles.choiceCard} variant="elevated">
-          <Text variant="subtitle">自由牌桌</Text>
-          <Text variant="muted">不预设数量和位置，从底部牌河自由选择并决定何时结束。</Text>
+          <Text variant="subtitle">{t('draw.modeNames.free')}</Text>
+          <Text variant="muted">{t('draw.selection.freeDescription')}</Text>
           <Button
-            label={draftMode === 'free-table' ? '继续' : '开始'}
+            label={t(draftMode === 'free-table' ? 'draw.selection.continue' : 'draw.selection.start')}
             onPress={() => chooseMode('/draw/table')}
           />
         </GlassPanel>
         <GlassPanel style={styles.choiceCard}>
-          <Text variant="subtitle">单张牌阵</Text>
-          <Text variant="muted">聚焦一个问题，记录当下最核心的讯息。</Text>
+          <Text variant="subtitle">{t('draw.modeNames.single')}</Text>
+          <Text variant="muted">{t('draw.selection.singleDescription')}</Text>
           <Button
-            label={draftMode === 'single-card' ? '继续' : '开始'}
+            label={t(draftMode === 'single-card' ? 'draw.selection.continue' : 'draw.selection.start')}
             onPress={() => chooseMode('/draw/single')}
           />
         </GlassPanel>
         <GlassPanel style={styles.choiceCard}>
-          <Text variant="subtitle">三张牌阵</Text>
-          <Text variant="muted">通过三张牌之间的联系，观察事件的发展与能量流动。</Text>
+          <Text variant="subtitle">{t('draw.modeNames.three')}</Text>
+          <Text variant="muted">{t('draw.selection.threeDescription')}</Text>
           <Button
-            label={draftMode === 'three-cards' ? '继续' : '开始'}
+            label={t(draftMode === 'three-cards' ? 'draw.selection.continue' : 'draw.selection.start')}
             onPress={() => chooseMode('/draw/three-card')}
           />
         </GlassPanel>
         <GlassPanel style={styles.choiceCard} variant="subtle">
-          <Text variant="subtitle">自定义牌阵</Text>
-          <Text variant="muted">自由创建属于你的牌阵，为不同的问题设计不同的观察方式。</Text>
-          <Button label="选择牌阵" onPress={() => router.push('/draw/custom')} />
+          <Text variant="subtitle">{t('draw.modeNames.custom')}</Text>
+          <Text variant="muted">{t('draw.selection.customDescription')}</Text>
+          <Button label={t('draw.selection.chooseSpread')} onPress={() => router.push('/draw/custom')} />
         </GlassPanel>
         <View style={styles.secondaryActions}>
-          <SectionLabel title="其他" description="查看过往抽牌与尚未完成的草稿。" />
+          <SectionLabel title={t('draw.selection.otherTitle')} description={t('draw.selection.otherDescription')} />
           <Button
-            label="抽牌历史"
+            label={t('draw.selection.history')}
             variant="secondary"
             onPress={() => router.push('/draw/history' as never)}
           />
@@ -411,8 +418,8 @@ export function DrawScreen({
   if (mode === 'custom' && !customSpread) {
     return (
       <MysticScreen maxWidth={760}>
-        <MysticHeader title="自定义牌阵" subtitle="这个牌阵已删除、不可访问或数据不完整。" onBack={() => router.back()} />
-        <Button label="返回牌阵列表" onPress={() => router.replace('/draw/custom')} />
+        <MysticHeader title={t('draw.modeNames.custom')} subtitle={t('draw.missingCustom.subtitle')} onBack={() => router.back()} />
+        <Button label={t('draw.missingCustom.back')} onPress={() => router.replace('/draw/custom')} />
       </MysticScreen>
     );
   }
@@ -421,16 +428,16 @@ export function DrawScreen({
       <MysticScreen scroll maxWidth={760}>
         <MysticHeader
           eyebrow={modeTitle}
-          title="此刻，你想探索什么？"
-          subtitle="先把注意力放在问题上，再进入牌桌。"
+          title={t('draw.prepare.title')}
+          subtitle={t('draw.prepare.subtitle')}
           onBack={() => router.back()}
         />
         {draft ? (
           <GlassPanel style={styles.panel} variant="elevated">
-            <Text variant="eyebrow">未完成的牌桌</Text>
-            <Text>{draft.configuration.questionText ?? 'Untitled question'}</Text>
+            <Text variant="eyebrow">{t('draw.prepare.unfinished')}</Text>
+            <Text>{draft.configuration.questionText ?? t('draw.prepare.untitledQuestion')}</Text>
             <Button
-              label={draftMatchesCurrentMode ? '继续当前牌桌' : '继续已有草稿'}
+              label={t(draftMatchesCurrentMode ? 'draw.prepare.continueCurrent' : 'draw.prepare.continueDraft')}
               onPress={() => {
                 if (draftMatchesCurrentMode) {
                   sessionRef.current = draft;
@@ -443,7 +450,7 @@ export function DrawScreen({
               }}
             />
             <Button
-              label="Discard draft"
+              label={t('draw.prepare.discardDraft')}
               variant="destructive"
               onPress={() => void drawSessionRepository.delete(draft.id).then(() => setDraft(null))}
             />
@@ -451,26 +458,26 @@ export function DrawScreen({
         ) : (
           <>
             <GlassPanel variant="elevated">
-              <SectionLabel title="问题" description="可以是一句话，也可以是一段此刻的心情。" />
+              <SectionLabel title={t('draw.prepare.questionTitle')} description={t('draw.prepare.questionDescription')} />
               <TextInput
-                accessibilityLabel="Question"
+                accessibilityLabel={t('draw.prepare.questionTitle')}
                 value={question}
                 onChangeText={setQuestion}
                 multiline
-                placeholder="写下你想探索的问题"
+                placeholder={t('draw.prepare.questionPlaceholder')}
                 placeholderTextColor={theme.colors.textMuted}
                 style={styles.input}
               />
             </GlassPanel>
             {customSpread ? (
               <GlassPanel variant="subtle">
-                <SectionLabel title="牌阵设置" description="本次抽牌沿用模板保存的牌组和正逆位规则。" />
+                <SectionLabel title={t('draw.prepare.spreadSettings')} description={t('draw.prepare.spreadSettingsDescription')} />
                 <Text variant="muted">
-                  {customSpread.cardCount} 张牌 · {customSpread.deckMode === 'full' ? '全套牌' : customSpread.deckMode === 'major' ? '仅大阿卡那' : '仅小阿卡那'} · {customSpread.reversalMode === 'disabled' ? '仅正位' : customSpread.reversalMode === 'standard' ? '正常逆位' : '双逆位'}
+                  {customSpread.cardCount} · {t(`draw.deckModes.${customSpread.deckMode}`)} · {t(`draw.reversalOptions.${customSpread.reversalMode}.label`)}
                 </Text>
               </GlassPanel>
             ) : <View style={styles.reversalSection}>
-              <SectionLabel title="逆位设置" description="选择本次抽牌使用的方向规则。" />
+              <SectionLabel title={t('draw.prepare.reversalTitle')} description={t('draw.prepare.reversalDescription')} />
               {FREE_TABLE_REVERSAL_OPTIONS.map((option) => {
                 const selected = reversalMode === option.value;
                 return (
@@ -486,16 +493,16 @@ export function DrawScreen({
                     ]}
                   >
                     <View style={styles.reversalOptionHeader}>
-                      <Text variant="subtitle">{option.label}</Text>
-                      {selected ? <Text variant="muted">已选择</Text> : null}
+                      <Text variant="subtitle">{t(`draw.reversalOptions.${option.value}.label`)}</Text>
+                      {selected ? <Text variant="muted">{t('draw.prepare.selected')}</Text> : null}
                     </View>
-                    <Text variant="muted">{option.description}</Text>
+                    <Text variant="muted">{t(`draw.reversalOptions.${option.value}.description`)}</Text>
                   </Pressable>
                 );
               })}
             </View>}
             <Button
-              label={busy ? '正在准备牌桌…' : '进入牌桌'}
+              label={t(busy ? 'draw.prepare.preparing' : 'draw.prepare.enter')}
               disabled={busy}
               loading={busy}
               onPress={() => void start()}
@@ -674,8 +681,15 @@ export function DrawScreen({
             <DraggableTableCard
               accessibilityLabel={
                 revealed
-                  ? `${cardName}，${reversalAccessibilityLabel(card.orientation, card.reversalVariant)}，双击查看详情`
-                  : '桌面上的未揭示牌，双击揭示'
+                  ? t('draw.table.revealedCardAccessibility', {
+                      card: cardName,
+                      orientation: reversalAccessibilityLabel(
+                        card.orientation,
+                        card.reversalVariant,
+                        language,
+                      ),
+                    })
+                  : t('draw.table.hiddenCardAccessibility')
               }
               cardBounds={cardBounds}
               disabled={tableBounds.width === 0 || tableBounds.height === 0}
@@ -730,9 +744,9 @@ export function DrawScreen({
         />
       ) : (
         <View style={styles.closedDeckEdge}>
-          <Text style={styles.tableMessage}>此牌阵的牌已全部选完，你仍可按任意顺序揭示。</Text>
+          <Text style={styles.tableMessage}>{t('draw.table.allCardsSelected')}</Text>
           {ritual.revealedPositionIndexes.length < session.cards.length ? (
-            <Button label="一键揭开" onPress={() => persist(revealAllCards(session))} />
+            <Button label={t('draw.table.revealAll')} onPress={() => persist(revealAllCards(session))} />
           ) : null}
         </View>
       )}
@@ -745,7 +759,7 @@ export function DrawScreen({
       {canBeginReflection ? (
         <View style={styles.reflectionAction}>
           <Button
-            label="Begin Reflection"
+            label={t('draw.table.beginReflection')}
             onPress={() => {
               setActiveDrawSession(session);
               router.push({ pathname: '/readings/new', params: { drawSessionId: session.id } });
@@ -763,7 +777,11 @@ export function DrawScreen({
               ? readingCopyCardName(cardsById.get(focused.tarotCardId)!, language)
               : readingCopyGenericCard(focused.positionIndex + 1, language)
           }
-          englishName={cardsById.get(focused.tarotCardId)?.name_en}
+          secondaryName={
+            language === 'en'
+              ? cardsById.get(focused.tarotCardId)?.name_zh
+              : cardsById.get(focused.tarotCardId)?.name_en
+          }
           orientation={focused.orientation}
           reversalVariant={focused.reversalVariant}
           note={ritual.cardNotes?.[focused.id] ?? ''}

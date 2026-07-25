@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { Animated, Platform, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { MysticText } from '@/components/mystic';
 import type { CardOrientation, ReversalVariant } from '@/domain/types';
@@ -9,6 +10,7 @@ import {
 } from '@/features/draw/reversalPresentation';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { useReducedMotion } from '@/theme/useReducedMotion';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 
 import { CardArtwork } from './CardArtwork';
 
@@ -30,6 +32,8 @@ export function TarotCardDisplay({
   size?: TarotCardDisplaySize;
 }) {
   const { theme } = useAppTheme();
+  const { i18n } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const reducedMotion = useReducedMotion();
   const progress = useRef(new Animated.Value(reducedMotion ? 1 : 0)).current;
   const dimensions = theme.cards[size];
@@ -50,7 +54,7 @@ export function TarotCardDisplay({
 
   return (
     <Animated.View
-      accessibilityLabel={`${name}，${reversalAccessibilityLabel(orientation, reversalVariant)}`}
+      accessibilityLabel={`${name}, ${reversalAccessibilityLabel(orientation, reversalVariant, language)}`}
       style={{
         alignItems: 'center',
         gap: theme.spacing.sm,
@@ -83,7 +87,7 @@ export function TarotCardDisplay({
         }}
       >
         <CardArtwork
-          accessibilityLabel={`${name}，${reversalAccessibilityLabel(orientation, reversalVariant)}`}
+          accessibilityLabel={`${name}, ${reversalAccessibilityLabel(orientation, reversalVariant, language)}`}
           cardId={cardId}
           orientation={orientation}
           reversalVariant={reversalVariant}
@@ -96,7 +100,7 @@ export function TarotCardDisplay({
             {name}
           </MysticText>
           <MysticText style={{ textAlign: 'center' }} variant="caption">
-            {reversalStateLabel(orientation, reversalVariant)}
+            {reversalStateLabel(orientation, reversalVariant, language)}
           </MysticText>
         </View>
       ) : null}

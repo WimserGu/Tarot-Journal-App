@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Animated, PanResponder, Pressable, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { MysticText } from '@/components/mystic';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -12,12 +13,6 @@ import {
 } from '../customSpreadSwipe';
 import type { CustomSpread } from '../customSpreadTypes';
 import { CustomSpreadThumbnail } from './CustomSpreadThumbnail';
-
-function spreadSummary(spread: CustomSpread): string {
-  const deck = spread.deckMode === 'full' ? '全套牌' : spread.deckMode === 'major' ? '仅大阿卡那' : '仅小阿卡那';
-  const reversal = spread.reversalMode === 'disabled' ? '仅正位' : spread.reversalMode === 'standard' ? '正常逆位' : '双逆位';
-  return `${spread.cardCount}张牌 · ${deck} · ${reversal}`;
-}
 
 export function CustomSpreadCard({
   expanded,
@@ -39,6 +34,12 @@ export function CustomSpreadCard({
   spread: CustomSpread;
 }) {
   const { theme } = useAppTheme();
+  const { t } = useTranslation();
+  const summary = t('draw.customList.summary', {
+    count: spread.cardCount,
+    deck: t(`draw.deckModes.${spread.deckMode}`),
+    reversal: t(`draw.reversalOptions.${spread.reversalMode}.label`),
+  });
   const translateX = useRef(new Animated.Value(expanded ? -CUSTOM_SPREAD_ACTION_WIDTH : 0)).current;
   const startOffset = useRef(0);
   const currentOffset = useRef(expanded ? -CUSTOM_SPREAD_ACTION_WIDTH : 0);
@@ -145,7 +146,7 @@ export function CustomSpreadCard({
     >
       {(expanded || swiping) && !closingSwipe ? <View style={styles.actions}>
         <Pressable
-          accessibilityLabel={`编辑${spread.name}`}
+          accessibilityLabel={t('draw.customList.editAccessibility', { name: spread.name })}
           accessibilityRole="button"
           onPress={onEdit}
           style={({ pressed }) => [
@@ -158,10 +159,10 @@ export function CustomSpreadCard({
           ]}
         >
           <Ionicons color={theme.icons.secondary} name="create-outline" size={20} />
-          <MysticText variant="caption">编辑</MysticText>
+          <MysticText variant="caption">{t('draw.customList.edit')}</MysticText>
         </Pressable>
         <Pressable
-          accessibilityLabel={`删除${spread.name}`}
+          accessibilityLabel={t('draw.customList.deleteAccessibility', { name: spread.name })}
           accessibilityRole="button"
           onPress={onDelete}
           style={({ pressed }) => [
@@ -174,7 +175,7 @@ export function CustomSpreadCard({
           ]}
         >
           <Ionicons color={theme.icons.danger} name="trash-outline" size={20} />
-          <MysticText style={{ color: theme.colors.danger }} variant="caption">删除</MysticText>
+          <MysticText style={{ color: theme.colors.danger }} variant="caption">{t('draw.customList.delete')}</MysticText>
         </Pressable>
       </View> : null}
 
@@ -195,9 +196,9 @@ export function CustomSpreadCard({
           <View style={[styles.cardVeil, { backgroundColor: theme.colors.glassSubtle }]} />
         </View>
         <Pressable
-          accessibilityActions={[{ name: 'activate' }, { name: 'edit', label: '编辑' }, { name: 'delete', label: '删除' }]}
-          accessibilityHint="打开并使用这个牌阵抽牌；向左滑动可以编辑或删除"
-          accessibilityLabel={`${spread.name}，${spreadSummary(spread)}`}
+          accessibilityActions={[{ name: 'activate' }, { name: 'edit', label: t('draw.customList.edit') }, { name: 'delete', label: t('draw.customList.delete') }]}
+          accessibilityHint={t('draw.customList.accessibilityHint')}
+          accessibilityLabel={`${spread.name}, ${summary}`}
           accessibilityRole="button"
           onAccessibilityAction={(event) => {
             if (event.nativeEvent.actionName === 'edit') onEdit();
@@ -229,12 +230,12 @@ export function CustomSpreadCard({
               style={{ color: theme.colors.textSecondary }}
               variant="caption"
             >
-              {spreadSummary(spread)}
+              {summary}
             </MysticText>
             <View style={styles.hint}>
               <Ionicons color={theme.colors.warm} name="sparkles-outline" size={12} />
               <MysticText style={{ color: theme.colors.textMuted }} variant="caption">
-                轻触开始抽牌
+                {t('draw.customList.tapToDraw')}
               </MysticText>
             </View>
           </View>

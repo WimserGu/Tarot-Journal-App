@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 
 import {
@@ -18,7 +19,8 @@ import { drawSessionRepository, readingRepository } from '@/repositories/reposit
 import type { DrawSession } from '@/features/draw/drawTypes';
 import { toReadingCreateInput, type ReadingFormValues } from '@/features/readings/readingSchema';
 import { createSubmissionGuard } from '@/features/readings/submissionGuard';
-import { FREE_TABLE_SPREAD_LABEL } from '@/features/readings/readingSpreadPresentation';
+import { readingCopySpreadName } from '@/features/draw/copyReadingPrompt';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 import { useReadingFormContext } from '@/features/readings/useReadings';
 import { useUnsavedChangesGuard } from '@/features/readings/useUnsavedChangesGuard';
 
@@ -28,6 +30,8 @@ function firstRouteParam(value: string | string[] | undefined): string | undefin
 
 export default function NewReadingScreen() {
   const router = useRouter();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const params = useLocalSearchParams<{
     topicId?: string | string[];
     questionTemplateId?: string | string[];
@@ -52,7 +56,19 @@ export default function NewReadingScreen() {
   const [drawSession, setDrawSession] = useState<DrawSession | null>(null);
   const [drawSessionLoaded, setDrawSessionLoaded] = useState(!drawSessionId);
   const submissionGuard = useRef(createSubmissionGuard());
-  const { allowNextNavigation } = useUnsavedChangesGuard(isDirty);
+  const unsavedChangesCopy = useMemo(
+    () => ({
+      title: t('readingForm.unsaved.title'),
+      message: t('readingForm.unsaved.message'),
+      cancel: t('readingForm.unsaved.cancel'),
+      discard: t('readingForm.unsaved.discard'),
+    }),
+    [t],
+  );
+  const { allowNextNavigation } = useUnsavedChangesGuard(
+    isDirty,
+    unsavedChangesCopy,
+  );
   const timeZone = getCurrentTimeZone();
   useEffect(() => {
     if (!drawSessionId) return;
@@ -121,7 +137,7 @@ export default function NewReadingScreen() {
         allowNextNavigation();
         navigateAfterReadingSave(router, reading.id, drawSession !== null);
       } catch (error) {
-        setSaveError(error instanceof Error ? error.message : '暂时无法保存这条记录。');
+        setSaveError(error instanceof Error ? error.message : t('readingForm.new.saveError'));
       } finally {
         setIsSaving(false);
       }
@@ -131,23 +147,23 @@ export default function NewReadingScreen() {
   return (
     <MysticScreen scroll maxWidth={900}>
       <MysticHeader
-        eyebrow={drawSessionId ? 'App 抽牌结果' : '实体牌记录'}
-        title="新增牌阵记录"
-        subtitle="把这次抽牌整理成一页可以长期回看的私人日记。"
+        eyebrow={t(drawSessionId ? 'readingForm.new.drawEyebrow' : 'readingForm.new.physicalEyebrow')}
+        title={t('readingForm.new.title')}
+        subtitle={t('readingForm.new.subtitle')}
         onBack={() => router.back()}
       />
 
       {isLoading ? (
         <GlassPanel variant="subtle">
-          <Text variant="muted">正在准备记录表单…</Text>
+          <Text variant="muted">{t('readingForm.new.loading')}</Text>
         </GlassPanel>
       ) : null}
 
       {!isLoading && errorMessage ? (
         <EmptyMysticState
-          title="暂时无法准备记录"
+          title={t('readingForm.new.loadErrorTitle')}
           description={errorMessage}
-          actionLabel="重新加载"
+          actionLabel={t('readingForm.new.reload')}
           onAction={() => void reload()}
         />
       ) : null}
@@ -165,7 +181,7 @@ export default function NewReadingScreen() {
             saveError={saveError}
             unspecifiedSpreadLabel={
               drawSession?.configuration.spreadId === 'free-table'
-                ? FREE_TABLE_SPREAD_LABEL
+                ? readingCopySpreadName('free-table', language) ?? undefined
                 : undefined
             }
           />
