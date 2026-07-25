@@ -80,5 +80,17 @@ describe('central route access', () => {
     expect(privateRoutes).toContain('<Stack.Screen name="import" />');
     expect(privateRoutes).not.toContain('<Stack.Screen name="artwork" />');
     expect(publicRoutes).toContain('<Stack.Screen name="artwork" />');
+    expect(source.indexOf('<Stack.Screen name="artwork" />')).toBeGreaterThan(
+      privateEnd,
+    );
+  });
+
+  it('gives the public artwork route a safe back destination on cold start', () => {
+    const source = readFileSync(resolve(process.cwd(), 'app/artwork.tsx'), 'utf8');
+
+    expect(source).toContain('router.canGoBack()');
+    expect(source).toContain("access.privateData\n        ? '/settings'");
+    expect(source).toContain("access.onboarding\n          ? '/onboarding'");
+    expect(source).toContain(": '/welcome'");
   });
 });

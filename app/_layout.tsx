@@ -43,7 +43,6 @@ function Navigator() {
           headerShown: false,
         }}
       >
-        <Stack.Screen name="artwork" />
         <Stack.Protected guard={access.publicAuth}>
           <Stack.Screen name="(auth)" />
         </Stack.Protected>
@@ -61,6 +60,7 @@ function Navigator() {
           <Stack.Screen name="import" />
           <Stack.Screen name="onboarding-review" />
         </Stack.Protected>
+        <Stack.Screen name="artwork" />
       </Stack>
       <StatusBar style="light" />
     </View>

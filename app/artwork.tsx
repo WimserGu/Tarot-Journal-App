@@ -8,14 +8,31 @@ import {
   MysticText as Text,
 } from '@/components/mystic';
 import { rwsArtworkManifest } from '@/features/tarot/artwork/defaultTarotArtwork';
+import { useAuth } from '@/features/auth/AuthProvider';
+import { getRouteAccess } from '@/features/auth/routeAccess';
 
 export default function TarotArtworkAboutScreen() {
   const router = useRouter();
+  const { status, onboardingCompleted } = useAuth();
+  const access = getRouteAccess(status, onboardingCompleted);
+  const goBack = () => {
+    if (router.canGoBack()) {
+      router.back();
+      return;
+    }
+    router.replace(
+      (access.privateData
+        ? '/settings'
+        : access.onboarding
+          ? '/onboarding'
+          : '/welcome') as never,
+    );
+  };
   return (
     <Screen maxWidth={820} scroll>
       <MysticHeader
         eyebrow="牌面主题"
-        onBack={() => router.back()}
+        onBack={goBack}
         subtitle="记录当前牌面资产的作者、来源、许可与版本。"
         title="Rider–Waite–Smith Tarot"
       />
