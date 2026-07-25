@@ -35,7 +35,6 @@ export const RevealCard = memo(function RevealCard({
   const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const [reduceMotion, setReduceMotion] = useState(false);
   const [frontReady, setFrontReady] = useState(revealed);
-  const opacity = useState(new Animated.Value(revealed ? 1 : 0))[0];
   const rotation = useState(
     new Animated.Value(revealed ? getCardArtworkRotation(orientation, reversalVariant ?? null) : 0),
   )[0];
@@ -47,25 +46,17 @@ export const RevealCard = memo(function RevealCard({
   useEffect(() => {
     if (revealed && frontReady && !reduceMotion) {
       const revealRotation = getCardRevealRotation(orientation, reversalVariant ?? null, false);
-      Animated.parallel([
-        Animated.timing(opacity, {
-          toValue: 1,
-          duration: revealRotation.duration,
-          useNativeDriver: true,
-        }),
-        Animated.timing(rotation, {
-          toValue: revealRotation.to,
-          duration: revealRotation.duration,
-          useNativeDriver: true,
-        }),
-      ]).start();
+      Animated.timing(rotation, {
+        toValue: revealRotation.to,
+        duration: revealRotation.duration,
+        useNativeDriver: true,
+      }).start();
     }
     if (revealed && frontReady && reduceMotion) {
       const revealRotation = getCardRevealRotation(orientation, reversalVariant ?? null, true);
-      opacity.setValue(1);
       rotation.setValue(revealRotation.to);
     }
-  }, [frontReady, opacity, orientation, reduceMotion, revealed, reversalVariant, rotation]);
+  }, [frontReady, orientation, reduceMotion, revealed, reversalVariant, rotation]);
   useEffect(() => setShowTraditionalReversal(false), [cardId, orientation, reversalVariant]);
   const variant = reversalVariant ?? null;
   const isDualReversal = orientation === 'reversed' && variant !== null;
@@ -89,10 +80,6 @@ export const RevealCard = memo(function RevealCard({
         outputRange: ['180deg', '30deg', '0deg', '-30deg', '-180deg'],
       }),
     [rotation],
-  );
-  const backOpacity = useMemo(
-    () => opacity.interpolate({ inputRange: [0, 1], outputRange: [1, 0] }),
-    [opacity],
   );
   const toggleTraditionalReversal = () => {
     const nextShowTraditional = !showTraditionalReversal;
@@ -134,7 +121,7 @@ export const RevealCard = memo(function RevealCard({
       <Animated.View
         accessibilityElementsHidden={!canReveal}
         importantForAccessibility={canReveal ? 'auto' : 'no-hide-descendants'}
-        style={{ opacity: canReveal && !reduceMotion ? opacity : 1 }}
+        style={{ opacity: canReveal ? 1 : 0 }}
       >
         <CardArtwork
           accessibilityLabel={accessibilityLabel}
@@ -151,12 +138,7 @@ export const RevealCard = memo(function RevealCard({
         accessibilityElementsHidden={canReveal}
         importantForAccessibility={canReveal ? 'no-hide-descendants' : 'auto'}
         pointerEvents="none"
-        style={[
-          styles.faceDownLayer,
-          {
-            opacity: canReveal && !reduceMotion ? backOpacity : canReveal ? 0 : 1,
-          },
-        ]}
+        style={[styles.faceDownLayer, { opacity: canReveal ? 0 : 1 }]}
       >
         <FaceDownCard label={label} size="table" />
       </Animated.View>
