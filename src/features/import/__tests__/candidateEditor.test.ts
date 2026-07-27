@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { tarotCards } from '../../../domain/tarotCards';
-import { editCard } from '../candidateEditor';
+import { addCard, editCard } from '../candidateEditor';
 import { parseImportText } from '../importParser';
 
 describe('import candidate card correction', () => {
@@ -30,5 +30,22 @@ Notes:`);
     expect(corrected.warnings.map((warning) => warning.code)).not.toContain('unknown_card');
     expect(corrected.warnings.map((warning) => warning.code)).not.toContain('invalid_cards');
     expect(corrected.isValid).toBe(true);
+  });
+
+  it('uses the active language for system-added card names and warnings', () => {
+    const candidate = parseImportText('', 'en').readings[0];
+    const base = parseImportText(
+      `[Reading]
+Date: 2026-07-14
+Topic:
+Question: Test
+Cards:
+- The Fool | upright
+Notes:`,
+      'en',
+    ).readings[0]!;
+
+    expect(candidate).toBeUndefined();
+    expect(addCard(base, 'en').cards.at(-1)?.rawCardName).toBe(tarotCards[0]!.name_en);
   });
 });

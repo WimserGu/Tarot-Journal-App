@@ -10,6 +10,7 @@ import {
   TextInput,
   View,
 } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { MoonButton, MysticText } from '@/components/mystic';
 import { useAppTheme } from '@/theme/useAppTheme';
@@ -24,6 +25,7 @@ export function CustomSpreadPositionModal({
   onSave(position: CustomSpreadPositionInput): void;
   position: CustomSpreadPositionInput | null;
 }) {
+  const { t } = useTranslation();
   const { theme } = useAppTheme();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -92,43 +94,55 @@ export function CustomSpreadPositionModal({
               keyboardShouldPersistTaps="handled"
               showsVerticalScrollIndicator={false}
             >
-              <MysticText variant="subtitle">牌位 {position.positionIndex}</MysticText>
-              <MysticText variant="caption">牌位名称</MysticText>
+              <MysticText variant="subtitle">
+                {t('draw.customWizard.position.title', {
+                  position: position.positionIndex,
+                })}
+              </MysticText>
+              <MysticText variant="caption">{t('draw.customWizard.position.name')}</MysticText>
               <TextInput
                 maxLength={30}
                 onChangeText={setTitle}
-                placeholder="例如：对方的想法"
+                placeholder={t('draw.customWizard.position.namePlaceholder')}
                 placeholderTextColor={theme.colors.textMuted}
                 returnKeyType="next"
                 style={inputStyle}
                 value={title}
               />
-              <MysticText variant="caption">牌位说明（可选）</MysticText>
+              <MysticText variant="caption">
+                {t('draw.customWizard.position.description')}
+              </MysticText>
               <TextInput
                 maxLength={150}
                 multiline
                 onChangeText={setDescription}
-                placeholder="这个牌位在整组牌中的含义"
+                placeholder={t('draw.customWizard.position.descriptionPlaceholder')}
                 placeholderTextColor={theme.colors.textMuted}
                 style={[inputStyle, styles.multiline]}
                 value={description}
               />
-              <MysticText variant="caption">牌面方向</MysticText>
+              <MysticText variant="caption">
+                {t('draw.customWizard.position.orientation')}
+              </MysticText>
               <View style={[styles.row, { gap: theme.spacing.sm }]}>
                 <MoonButton
-                  label="竖向"
+                  label={t('draw.customWizard.position.portrait')}
                   onPress={() => setOrientation('portrait')}
                   style={styles.flex}
                   variant={orientation === 'portrait' ? 'primary' : 'secondary'}
                 />
                 <MoonButton
-                  label="横向"
+                  label={t('draw.customWizard.position.landscape')}
                   onPress={() => setOrientation('landscape')}
                   style={styles.flex}
                   variant={orientation === 'landscape' ? 'primary' : 'secondary'}
                 />
               </View>
-              <MoonButton disabled={!title.trim()} label="完成" onPress={save} />
+              <MoonButton
+                disabled={!title.trim()}
+                label={t('draw.customWizard.position.done')}
+                onPress={save}
+              />
             </ScrollView>
           </View>
         </View>

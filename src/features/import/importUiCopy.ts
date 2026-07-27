@@ -1,4 +1,6 @@
 import type { UnsavedChangesGuardCopy } from '../readings/unsavedChangesGuardCopy';
+import type { AppLanguage } from '../../i18n/languagePreference';
+import en from '../../i18n/locales/en.json';
 
 /** Copy scoped to the Import Assistant; Reading screens retain the guard defaults. */
 export const importUnsavedChangesGuardCopy: UnsavedChangesGuardCopy = {
@@ -7,3 +9,11 @@ export const importUnsavedChangesGuardCopy: UnsavedChangesGuardCopy = {
   cancel: '继续编辑',
   discard: '放弃并离开',
 };
+
+const importGuardCopy: Record<AppLanguage, UnsavedChangesGuardCopy> = {
+  'zh-CN': importUnsavedChangesGuardCopy,
+  en: en.importAssistant.unsaved,
+};
+
+export const importUnsavedChangesGuardCopyForLanguage = (language: AppLanguage) =>
+  importGuardCopy[language];

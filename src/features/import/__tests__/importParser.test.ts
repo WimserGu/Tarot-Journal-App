@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import { tarotCards } from '../../../domain/tarotCards';
-import { IMPORT_AI_PROMPT, parseImportText } from '../importParser';
+import { IMPORT_AI_PROMPT, importAiPrompt, importSample, parseImportText } from '../importParser';
 
 const cardName = tarotCards[0]!.name_zh;
 const block = (cardLine: string) =>
@@ -34,6 +34,26 @@ describe('dual reversal import format', () => {
     expect(IMPORT_AI_PROMPT).toContain('“愚人”“隐士”“首牌”“侍从”“王后”“国王”');
     expect(IMPORT_AI_PROMPT).not.toContain('underexpressed');
     expect(IMPORT_AI_PROMPT).not.toContain('overexpressed');
+  });
+
+  it('provides English system copy without changing the strict import structure', () => {
+    expect(importAiPrompt('en')).toContain('Never infer left or right rotation');
+    expect(importAiPrompt('en')).toContain('King of Pentacles | upright');
+    expect(importSample('en')).toContain('Question: What does she want to tell me right now?');
+    expect(importAiPrompt('zh-CN')).toBe(IMPORT_AI_PROMPT);
+  });
+
+  it('localizes parser warnings while preserving imported source text', () => {
+    const result = parseImportText(block('Not a real card | upright'), 'en');
+
+    expect(result.readings[0]?.question).toBe('今天需要观察什么？');
+    expect(result.readings[0]?.cards[0]?.rawCardName).toBe('Not a real card');
+    expect(result.readings[0]?.cards[0]?.warnings[0]?.message).toBe(
+      'Unrecognized card name: Not a real card',
+    );
+    expect(result.readings[0]?.warnings[0]?.message).toBe(
+      'Some card errors still need correction.',
+    );
   });
 
   it.each([

@@ -11,6 +11,7 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import {
   MoonButton as Button,
   MysticHeader,
@@ -29,11 +30,12 @@ import {
   type BatchImportResult,
 } from '@/features/import/importCoordinator';
 import {
-  IMPORT_AI_PROMPT,
+  importAiPrompt,
+  importSample,
   parseImportText,
   type ImportParseResult,
 } from '@/features/import/importParser';
-import { importUnsavedChangesGuardCopy } from '@/features/import/importUiCopy';
+import { importUnsavedChangesGuardCopyForLanguage } from '@/features/import/importUiCopy';
 import { shouldScrollAfterImportPaste } from '@/features/import/importScrollBehavior';
 import {
   createOrReuseImportTopic,
@@ -46,9 +48,12 @@ import { readingRepository, topicRepository } from '@/repositories/repositoryFac
 import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { useUnsavedChangesGuard } from '@/features/readings/useUnsavedChangesGuard';
+import { readingCopyCardName } from '@/features/draw/copyReadingPrompt';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 
-const SAMPLE = `[Reading]\nDate: 2026-07-13\nTopic: 关系\nQuestion: 她现在想对我说什么？\nCards:\n- 星币国王 | upright\n- 权杖七 | reversed\n- 星币四 | reversed | left\nNotes:\n这是多行备注的第一行。\n这是第二行。`;
 export default function ImportScreen() {
+  const { t, i18n } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const { theme } = useAppTheme();
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useRouter();
@@ -68,7 +73,7 @@ export default function ImportScreen() {
   const pendingPasteScroll = useRef(false);
   useUnsavedChangesGuard(
     raw.length > 0 || preview !== null || Boolean(result?.failed.length),
-    importUnsavedChangesGuardCopy,
+    importUnsavedChangesGuardCopyForLanguage(language),
   );
   const loadTopics = () =>
     void readingRepository.getReadingFormContext().then((c) => {
@@ -77,7 +82,7 @@ export default function ImportScreen() {
     });
   useEffect(loadTopics, []);
   const parse = () => {
-    const next = parseImportText(raw);
+    const next = parseImportText(raw, language);
     setPreview(next);
     const selected = new Map<string, string>();
     next.readings.forEach((c) => {
@@ -112,6 +117,15 @@ export default function ImportScreen() {
       repository: readingRepository,
       timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC',
       alreadySucceeded: new Set(result?.succeeded.map((x) => x.importId)),
+      messages: {
+        alreadyInProgress: t('importAssistant.errors.alreadyInProgress'),
+        alreadyImported: t('importAssistant.errors.alreadyImported'),
+        questionRequired: t('importAssistant.errors.questionRequired'),
+        dateRequired: t('importAssistant.errors.dateRequired'),
+        topicRequired: t('importAssistant.errors.topicRequired'),
+        cardsNeedCorrection: t('importAssistant.errors.cardsNeedCorrection'),
+        importFailed: t('importAssistant.errors.importFailed'),
+      },
     });
     setResult((old) =>
       old
@@ -125,31 +139,27 @@ export default function ImportScreen() {
     setBusy(false);
   };
   const reset = () =>
-    Alert.alert(
-      '重置导入？',
-      '这会清除当前粘贴内容、解析结果和未保存修改。已经成功保存的 Reading 不会被删除。',
-      [
-        { text: '取消' },
-        {
-          text: '重置',
-          style: 'destructive',
-          onPress: () => {
-            setRaw('');
-            setPreview(null);
-            setTopicIds(new Map());
-            setQuestionTagIds(new Map());
-            setResult(null);
-            setOpen(new Set());
-          },
+    Alert.alert(t('importAssistant.resetTitle'), t('importAssistant.resetMessage'), [
+      { text: t('common.cancel') },
+      {
+        text: t('common.reset'),
+        style: 'destructive',
+        onPress: () => {
+          setRaw('');
+          setPreview(null);
+          setTopicIds(new Map());
+          setQuestionTagIds(new Map());
+          setResult(null);
+          setOpen(new Set());
         },
-      ],
-    );
+      },
+    ]);
   const copy = async (value: string, label: string) => {
     try {
       await Clipboard.setStringAsync(value);
-      setNotice(`${label}已复制。`);
+      setNotice(t('importAssistant.copied', { label }));
     } catch {
-      setNotice('复制失败，请手动复制。');
+      setNotice(t('importAssistant.copyError'));
     }
   };
   const scrollToParseButton = () => {
@@ -178,30 +188,28 @@ export default function ImportScreen() {
   return (
     <MysticScreen scroll scrollRef={scrollRef} maxWidth={960}>
       <MysticHeader
-        eyebrow="Import Assistant"
-        title="导入历史记录"
-        subtitle="整理、解析、审核，再由你决定哪些记录保存到日记。"
+        eyebrow={t('importAssistant.eyebrow')}
+        title={t('importAssistant.title')}
+        subtitle={t('importAssistant.subtitle')}
         onBack={() => router.back()}
       />
-      <Text variant="caption">1. 模板 · 2. 粘贴 · 3. 解析 · 4. 编辑 · 5. 导入 · 6. 结果</Text>
-      <Text variant="muted">
-        模板只复制到剪贴板。你自行决定是否交给外部 AI；App 不会上传粘贴内容，解析不等于保存。
-      </Text>
+      <Text variant="caption">{t('importAssistant.steps')}</Text>
+      <Text variant="muted">{t('importAssistant.privacy')}</Text>
       <View style={styles.actionRow}>
         <Button
-          label="复制 AI 整理模板"
+          label={t('importAssistant.copyPrompt')}
           variant="secondary"
-          onPress={() => void copy(IMPORT_AI_PROMPT, '模板')}
+          onPress={() => void copy(importAiPrompt(language), t('importAssistant.promptLabel'))}
         />
         <Button
-          label="复制示例格式"
+          label={t('importAssistant.copySample')}
           variant="secondary"
-          onPress={() => void copy(SAMPLE, '示例')}
+          onPress={() => void copy(importSample(language), t('importAssistant.sampleLabel'))}
         />
       </View>
       {notice ? <Text>{notice}</Text> : null}
       <TextInput
-        accessibilityLabel="粘贴整理结果"
+        accessibilityLabel={t('importAssistant.pasteAccessibility')}
         multiline
         value={raw}
         onChangeText={updateRawText}
@@ -210,11 +218,18 @@ export default function ImportScreen() {
         style={[styles.input, styles.rawInput]}
       />
       <View onLayout={measureParseButton}>
-        <Button label="本地解析" onPress={parse} />
+        <Button label={t('importAssistant.parse')} onPress={parse} />
       </View>
       {preview ? (
         <>
-          <Text variant="subtitle">编辑和确认：{preview.readings.length} 条</Text>
+          <Text variant="subtitle">
+            {t('importAssistant.reviewCount', { count: preview.readings.length })}
+          </Text>
+          {preview.globalWarnings.map((warning, index) => (
+            <Text key={`${warning.code}-${index}`} style={styles.error}>
+              {warning.message}
+            </Text>
+          ))}
           {preview.readings.map((c) => {
             const imported = result?.succeeded.some((x) => x.importId === c.importId);
             const failed = result?.failed.find((x) => x.importId === c.importId);
@@ -233,16 +248,16 @@ export default function ImportScreen() {
                   <Text variant="subtitle">
                     #{c.sourceOrder} ·{' '}
                     {c.excluded
-                      ? '已排除'
+                      ? t('importAssistant.statuses.excluded')
                       : imported
-                        ? '已导入'
+                        ? t('importAssistant.statuses.imported')
                         : failed
-                          ? '导入失败'
+                          ? t('importAssistant.statuses.failed')
                           : c.isValid && topicIds.has(c.importId)
-                            ? '可导入'
-                            : '无法导入'}
+                            ? t('importAssistant.statuses.ready')
+                            : t('importAssistant.statuses.blocked')}
                   </Text>
-                  <Text>{c.question || '缺少问题'}</Text>
+                  <Text>{c.question || t('importAssistant.missingQuestion')}</Text>
                 </Pressable>
                 {open.has(c.importId) ? (
                   <View>
@@ -250,14 +265,16 @@ export default function ImportScreen() {
                       value={c.date ?? ''}
                       placeholder="YYYY-MM-DD"
                       onChangeText={(date) =>
-                        change(c.importId, (x) => editCandidate(x, { date: date || null }))
+                        change(c.importId, (x) =>
+                          editCandidate(x, { date: date || null }, language),
+                        )
                       }
                       style={styles.input}
                     />
                     <TextInput
                       value={c.question}
                       onChangeText={(question) =>
-                        change(c.importId, (x) => editCandidate(x, { question }))
+                        change(c.importId, (x) => editCandidate(x, { question }, language))
                       }
                       style={styles.input}
                     />
@@ -265,31 +282,41 @@ export default function ImportScreen() {
                       multiline
                       value={c.notes ?? ''}
                       onChangeText={(notes) =>
-                        change(c.importId, (x) => editCandidate(x, { notes: notes || null }))
+                        change(c.importId, (x) =>
+                          editCandidate(x, { notes: notes || null }, language),
+                        )
                       }
                       style={styles.input}
                     />
                     <Text>
-                      原始 Topic：{c.topicText ?? '无'}；
-                      {topicIds.has(c.importId) ? '已选择' : '未匹配 Topic'}
+                      {t('importAssistant.originalTopic', {
+                        topic: c.topicText ?? t('importAssistant.none'),
+                        status: topicIds.has(c.importId)
+                          ? t('importAssistant.topicSelected')
+                          : t('importAssistant.topicUnmatched'),
+                      })}
                     </Text>
                     <TextInput
                       value={c.topicText ?? ''}
-                      placeholder="新 Topic 名称"
+                      placeholder={t('importAssistant.newTopicPlaceholder')}
                       onChangeText={(topicText) =>
                         change(c.importId, (x) =>
-                          editCandidate(x, { topicText: topicText || null }),
+                          editCandidate(x, { topicText: topicText || null }, language),
                         )
                       }
                       style={styles.input}
                     />
                     <Button
-                      label={creatingTopic === c.importId ? '正在创建 Topic…' : '创建 Topic'}
+                      label={
+                        creatingTopic === c.importId
+                          ? t('importAssistant.creatingTopic')
+                          : t('importAssistant.createTopic')
+                      }
                       onPress={() =>
                         void (async () => {
                           const title = c.topicText?.trim();
                           if (!title || creatingTopic) {
-                            setNotice('请输入 Topic 名称。');
+                            setNotice(t('importAssistant.topicRequired'));
                             return;
                           }
                           setCreatingTopic(c.importId);
@@ -310,8 +337,8 @@ export default function ImportScreen() {
                               next.delete(c.importId);
                               return next;
                             });
-                          } catch (error) {
-                            setNotice(error instanceof Error ? error.message : '创建 Topic 失败。');
+                          } catch {
+                            setNotice(t('importAssistant.createTopicError'));
                           } finally {
                             setCreatingTopic(null);
                           }
@@ -334,9 +361,9 @@ export default function ImportScreen() {
                     ))}
                     {topicIds.has(c.importId) ? (
                       <View style={styles.tagGroup}>
-                        <Text>问题标签（可选）</Text>
+                        <Text>{t('importAssistant.questionTag')}</Text>
                         <Button
-                          label="未分类"
+                          label={t('importAssistant.uncategorized')}
                           onPress={() =>
                             setQuestionTagIds((current) => {
                               const next = new Map(current);
@@ -359,89 +386,122 @@ export default function ImportScreen() {
                       </View>
                     ) : null}
                     <Button
-                      label={c.excluded ? '恢复' : '排除'}
+                      label={
+                        c.excluded ? t('importAssistant.restore') : t('importAssistant.exclude')
+                      }
                       onPress={() =>
-                        change(c.importId, (x) => editCandidate(x, { excluded: !x.excluded }))
+                        change(c.importId, (x) =>
+                          editCandidate(x, { excluded: !x.excluded }, language),
+                        )
                       }
                     />
                     {c.cards.map((card, i) => (
                       <View key={`${i}-${card.rawCardName}`}>
                         <Text>{card.rawCardName}</Text>
                         <Button
-                          label="上一张牌"
+                          label={t('importAssistant.previousCard')}
                           onPress={() =>
                             change(c.importId, (x) =>
-                              editCard(x, i, {
-                                tarotCardId:
-                                  tarotCards[
-                                    (tarotCards.findIndex((t) => t.id === card.tarotCardId) -
-                                      1 +
-                                      tarotCards.length) %
-                                      tarotCards.length
-                                  ]!.id,
-                                rawCardName:
-                                  tarotCards[
-                                    (tarotCards.findIndex((t) => t.id === card.tarotCardId) -
-                                      1 +
-                                      tarotCards.length) %
-                                      tarotCards.length
-                                  ]!.name_zh,
-                                warnings: [],
-                              }),
+                              editCard(
+                                x,
+                                i,
+                                {
+                                  tarotCardId:
+                                    tarotCards[
+                                      (tarotCards.findIndex((t) => t.id === card.tarotCardId) -
+                                        1 +
+                                        tarotCards.length) %
+                                        tarotCards.length
+                                    ]!.id,
+                                  rawCardName: readingCopyCardName(
+                                    tarotCards[
+                                      (tarotCards.findIndex((t) => t.id === card.tarotCardId) -
+                                        1 +
+                                        tarotCards.length) %
+                                        tarotCards.length
+                                    ]!,
+                                    language,
+                                  ),
+                                  warnings: [],
+                                },
+                                language,
+                              ),
                             )
                           }
                         />
                         <Button
-                          label="正位"
-                          onPress={() =>
-                            change(c.importId, (x) => editCard(x, i, { orientation: 'upright' }))
-                          }
-                        />
-                        <Button
-                          label="逆位"
+                          label={t('importAssistant.upright')}
                           onPress={() =>
                             change(c.importId, (x) =>
-                              editCard(x, i, { orientation: 'reversed', reversalVariant: null }),
+                              editCard(x, i, { orientation: 'upright' }, language),
                             )
                           }
                         />
                         <Button
-                          label="逆位・左旋"
+                          label={t('importAssistant.reversed')}
                           onPress={() =>
                             change(c.importId, (x) =>
-                              editCard(x, i, {
-                                orientation: 'reversed',
-                                reversalVariant: 'left',
-                              }),
+                              editCard(
+                                x,
+                                i,
+                                { orientation: 'reversed', reversalVariant: null },
+                                language,
+                              ),
                             )
                           }
                         />
                         <Button
-                          label="逆位・右旋"
+                          label={t('importAssistant.left')}
                           onPress={() =>
                             change(c.importId, (x) =>
-                              editCard(x, i, {
-                                orientation: 'reversed',
-                                reversalVariant: 'right',
-                              }),
+                              editCard(
+                                x,
+                                i,
+                                {
+                                  orientation: 'reversed',
+                                  reversalVariant: 'left',
+                                },
+                                language,
+                              ),
                             )
                           }
                         />
                         <Button
-                          label="上移"
-                          onPress={() => change(c.importId, (x) => moveCard(x, i, -1))}
+                          label={t('importAssistant.right')}
+                          onPress={() =>
+                            change(c.importId, (x) =>
+                              editCard(
+                                x,
+                                i,
+                                {
+                                  orientation: 'reversed',
+                                  reversalVariant: 'right',
+                                },
+                                language,
+                              ),
+                            )
+                          }
                         />
                         <Button
-                          label="下移"
-                          onPress={() => change(c.importId, (x) => moveCard(x, i, 1))}
+                          label={t('importAssistant.moveUp')}
+                          onPress={() => change(c.importId, (x) => moveCard(x, i, -1, language))}
                         />
                         <Button
-                          label="删除"
-                          onPress={() => change(c.importId, (x) => deleteCard(x, i))}
+                          label={t('importAssistant.moveDown')}
+                          onPress={() => change(c.importId, (x) => moveCard(x, i, 1, language))}
+                        />
+                        <Button
+                          label={t('importAssistant.delete')}
+                          onPress={() => change(c.importId, (x) => deleteCard(x, i, language))}
                         />
                       </View>
                     ))}
-                    <Button label="添加卡牌" onPress={() => change(c.importId, addCard)} />
+                    <Button
+                      label={t('importAssistant.addCard')}
+                      onPress={() =>
+                        change(c.importId, (candidate) => addCard(candidate, language))
+                      }
+                    />
                     {[...c.warnings, ...c.cards.flatMap((k) => k.warnings)].map((w, i) => (
                       <Text key={`${w.code}-${i}`} style={styles.error}>
                         {w.message}
@@ -453,29 +513,40 @@ export default function ImportScreen() {
               </View>
             );
           })}
-          <Button label={busy ? '正在导入…' : '确认批量导入'} onPress={() => void submit()} />
+          <Button
+            label={busy ? t('importAssistant.importing') : t('importAssistant.confirm')}
+            onPress={() => void submit()}
+          />
           {result ? (
             <View>
               <Text variant="subtitle">
-                结果：成功 {result.succeeded.length} · 失败 {result.failed.length} · 跳过{' '}
-                {result.skipped.length}
+                {t('importAssistant.result', {
+                  success: result.succeeded.length,
+                  failed: result.failed.length,
+                  skipped: result.skipped.length,
+                })}
               </Text>
               {result.succeeded.map((s) => {
                 const c = preview.readings.find((x) => x.importId === s.importId);
                 return (
                   <Button
                     key={s.importId}
-                    label={`打开 Reading：${c?.question ?? '已导入记录'}`}
+                    label={t('importAssistant.openReading', {
+                      question: c?.question ?? t('importAssistant.importedRecord'),
+                    })}
                     onPress={() => router.push(`/readings/${s.readingId}` as never)}
                   />
                 );
               })}
               {result.failed.length ? (
-                <Button label="仅重试失败项" onPress={() => void submit(true)} />
+                <Button
+                  label={t('importAssistant.retryFailed')}
+                  onPress={() => void submit(true)}
+                />
               ) : null}
             </View>
           ) : null}
-          <Button label="重置导入" onPress={reset} />
+          <Button label={t('importAssistant.reset')} onPress={reset} />
         </>
       ) : null}
     </MysticScreen>

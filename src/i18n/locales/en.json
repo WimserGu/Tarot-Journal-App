@@ -214,8 +214,74 @@
       "edit": "Edit",
       "deleteAccessibility": "Delete {{name}}",
       "editAccessibility": "Edit {{name}}",
+      "editMissing": "This Custom Spread could not be found.",
       "accessibilityHint": "Open this spread and begin a draw; swipe left to edit or delete it.",
       "tapToDraw": "Tap to begin"
+    },
+    "customWizard": {
+      "eyebrow": {
+        "create": "Create spread",
+        "edit": "Edit spread"
+      },
+      "steps": {
+        "basic": "1 / 3 Basic settings",
+        "design": "2 / 3 Design spread",
+        "preview": "3 / 3 Preview before saving"
+      },
+      "titles": {
+        "basic": "Basic settings",
+        "design": "Design spread",
+        "preview": "Confirm spread"
+      },
+      "unsaved": {
+        "title": "Exit creation?",
+        "message": "Unsaved spread settings will be lost.",
+        "cancel": "Keep editing",
+        "discard": "Exit"
+      },
+      "reduce": {
+        "title": "Reduce the number of cards?",
+        "message": "Names, descriptions, and layouts for positions {{from}} through {{to}} will be deleted.",
+        "confirm": "Reduce"
+      },
+      "errors": {
+        "limit": "You have already created 10 Custom Spreads.",
+        "conflict": "This spread was updated elsewhere. Reload and try again.",
+        "save": "Could not save the spread. Please try again later."
+      },
+      "name": {
+        "label": "Spread name",
+        "placeholder": "For example: Future of this relationship",
+        "validation": "Enter 1 to 30 characters."
+      },
+      "description": {
+        "label": "Spread description (optional)",
+        "placeholder": "Describe what this spread is intended to explore"
+      },
+      "cardCount": "Number of cards",
+      "reversalMode": "Orientation mode",
+      "deckMode": "Deck",
+      "nextDesign": "Next: Design spread",
+      "resetCount": "Change card count",
+      "preview": "Preview spread",
+      "summary": "{{count}} cards · {{deck}} · {{reversal}}",
+      "backEdit": "Back to editing",
+      "save": "Save spread",
+      "table": {
+        "instructions": "Drag positions to arrange the layout. Tap a position to edit its name, description, and orientation.",
+        "accessibility": "Position {{position}}: {{title}}"
+      },
+      "position": {
+        "title": "Position {{position}}",
+        "name": "Position name",
+        "namePlaceholder": "For example: Their perspective",
+        "description": "Position description (optional)",
+        "descriptionPlaceholder": "What this position represents within the spread",
+        "orientation": "Card orientation",
+        "portrait": "Portrait",
+        "landscape": "Landscape",
+        "done": "Done"
+      }
     },
     "prepare": {
       "title": "What would you like to explore?",
@@ -1054,6 +1120,101 @@
     "missingTitle": "This record could not be found",
     "missingDescription": "It may have been deleted or may not be accessible to the current account.",
     "backTopics": "Back to Topics"
+  },
+  "importAssistant": {
+    "eyebrow": "Import Assistant",
+    "title": "Import reading history",
+    "subtitle": "Organize, parse, and review records before deciding what to save to your journal.",
+    "steps": "1. Template · 2. Paste · 3. Parse · 4. Edit · 5. Import · 6. Results",
+    "privacy": "Templates are copied to the clipboard only. You decide whether to share them with an external AI. The app does not upload pasted content, and parsing does not save anything.",
+    "copyPrompt": "Copy AI formatting template",
+    "copySample": "Copy sample format",
+    "promptLabel": "Template",
+    "sampleLabel": "Sample",
+    "copied": "{{label}} copied.",
+    "copyError": "Copy failed. Copy it manually instead.",
+    "pasteAccessibility": "Paste formatted results",
+    "parse": "Parse locally",
+    "reviewCount": "Review and confirm: {{count}} records",
+    "statuses": {
+      "excluded": "Excluded",
+      "imported": "Imported",
+      "failed": "Import failed",
+      "ready": "Ready to import",
+      "blocked": "Cannot import"
+    },
+    "missingQuestion": "Question missing",
+    "originalTopic": "Original Topic: {{topic}}; {{status}}",
+    "none": "None",
+    "topicSelected": "Selected",
+    "topicUnmatched": "Topic not matched",
+    "newTopicPlaceholder": "New Topic name",
+    "creatingTopic": "Creating Topic…",
+    "createTopic": "Create Topic",
+    "topicRequired": "Enter a Topic name.",
+    "createTopicError": "Could not create the Topic.",
+    "questionTag": "Question tag (optional)",
+    "uncategorized": "Uncategorized",
+    "restore": "Restore",
+    "exclude": "Exclude",
+    "previousCard": "Previous card",
+    "upright": "Upright",
+    "reversed": "Reversed",
+    "left": "Left-rotation reversal",
+    "right": "Right-rotation reversal",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "delete": "Delete",
+    "addCard": "Add card",
+    "importing": "Importing…",
+    "confirm": "Confirm batch import",
+    "result": "Results: {{success}} succeeded · {{failed}} failed · {{skipped}} skipped",
+    "openReading": "Open Reading: {{question}}",
+    "importedRecord": "Imported record",
+    "retryFailed": "Retry failed items only",
+    "reset": "Reset import",
+    "resetTitle": "Reset import?",
+    "resetMessage": "This clears the pasted content, parse results, and unsaved edits. Successfully saved Readings will not be deleted.",
+    "unsaved": {
+      "title": "Discard import draft?",
+      "message": "Leaving will discard the current import draft and edits.\nSuccessfully imported Readings are not affected.",
+      "cancel": "Keep editing",
+      "discard": "Discard and leave"
+    },
+    "errors": {
+      "alreadyInProgress": "Import already in progress.",
+      "alreadyImported": "Already imported.",
+      "questionRequired": "Question is required.",
+      "dateRequired": "Date is required.",
+      "topicRequired": "Topic selection is required.",
+      "cardsNeedCorrection": "Cards need correction.",
+      "importFailed": "Import failed."
+    },
+    "warnings": {
+      "empty_input": "There is no content to parse.",
+      "format": "Content must be organized into [Reading] blocks.",
+      "unexpected_line": "Unrecognized line: {{value}}",
+      "missing_field": "{{field}} is missing.",
+      "duplicate_field": "{{field}} appears more than once.",
+      "invalid_date": "Date must use YYYY-MM-DD.",
+      "missing_question": "Question cannot be empty.",
+      "missing_cards": "At least one card is required.",
+      "invalid_cards": "Some card errors still need correction.",
+      "malformed_card": "Invalid card format: {{value}}",
+      "unknown_card": "Unrecognized card name: {{value}}",
+      "upright_variant": "An upright card cannot have a left- or right-rotation reversal."
+    }
+  },
+  "artwork": {
+    "eyebrow": "Artwork theme",
+    "subtitle": "Documents the author, source, license, and version of the current tarot artwork.",
+    "artistDescription": "Illustrated by Pamela Colman Smith, designed by A. E. Waite, and first published in 1909.",
+    "version": "Current version: {{version}}",
+    "source": "Artwork source",
+    "rightsNotice": "All 78 card faces were checked against the public-domain marking on their individual Wikimedia Commons file pages. Copyright terms vary by jurisdiction, and modern redraws, restorations, and commercial editions may have separate rights.",
+    "openSource": "Open Wikimedia Commons source",
+    "cardBack": "Card back",
+    "cardBackNotice": "The card back is an original symmetrical geometric design for this app and does not reproduce a modern commercial card back."
   },
   "readingDetail": {
     "loading": {

@@ -1,5 +1,6 @@
 import { Linking } from 'react-native';
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import {
   GlassPanel,
   MoonButton as Button,
@@ -13,6 +14,7 @@ import { getRouteAccess } from '@/features/auth/routeAccess';
 
 export default function TarotArtworkAboutScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { status, onboardingCompleted } = useAuth();
   const access = getRouteAccess(status, onboardingCompleted);
   const goBack = () => {
@@ -31,33 +33,32 @@ export default function TarotArtworkAboutScreen() {
   return (
     <Screen maxWidth={820} scroll>
       <MysticHeader
-        eyebrow="牌面主题"
+        eyebrow={t('artwork.eyebrow')}
         onBack={goBack}
-        subtitle="记录当前牌面资产的作者、来源、许可与版本。"
+        subtitle={t('artwork.subtitle')}
         title="Rider–Waite–Smith Tarot"
       />
       <GlassPanel variant="elevated">
         <Text variant="subtitle">Pamela Colman Smith</Text>
-        <Text>由 Pamela Colman Smith 绘制，A. E. Waite 设计，最初出版于 1909 年。</Text>
-        <Text variant="muted">当前版本：{rwsArtworkManifest.assetVersion}</Text>
+        <Text>{t('artwork.artistDescription')}</Text>
+        <Text variant="muted">
+          {t('artwork.version', { version: rwsArtworkManifest.assetVersion })}
+        </Text>
       </GlassPanel>
       <GlassPanel>
-        <Text variant="subtitle">牌面来源</Text>
+        <Text variant="subtitle">{t('artwork.source')}</Text>
         <Text>{rwsArtworkManifest.sourceName}</Text>
         <Text variant="muted">{rwsArtworkManifest.licenseLabel}</Text>
-        <Text variant="muted">
-          78 张牌面均按单个 Wikimedia Commons
-          文件页的公共领域标记核验。不同司法辖区的版权期限可能不同，现代重绘、修复和商业版本可能拥有独立权利。
-        </Text>
+        <Text variant="muted">{t('artwork.rightsNotice')}</Text>
         <Button
-          label="打开 Wikimedia Commons 来源"
+          label={t('artwork.openSource')}
           onPress={() => void Linking.openURL(rwsArtworkManifest.sourceUrl)}
         />
       </GlassPanel>
       <GlassPanel variant="subtle">
-        <Text variant="subtitle">牌背</Text>
+        <Text variant="subtitle">{t('artwork.cardBack')}</Text>
         <Text>{rwsArtworkManifest.cardBackSource}</Text>
-        <Text variant="muted">牌背为本 App 的原创对称几何图案，不复制现代商业牌背。</Text>
+        <Text variant="muted">{t('artwork.cardBackNotice')}</Text>
       </GlassPanel>
     </Screen>
   );

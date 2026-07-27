@@ -214,8 +214,74 @@
       "edit": "编辑",
       "deleteAccessibility": "删除{{name}}",
       "editAccessibility": "编辑{{name}}",
+      "editMissing": "未找到这个自定义牌阵。",
       "accessibilityHint": "打开并使用这个牌阵抽牌；向左滑动可以编辑或删除。",
       "tapToDraw": "轻触开始抽牌"
+    },
+    "customWizard": {
+      "eyebrow": {
+        "create": "创建牌阵",
+        "edit": "编辑牌阵"
+      },
+      "steps": {
+        "basic": "1 / 3 基本设置",
+        "design": "2 / 3 设计牌阵",
+        "preview": "3 / 3 保存前预览"
+      },
+      "titles": {
+        "basic": "基本设置",
+        "design": "设计牌阵",
+        "preview": "确认牌阵"
+      },
+      "unsaved": {
+        "title": "退出创建？",
+        "message": "尚未保存的牌阵设置将会丢失。",
+        "cancel": "继续编辑",
+        "discard": "退出"
+      },
+      "reduce": {
+        "title": "减少牌数？",
+        "message": "牌位{{from}}至牌位{{to}}的名称、说明与布局将被删除。",
+        "confirm": "确认减少"
+      },
+      "errors": {
+        "limit": "你已经创建了 10 个自定义牌阵。",
+        "conflict": "牌阵已在其他位置更新，请重新加载。",
+        "save": "牌阵保存失败，请稍后重试。"
+      },
+      "name": {
+        "label": "牌阵名称",
+        "placeholder": "例如：关系未来发展",
+        "validation": "请输入 1 至 30 个字符。"
+      },
+      "description": {
+        "label": "牌阵说明（可选）",
+        "placeholder": "用于观察这组牌的主题"
+      },
+      "cardCount": "牌的数量",
+      "reversalMode": "正逆位模式",
+      "deckMode": "使用牌组",
+      "nextDesign": "下一步：设计牌阵",
+      "resetCount": "重新设置牌数",
+      "preview": "预览牌阵",
+      "summary": "{{count}} 张牌 · {{deck}} · {{reversal}}",
+      "backEdit": "返回编辑",
+      "save": "保存牌阵",
+      "table": {
+        "instructions": "拖动牌位安排布局，点击牌位编辑名称、说明和方向。",
+        "accessibility": "牌位 {{position}}：{{title}}"
+      },
+      "position": {
+        "title": "牌位 {{position}}",
+        "name": "牌位名称",
+        "namePlaceholder": "例如：对方的想法",
+        "description": "牌位说明（可选）",
+        "descriptionPlaceholder": "这个牌位在整组牌中的含义",
+        "orientation": "牌面方向",
+        "portrait": "竖向",
+        "landscape": "横向",
+        "done": "完成"
+      }
     },
     "prepare": {
       "title": "此刻，你想探索什么？",
@@ -1054,6 +1120,101 @@
     "missingTitle": "找不到这条记录",
     "missingDescription": "这条记录可能已经被删除，或当前账户无法访问。",
     "backTopics": "返回议题列表"
+  },
+  "importAssistant": {
+    "eyebrow": "导入助手",
+    "title": "导入历史记录",
+    "subtitle": "整理、解析、审核，再由你决定哪些记录保存到日记。",
+    "steps": "1. 模板 · 2. 粘贴 · 3. 解析 · 4. 编辑 · 5. 导入 · 6. 结果",
+    "privacy": "模板只复制到剪贴板。你自行决定是否交给外部 AI；App 不会上传粘贴内容，解析不等于保存。",
+    "copyPrompt": "复制 AI 整理模板",
+    "copySample": "复制示例格式",
+    "promptLabel": "模板",
+    "sampleLabel": "示例",
+    "copied": "{{label}}已复制。",
+    "copyError": "复制失败，请手动复制。",
+    "pasteAccessibility": "粘贴整理结果",
+    "parse": "本地解析",
+    "reviewCount": "编辑和确认：{{count}} 条",
+    "statuses": {
+      "excluded": "已排除",
+      "imported": "已导入",
+      "failed": "导入失败",
+      "ready": "可导入",
+      "blocked": "无法导入"
+    },
+    "missingQuestion": "缺少问题",
+    "originalTopic": "原始 Topic：{{topic}}；{{status}}",
+    "none": "无",
+    "topicSelected": "已选择",
+    "topicUnmatched": "未匹配 Topic",
+    "newTopicPlaceholder": "新 Topic 名称",
+    "creatingTopic": "正在创建 Topic…",
+    "createTopic": "创建 Topic",
+    "topicRequired": "请输入 Topic 名称。",
+    "createTopicError": "创建 Topic 失败。",
+    "questionTag": "问题标签（可选）",
+    "uncategorized": "未分类",
+    "restore": "恢复",
+    "exclude": "排除",
+    "previousCard": "上一张牌",
+    "upright": "正位",
+    "reversed": "逆位",
+    "left": "逆位・左旋",
+    "right": "逆位・右旋",
+    "moveUp": "上移",
+    "moveDown": "下移",
+    "delete": "删除",
+    "addCard": "添加卡牌",
+    "importing": "正在导入…",
+    "confirm": "确认批量导入",
+    "result": "结果：成功 {{success}} · 失败 {{failed}} · 跳过 {{skipped}}",
+    "openReading": "打开 Reading：{{question}}",
+    "importedRecord": "已导入记录",
+    "retryFailed": "仅重试失败项",
+    "reset": "重置导入",
+    "resetTitle": "重置导入？",
+    "resetMessage": "这会清除当前粘贴内容、解析结果和未保存修改。已经成功保存的 Reading 不会被删除。",
+    "unsaved": {
+      "title": "放弃导入草稿？",
+      "message": "离开后，当前导入草稿和修改会丢失。\n已经成功导入的 Reading 不受影响。",
+      "cancel": "继续编辑",
+      "discard": "放弃并离开"
+    },
+    "errors": {
+      "alreadyInProgress": "导入正在进行中。",
+      "alreadyImported": "已经导入。",
+      "questionRequired": "问题不能为空。",
+      "dateRequired": "日期不能为空。",
+      "topicRequired": "请选择 Topic。",
+      "cardsNeedCorrection": "请先修正牌面错误。",
+      "importFailed": "导入失败。"
+    },
+    "warnings": {
+      "empty_input": "没有可解析的内容。",
+      "format": "内容必须以 [Reading] 区块组织。",
+      "unexpected_line": "无法识别：{{value}}",
+      "missing_field": "缺少 {{field}}。",
+      "duplicate_field": "{{field}} 重复。",
+      "invalid_date": "日期必须为 YYYY-MM-DD。",
+      "missing_question": "问题不能为空。",
+      "missing_cards": "至少需要一张牌。",
+      "invalid_cards": "存在未解决的牌面错误。",
+      "malformed_card": "牌面格式无效：{{value}}",
+      "unknown_card": "无法识别牌名：{{value}}",
+      "upright_variant": "正位不能带左旋或右旋状态。"
+    }
+  },
+  "artwork": {
+    "eyebrow": "牌面主题",
+    "subtitle": "记录当前牌面资产的作者、来源、许可与版本。",
+    "artistDescription": "由 Pamela Colman Smith 绘制，A. E. Waite 设计，最初出版于 1909 年。",
+    "version": "当前版本：{{version}}",
+    "source": "牌面来源",
+    "rightsNotice": "78 张牌面均按单个 Wikimedia Commons 文件页的公共领域标记核验。不同司法辖区的版权期限可能不同，现代重绘、修复和商业版本可能拥有独立权利。",
+    "openSource": "打开 Wikimedia Commons 来源",
+    "cardBack": "牌背",
+    "cardBackNotice": "牌背为本 App 的原创对称几何图案，不复制现代商业牌背。"
   },
   "readingDetail": {
     "loading": {

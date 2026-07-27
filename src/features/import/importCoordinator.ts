@@ -7,12 +7,34 @@ export type BatchImportResult = {
   failed: ImportItemResult[];
   skipped: ImportItemResult[];
 };
+export type ImportCoordinatorMessages = {
+  alreadyInProgress: string;
+  alreadyImported: string;
+  questionRequired: string;
+  dateRequired: string;
+  topicRequired: string;
+  cardsNeedCorrection: string;
+  importFailed: string;
+};
+const defaultMessages: ImportCoordinatorMessages = {
+  alreadyInProgress: 'Import already in progress.',
+  alreadyImported: 'Already imported.',
+  questionRequired: 'Question is required.',
+  dateRequired: 'Date is required.',
+  topicRequired: 'Topic selection is required.',
+  cardsNeedCorrection: 'Cards need correction.',
+  importFailed: 'Import failed.',
+};
 let active = false;
-function valid(candidate: ImportReadingCandidate, topicId?: string): string | null {
+function valid(
+  candidate: ImportReadingCandidate,
+  topicId: string | undefined,
+  messages: ImportCoordinatorMessages,
+): string | null {
   if (candidate.excluded) return 'skipped';
-  if (!candidate.question.trim()) return 'Question is required.';
-  if (!candidate.date) return 'Date is required.';
-  if (!topicId) return 'Topic selection is required.';
+  if (!candidate.question.trim()) return messages.questionRequired;
+  if (!candidate.date) return messages.dateRequired;
+  if (!topicId) return messages.topicRequired;
   if (
     !candidate.cards.length ||
     candidate.cards.some(
@@ -22,7 +44,7 @@ function valid(candidate: ImportReadingCandidate, topicId?: string): string | nu
         (card.orientation === 'upright' && card.reversalVariant),
     )
   )
-    return 'Cards need correction.';
+    return messages.cardsNeedCorrection;
   return null;
 }
 export async function importReviewedReadings(args: {
@@ -33,11 +55,13 @@ export async function importReviewedReadings(args: {
   repository: ReadingRepository;
   timeZone: string;
   alreadySucceeded?: ReadonlySet<string>;
+  messages?: ImportCoordinatorMessages;
 }): Promise<BatchImportResult> {
+  const messages = args.messages ?? defaultMessages;
   if (active)
     return {
       succeeded: [],
-      failed: [{ importId: 'batch', error: 'Import already in progress.' }],
+      failed: [{ importId: 'batch', error: messages.alreadyInProgress }],
       skipped: [],
     };
   active = true;
@@ -45,11 +69,11 @@ export async function importReviewedReadings(args: {
     const result: BatchImportResult = { succeeded: [], failed: [], skipped: [] };
     for (const candidate of [...args.candidates].sort((a, b) => a.sourceOrder - b.sourceOrder)) {
       if (args.alreadySucceeded?.has(candidate.importId)) {
-        result.skipped.push({ importId: candidate.importId, error: 'Already imported.' });
+        result.skipped.push({ importId: candidate.importId, error: messages.alreadyImported });
         continue;
       }
       const topicId = args.topicIds.get(candidate.importId);
-      const reason = valid(candidate, topicId);
+      const reason = valid(candidate, topicId, messages);
       if (reason) {
         (reason === 'skipped' ? result.skipped : result.failed).push({
           importId: candidate.importId,
@@ -83,7 +107,11 @@ export async function importReviewedReadings(args: {
       } catch (error) {
         result.failed.push({
           importId: candidate.importId,
-          error: error instanceof Error ? error.message : 'Import failed.',
+          error: args.messages
+            ? messages.importFailed
+            : error instanceof Error
+              ? error.message
+              : messages.importFailed,
         });
       }
     }
