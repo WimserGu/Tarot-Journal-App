@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { MoonButton, MysticText as Text } from '@/components/mystic';
@@ -13,8 +14,7 @@ import {
 } from '@/features/statistics/calendarDate';
 import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
-
-const WEEKDAYS = ['日', '一', '二', '三', '四', '五', '六'] as const;
+import { normalizeLanguage } from '@/i18n/languagePreference';
 
 export function InsightsDatePickerModal({
   label,
@@ -30,6 +30,8 @@ export function InsightsDatePickerModal({
   visible: boolean;
 }) {
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const styles = useMemo(() => createStyles(theme), [theme]);
   const selectedDate = useMemo(() => parseLocalCalendarDate(value), [value]);
   const [visibleMonth, setVisibleMonth] = useState(() =>
@@ -57,7 +59,7 @@ export function InsightsDatePickerModal({
     >
       <View style={styles.backdrop}>
         <Pressable
-          accessibilityLabel="关闭日历"
+          accessibilityLabel={t('insights.calendar.close')}
           accessibilityRole="button"
           onPress={onClose}
           style={StyleSheet.absoluteFill}
@@ -66,7 +68,7 @@ export function InsightsDatePickerModal({
           <Text variant="muted">{label}</Text>
           <View style={styles.monthHeader}>
             <Pressable
-              accessibilityLabel="上个月"
+              accessibilityLabel={t('insights.calendar.previousMonth')}
               accessibilityRole="button"
               hitSlop={8}
               onPress={() => setVisibleMonth((current) => shiftCalendarMonth(current, -1))}
@@ -74,9 +76,9 @@ export function InsightsDatePickerModal({
             >
               <Ionicons color={theme.colors.textPrimary} name="chevron-back" size={22} />
             </Pressable>
-            <Text variant="subtitle">{calendarMonthTitle(visibleMonth)}</Text>
+            <Text variant="subtitle">{calendarMonthTitle(visibleMonth, language)}</Text>
             <Pressable
-              accessibilityLabel="下个月"
+              accessibilityLabel={t('insights.calendar.nextMonth')}
               accessibilityRole="button"
               hitSlop={8}
               onPress={() => setVisibleMonth((current) => shiftCalendarMonth(current, 1))}
@@ -86,7 +88,7 @@ export function InsightsDatePickerModal({
             </Pressable>
           </View>
           <View style={styles.calendarGrid}>
-            {WEEKDAYS.map((weekday) => (
+            {(t('insights.calendar.weekdays', { returnObjects: true }) as string[]).map((weekday) => (
               <View key={weekday} style={styles.dayCell}>
                 <Text style={styles.weekday} variant="muted">
                   {weekday}
@@ -96,7 +98,9 @@ export function InsightsDatePickerModal({
             {days.map((day, index) =>
               day ? (
                 <Pressable
-                  accessibilityLabel={`${day.date}${day.date === value ? '，已选择' : ''}`}
+                  accessibilityLabel={`${day.date}${
+                    day.date === value ? `, ${t('insights.calendar.selected')}` : ''
+                  }`}
                   accessibilityRole="button"
                   accessibilityState={{ selected: day.date === value }}
                   key={day.date}
@@ -119,10 +123,10 @@ export function InsightsDatePickerModal({
             )}
           </View>
           <View style={styles.actions}>
-            <MoonButton label="取消" onPress={onClose} variant="ghost" />
+            <MoonButton label={t('insights.calendar.cancel')} onPress={onClose} variant="ghost" />
             <MoonButton
               disabled={!value}
-              label="清除日期"
+              label={t('insights.calendar.clear')}
               onPress={() => choose(undefined)}
               variant="secondary"
             />

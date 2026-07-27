@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { TextInput, View } from 'react-native';
 import type { FollowUpOutcome } from '../../src/domain/types';
 import { RECORD_TEXT_MAX_LENGTH } from '../../src/domain/recordText';
@@ -10,10 +11,14 @@ import {
   MysticScreen as Screen,
   MysticText as Text,
 } from '@/components/mystic';
-import { outcomeLabels } from '../../src/features/followups/followUpPresentation';
+import {
+  followUpOutcomeLabel,
+  outcomeLabels,
+} from '../../src/features/followups/followUpPresentation';
 import { useFollowUpDetail } from '../../src/features/followups/useFollowUps';
 import { followUpRepository } from '../../src/repositories/repositoryFactory';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 const outcomes = Object.keys(outcomeLabels) as FollowUpOutcome[];
@@ -21,6 +26,8 @@ const outcomes = Object.keys(outcomeLabels) as FollowUpOutcome[];
 export default function CompleteFollowUpScreen() {
   const router = useRouter();
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const id = first(useLocalSearchParams<{ followUpId?: string | string[] }>().followUpId);
   const { data, loading } = useFollowUpDetail(id);
   const [outcome, setOutcome] = useState<FollowUpOutcome | null>(null);
@@ -30,20 +37,20 @@ export default function CompleteFollowUpScreen() {
   if (loading)
     return (
       <Screen>
-        <Text accessibilityRole="progressbar">正在加载…</Text>
+        <Text accessibilityRole="progressbar">{t('followUps.common.loading')}</Text>
       </Screen>
     );
   if (!data)
     return (
       <Screen>
-        <Text>找不到这条回顾。</Text>
-        <Button label="返回" onPress={() => router.back()} />
+        <Text>{t('followUps.common.notFound')}</Text>
+        <Button label={t('followUps.common.back')} onPress={() => router.back()} />
       </Screen>
     );
   const submit = async () => {
     if (submitting) return;
     if (!outcome) {
-      setError('请选择后来情况分类。');
+      setError(t('followUps.common.outcomeRequired'));
       return;
     }
     setSubmitting(true);
@@ -58,8 +65,8 @@ export default function CompleteFollowUpScreen() {
         pathname: '/followups/[followUpId]',
         params: { followUpId: data.followUp.id },
       });
-    } catch (value) {
-      setError(value instanceof Error ? value.message : '暂时无法完成回顾。');
+    } catch {
+      setError(t('followUps.complete.error'));
     } finally {
       setSubmitting(false);
     }
@@ -68,8 +75,8 @@ export default function CompleteFollowUpScreen() {
     <Screen maxWidth={720} scroll>
       <MysticHeader
         onBack={() => router.back()}
-        subtitle="这是你对后来情况的分类，不是系统判断塔罗准确性。"
-        title="后来发生了什么"
+        subtitle={t('followUps.complete.subtitle')}
+        title={t('followUps.complete.title')}
       />
       <GlassPanel variant="elevated">
         <Text variant="sectionTitle">{data.reading.question_text}</Text>
@@ -77,13 +84,13 @@ export default function CompleteFollowUpScreen() {
           {outcomes.map((value) => (
             <Button
               key={value}
-              label={outcomeLabels[value]}
+              label={followUpOutcomeLabel(value, language)}
               onPress={() => setOutcome(value)}
               variant={outcome === value ? 'primary' : 'secondary'}
             />
           ))}
         </View>
-        <Text nativeID="reflection-label">当前回顾（可选）</Text>
+        <Text nativeID="reflection-label">{t('followUps.common.reflection')}</Text>
         <TextInput
           accessibilityLabelledBy="reflection-label"
           multiline
@@ -102,15 +109,18 @@ export default function CompleteFollowUpScreen() {
           onChangeText={setReflection}
         />
         <Text variant="muted">
-          {reflection.length}/{RECORD_TEXT_MAX_LENGTH}；内容不会被自动改写或分类。
+          {t('followUps.complete.counter', {
+            current: reflection.length,
+            max: RECORD_TEXT_MAX_LENGTH,
+          })}
         </Text>
         {error ? (
           <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.danger }}>
             {error}
           </Text>
         ) : null}
-        <Button label="完成回顾" loading={submitting} onPress={() => void submit()} />
-        <Button label="取消" disabled={submitting} onPress={() => router.back()} variant="ghost" />
+        <Button label={t('followUps.complete.submit')} loading={submitting} onPress={() => void submit()} />
+        <Button label={t('followUps.common.cancel')} disabled={submitting} onPress={() => router.back()} variant="ghost" />
       </GlassPanel>
     </Screen>
   );

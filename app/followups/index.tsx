@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import {
   EmptyMysticState,
@@ -12,13 +13,16 @@ import {
 import { FollowUpListCard } from '../../src/features/followups/components/FollowUpListCard';
 import { useFollowUpList } from '../../src/features/followups/useFollowUps';
 import { calculateOutcomeDistribution } from '../../src/features/followups/followUpStatistics';
-import { outcomeLabels } from '../../src/features/followups/followUpPresentation';
+import { followUpOutcomeLabel } from '../../src/features/followups/followUpPresentation';
 import type { FollowUpStatus } from '../../src/domain/types';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 
 export default function FollowUpListScreen() {
   const router = useRouter();
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const [status, setStatus] = useState<FollowUpStatus | undefined>();
   const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
   const { items: allItems, loading, error, reload } = useFollowUpList({});
@@ -28,40 +32,42 @@ export default function FollowUpListScreen() {
     <Screen maxWidth={900} scroll>
       <MysticHeader
         onBack={() => router.back()}
-        subtitle="这些记录用于回顾认知变化，不用于判断塔罗是否准确。"
-        title="后来发生了什么"
+        subtitle={t('followUps.list.subtitle')}
+        title={t('followUps.list.title')}
       />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
         <Button
-          label="全部"
+          label={t('followUps.list.all')}
           onPress={() => setStatus(undefined)}
           variant={status === undefined ? 'primary' : 'secondary'}
         />
         <Button
-          label="待回顾"
+          label={t('followUps.list.pending')}
           onPress={() => setStatus('scheduled')}
           variant={status === 'scheduled' ? 'primary' : 'secondary'}
         />
         <Button
-          label="已完成"
+          label={t('followUps.list.completed')}
           onPress={() => setStatus('completed')}
           variant={status === 'completed' ? 'primary' : 'secondary'}
         />
       </View>
       <GlassPanel variant="subtle">
-        <Text variant="subtitle">后来情况分类</Text>
+        <Text variant="subtitle">{t('followUps.list.distribution')}</Text>
         <Text variant="muted">
-          只统计已完成回顾；同一 Reading 的多次回顾按多次真实记录计算。总计{' '}
-          {distribution.completedCount} 条。
+          {t('followUps.list.distributionDescription', {
+            count: distribution.completedCount,
+          })}
         </Text>
         {Object.values(distribution.items).map((entry) => (
           <View key={entry.outcome} style={{ gap: theme.spacing.xs }}>
             <Text>
-              {outcomeLabels[entry.outcome]}：{entry.count} · {(entry.ratio * 100).toFixed(0)}%
+              {followUpOutcomeLabel(entry.outcome, language)}: {entry.count} ·{' '}
+              {(entry.ratio * 100).toFixed(0)}%
             </Text>
             {entry.followUpIds[0] ? (
               <Button
-                label="查看来源"
+                label={t('followUps.list.viewSource')}
                 onPress={() =>
                   router.push({
                     pathname: '/followups/[followUpId]',
@@ -73,17 +79,19 @@ export default function FollowUpListScreen() {
           </View>
         ))}
       </GlassPanel>
-      {loading ? <Text accessibilityRole="progressbar">正在加载回顾…</Text> : null}
+      {loading ? (
+        <Text accessibilityRole="progressbar">{t('followUps.list.loading')}</Text>
+      ) : null}
       {error ? (
         <>
           <Text accessibilityLiveRegion="polite">{error}</Text>
-          <Button label="重试" onPress={() => void reload()} />
+          <Button label={t('followUps.list.retry')} onPress={() => void reload()} />
         </>
       ) : null}
       {!loading && !error && items.length === 0 ? (
         <EmptyMysticState
-          description="调整筛选条件，或从一条 Reading 安排新的回顾。"
-          title="当前没有符合条件的回顾"
+          description={t('followUps.list.emptyDescription')}
+          title={t('followUps.list.emptyTitle')}
         />
       ) : null}
       {items.map((item) => (
@@ -105,7 +113,7 @@ export default function FollowUpListScreen() {
           }
         />
       ))}
-      <Button label="返回首页" onPress={() => router.replace('/')} variant="ghost" />
+      <Button label={t('followUps.list.home')} onPress={() => router.replace('/')} variant="ghost" />
     </Screen>
   );
 }

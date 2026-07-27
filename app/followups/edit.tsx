@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { TextInput, View } from 'react-native';
 import type { FollowUpOutcome } from '../../src/domain/types';
 import { RECORD_TEXT_MAX_LENGTH } from '../../src/domain/recordText';
@@ -14,10 +15,14 @@ import {
   customFollowUpDate,
   followUpDateInputValue,
 } from '../../src/features/followups/followUpDate';
-import { outcomeLabels } from '../../src/features/followups/followUpPresentation';
+import {
+  followUpOutcomeLabel,
+  outcomeLabels,
+} from '../../src/features/followups/followUpPresentation';
 import { useFollowUpDetail } from '../../src/features/followups/useFollowUps';
 import { followUpRepository } from '../../src/repositories/repositoryFactory';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 const outcomes = Object.keys(outcomeLabels) as FollowUpOutcome[];
@@ -25,6 +30,8 @@ const outcomes = Object.keys(outcomeLabels) as FollowUpOutcome[];
 export default function EditFollowUpScreen() {
   const router = useRouter();
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const id = first(useLocalSearchParams<{ followUpId?: string | string[] }>().followUpId);
   const { data, loading } = useFollowUpDetail(id);
   const [date, setDate] = useState('');
@@ -43,14 +50,14 @@ export default function EditFollowUpScreen() {
   if (loading)
     return (
       <Screen>
-        <Text accessibilityRole="progressbar">正在加载…</Text>
+        <Text accessibilityRole="progressbar">{t('followUps.common.loading')}</Text>
       </Screen>
     );
   if (!data)
     return (
       <Screen>
-        <Text>找不到这条回顾。</Text>
-        <Button label="返回" onPress={() => router.back()} />
+        <Text>{t('followUps.common.notFound')}</Text>
+        <Button label={t('followUps.common.back')} onPress={() => router.back()} />
       </Screen>
     );
   const submit = async () => {
@@ -67,26 +74,29 @@ export default function EditFollowUpScreen() {
           ),
         });
       } else {
-        if (!outcome) throw new Error('请选择后来情况分类。');
+        if (!outcome) {
+          setError(t('followUps.common.outcomeRequired'));
+          return;
+        }
         await followUpRepository.updateFollowUp(data.followUp.id, { outcome, reflection });
       }
       router.replace({
         pathname: '/followups/[followUpId]',
         params: { followUpId: data.followUp.id },
       });
-    } catch (value) {
-      setError(value instanceof Error ? value.message : '暂时无法保存修改。');
+    } catch {
+      setError(t('followUps.common.saveError'));
     } finally {
       setSubmitting(false);
     }
   };
   return (
     <Screen maxWidth={720} scroll>
-      <MysticHeader onBack={() => router.back()} title="编辑回顾" />
+      <MysticHeader onBack={() => router.back()} title={t('followUps.edit.title')} />
       <GlassPanel variant="elevated">
         {data.followUp.status === 'scheduled' ? (
           <>
-            <Text nativeID="edit-date-label">计划回顾日期（YYYY-MM-DD）</Text>
+            <Text nativeID="edit-date-label">{t('followUps.edit.date')}</Text>
             <TextInput
               accessibilityLabelledBy="edit-date-label"
               style={{
@@ -101,7 +111,7 @@ export default function EditFollowUpScreen() {
               value={date}
               onChangeText={setDate}
             />
-            <Text variant="muted">修改的是同一条提醒，不会创建重复 Follow-Up。</Text>
+            <Text variant="muted">{t('followUps.edit.dateDescription')}</Text>
           </>
         ) : (
           <>
@@ -109,13 +119,13 @@ export default function EditFollowUpScreen() {
               {outcomes.map((value) => (
                 <Button
                   key={value}
-                  label={outcomeLabels[value]}
+                  label={followUpOutcomeLabel(value, language)}
                   onPress={() => setOutcome(value)}
                   variant={outcome === value ? 'primary' : 'secondary'}
                 />
               ))}
             </View>
-            <Text nativeID="edit-reflection-label">当前回顾（可选）</Text>
+            <Text nativeID="edit-reflection-label">{t('followUps.common.reflection')}</Text>
             <TextInput
               accessibilityLabelledBy="edit-reflection-label"
               multiline
@@ -140,8 +150,8 @@ export default function EditFollowUpScreen() {
             {error}
           </Text>
         ) : null}
-        <Button label="保存修改" loading={submitting} onPress={() => void submit()} />
-        <Button label="取消" disabled={submitting} onPress={() => router.back()} variant="ghost" />
+        <Button label={t('followUps.edit.save')} loading={submitting} onPress={() => void submit()} />
+        <Button label={t('followUps.common.cancel')} disabled={submitting} onPress={() => router.back()} variant="ghost" />
       </GlassPanel>
     </Screen>
   );

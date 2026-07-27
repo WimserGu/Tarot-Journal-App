@@ -1,4 +1,5 @@
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import type { UUID } from '../../../domain/types';
 import { MysticText as Text } from '../../../components/mystic';
 import { useAppTheme } from '../../../theme/useAppTheme';
@@ -10,10 +11,15 @@ export function ReadingTraceLinks({
   onOpen: (id: UUID) => void;
 }) {
   const { theme } = useAppTheme();
-  if (readingIds.length === 0) return <Text variant="muted">来源：0 条 Reading</Text>;
+  const { t } = useTranslation();
+  if (readingIds.length === 0) {
+    return <Text variant="muted">{t('insights.actions.sourceCount', { count: 0 })}</Text>;
+  }
   return (
     <View style={styles.root}>
-      <Text variant="muted">来源：{readingIds.length} 条 Reading</Text>
+      <Text variant="muted">
+        {t('insights.actions.sourceCount', { count: readingIds.length })}
+      </Text>
       <View style={styles.links}>
         {readingIds.map((id, index) => (
           <Pressable
@@ -30,7 +36,9 @@ export function ReadingTraceLinks({
               },
             ]}
           >
-            <Text style={styles.text}>Reading {index + 1}</Text>
+            <Text style={styles.text}>
+              {t('insights.actions.readingIndex', { index: index + 1 })}
+            </Text>
           </Pressable>
         ))}
       </View>

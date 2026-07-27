@@ -84,5 +84,13 @@ describe('Insights filter model', () => {
         '对方的想法',
       ),
     ).toBe('关系 · 对方的想法 · 全部时间 · 不含草稿');
+    expect(
+      insightsFilterSummary(
+        { includeDrafts: true, dateFrom: '2026-07-01' },
+        undefined,
+        undefined,
+        'en',
+      ),
+    ).toBe('All Topics · All question tags · 2026-07-01 – Open · Include drafts');
   });
 });

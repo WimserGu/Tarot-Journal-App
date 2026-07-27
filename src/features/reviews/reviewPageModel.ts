@@ -1,4 +1,7 @@
 import type { ReviewPeriod, ReviewType } from './reviewTypes';
+import type { AppLanguage } from '../../i18n/languagePreference';
+import en from '../../i18n/locales/en.json';
+import zhCN from '../../i18n/locales/zh-CN.json';
 
 export type ReviewPageState = 'loading' | 'error' | 'empty' | 'content';
 export function getReviewPageState(
@@ -20,6 +23,10 @@ export function canSubmitReview(
 ): boolean {
   return !submitting && hasPreview && !hasExisting;
 }
-export function periodStatusLabel(period: ReviewPeriod): string {
-  return period.isInProgress ? '当前周期进行中' : '完整历史周期';
+export function periodStatusLabel(
+  period: ReviewPeriod,
+  language: AppLanguage = 'zh-CN',
+): string {
+  const copy = language === 'en' ? en.reviews : zhCN.reviews;
+  return period.isInProgress ? copy.inProgress : copy.completePeriod;
 }

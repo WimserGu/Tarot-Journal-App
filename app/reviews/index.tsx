@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useRouter } from 'expo-router';
 import { Pressable, StyleSheet, TextInput, View } from 'react-native';
 import {
@@ -25,6 +26,8 @@ import { reviewRepository } from '@/repositories/repositoryFactory';
 import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { RECORD_TEXT_MAX_LENGTH } from '@/domain/recordText';
+import { normalizeLanguage } from '@/i18n/languagePreference';
+import { readingCopyCardName } from '@/features/draw/copyReadingPrompt';
 
 const localTimezone = () => Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 
@@ -32,6 +35,8 @@ export default function ReviewsScreen() {
   const router = useRouter();
   const styles = useReviewStyles();
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const [now] = useState(() => new Date().toISOString());
   const [reviewType, setReviewType] = useState<ReviewType>('weekly');
   const [anchor, setAnchor] = useState(now.slice(0, 10));
@@ -57,7 +62,7 @@ export default function ReviewsScreen() {
     if (!period) {
       setPreview(null);
       setLoading(false);
-      setError('日期或 IANA 时区无效。');
+      setError(t('reviews.errors.invalidDate'));
       return;
     }
     setLoading(true);
@@ -81,19 +86,19 @@ export default function ReviewsScreen() {
           setError(null);
         }
       })
-      .catch(() => active && setError('无法生成这个周期的回顾预览。'))
+      .catch(() => active && setError(t('reviews.errors.preview')))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
-  }, [anchor, filter.includeDrafts, period, reviewType, timezone]);
+  }, [anchor, filter.includeDrafts, period, reviewType, t, timezone]);
 
   const move = (direction: -1 | 1) => {
     if (!period) return;
     try {
       setAnchor(reviewPeriodAnchorDate(shiftReviewPeriod(period, direction, now)));
     } catch {
-      setError('不能选择尚未开始的未来周期。');
+      setError(t('reviews.errors.future'));
     }
   };
   const save = async () => {
@@ -104,7 +109,7 @@ export default function ReviewsScreen() {
       const review = await reviewCoordinator.create(preview, summary || null);
       router.replace(reviewDetailRoute(review.id));
     } catch {
-      setError('无法保存回顾；表单内容已保留。这个周期可能已有回顾。');
+      setError(t('reviews.errors.save'));
     } finally {
       setSubmitting(false);
     }
@@ -114,29 +119,29 @@ export default function ReviewsScreen() {
   return (
     <Screen maxWidth={920} scroll>
       <MysticHeader
-        eyebrow="Traceable Reflections"
+        eyebrow={t('reviews.eyebrow')}
         onBack={() => router.back()}
-        subtitle="所有统计都可以回到产生它们的 Reading。"
-        title="每周与每月回顾"
+        subtitle={t('reviews.subtitle')}
+        title={t('reviews.title')}
       />
       <View style={styles.row}>
         <Choice
-          label="Weekly"
+          label={t('reviews.weekly')}
           active={reviewType === 'weekly'}
           onPress={() => setReviewType('weekly')}
         />
         <Choice
-          label="Monthly"
+          label={t('reviews.monthly')}
           active={reviewType === 'monthly'}
           onPress={() => setReviewType('monthly')}
         />
       </View>
       <View style={styles.row}>
-        <Button label="上一周期" onPress={() => move(-1)} />
-        <Button label="下一周期" onPress={() => move(1)} />
+        <Button label={t('reviews.previous')} onPress={() => move(-1)} />
+        <Button label={t('reviews.next')} onPress={() => move(1)} />
       </View>
       <TextInput
-        accessibilityLabel="定位日期"
+        accessibilityLabel={t('reviews.anchorDate')}
         value={anchor}
         onChangeText={setAnchor}
         placeholder="YYYY-MM-DD"
@@ -144,7 +149,7 @@ export default function ReviewsScreen() {
         style={styles.input}
       />
       <TextInput
-        accessibilityLabel="IANA 时区"
+        accessibilityLabel={t('reviews.timezone')}
         value={timezone}
         onChangeText={setTimezone}
         placeholder="Asia/Shanghai"
@@ -152,32 +157,36 @@ export default function ReviewsScreen() {
         style={styles.input}
       />
       <Choice
-        label={`包含草稿：${filter.includeDrafts ? '是' : '否'}`}
+        label={t('reviews.includeDrafts', {
+          value: filter.includeDrafts ? t('reviews.yes') : t('reviews.no'),
+        })}
         active={filter.includeDrafts}
         onPress={() => setFilter({ ...filter, includeDrafts: !filter.includeDrafts })}
       />
       {period ? (
         <View style={styles.card}>
-          <Text variant="subtitle">{formatReviewPeriod(period)}</Text>
+          <Text variant="subtitle">{formatReviewPeriod(period, language)}</Text>
           <Text>{period.timezone}</Text>
-          <Text variant="muted">{period.isInProgress ? '当前周期进行中' : '完整历史周期'}</Text>
+          <Text variant="muted">
+            {period.isInProgress ? t('reviews.inProgress') : t('reviews.completePeriod')}
+          </Text>
         </View>
       ) : null}
-      {loading ? <Text accessibilityRole="progressbar">正在生成回顾预览…</Text> : null}
+      {loading ? <Text accessibilityRole="progressbar">{t('reviews.previewLoading')}</Text> : null}
       {error ? <Text accessibilityLiveRegion="polite">{error}</Text> : null}
       {preview && !loading ? (
         <>
           <View style={styles.metrics}>
-            <Metric label="Readings" value={preview.snapshot.current.readingCount.count} />
-            <Metric label="Cards" value={preview.snapshot.current.cardCount.count} />
+            <Metric label={t('insights.metrics.readings')} value={preview.snapshot.current.readingCount.count} />
+            <Metric label={t('insights.metrics.cards')} value={preview.snapshot.current.cardCount.count} />
           </View>
           <View style={styles.card}>
-            <Text variant="subtitle">最活跃 Topic</Text>
+            <Text variant="subtitle">{t('reviews.activeTopics')}</Text>
             {preview.snapshot.activeTopics[0] ? (
               <>
                 <Text>
                   {preview.snapshot.activeTopics[0].topicTitle} ·{' '}
-                  {preview.snapshot.activeTopics[0].readingCount} Readings
+                  {preview.snapshot.activeTopics[0].readingCount} {t('insights.metrics.readings')}
                 </Text>
                 <ReadingTraceLinks
                   readingIds={preview.snapshot.activeTopics[0].readingIds}
@@ -185,16 +194,18 @@ export default function ReviewsScreen() {
                 />
               </>
             ) : (
-              <Text variant="muted">这个周期还没有正式 Reading。</Text>
+              <Text variant="muted">{t('reviews.noReadings')}</Text>
             )}
           </View>
           <View style={styles.card}>
-            <Text variant="subtitle">最常出现的牌</Text>
+            <Text variant="subtitle">{t('reviews.topCards')}</Text>
             {preview.snapshot.topCards[0] ? (
               <>
                 <Text>
-                  {preview.snapshot.topCards[0].tarotCard.name_zh} ·{' '}
-                  {preview.snapshot.topCards[0].totalCount} 次
+                  {t('reviews.cardCount', {
+                    card: readingCopyCardName(preview.snapshot.topCards[0].tarotCard, language),
+                    count: preview.snapshot.topCards[0].totalCount,
+                  })}
                 </Text>
                 <ReadingTraceLinks
                   readingIds={preview.snapshot.topCards[0].readingIds}
@@ -202,27 +213,27 @@ export default function ReviewsScreen() {
                 />
               </>
             ) : (
-              <Text variant="muted">当前没有可统计的牌。</Text>
+              <Text variant="muted">{t('reviews.noCards')}</Text>
             )}
           </View>
           <TextInput
-            accessibilityLabel="个人总结"
+            accessibilityLabel={t('reviews.summaryAccessibility')}
             multiline
             maxLength={RECORD_TEXT_MAX_LENGTH}
             value={summary}
             onChangeText={setSummary}
-            placeholder="写下你自己的事实性回顾（可选）"
+            placeholder={t('reviews.summaryPlaceholder')}
             placeholderTextColor={theme.colors.textMuted}
             style={[styles.input, styles.summary]}
           />
           {existingId ? (
             <Button
-              label="打开已保存回顾"
+              label={t('reviews.openSaved')}
               onPress={() => router.push(reviewDetailRoute(existingId))}
             />
           ) : (
             <Button
-              label={submitting ? '正在保存…' : '保存 Review'}
+              label={submitting ? t('reviews.saving') : t('reviews.save')}
               disabled={submitting}
               onPress={() => void save()}
             />
@@ -230,11 +241,11 @@ export default function ReviewsScreen() {
         </>
       ) : null}
       <View style={styles.card}>
-        <Text variant="subtitle">已保存回顾</Text>
-        {listLoading ? <Text accessibilityRole="progressbar">正在加载…</Text> : null}
+        <Text variant="subtitle">{t('reviews.saved')}</Text>
+        {listLoading ? <Text accessibilityRole="progressbar">{t('reviews.listLoading')}</Text> : null}
         {listError ? <Text accessibilityLiveRegion="polite">{listError}</Text> : null}
         {!listLoading && reviews.length === 0 ? (
-          <Text variant="muted">还没有已保存的回顾。</Text>
+          <Text variant="muted">{t('reviews.noneSaved')}</Text>
         ) : (
           reviews.map((review) => (
             <Pressable
@@ -244,11 +255,12 @@ export default function ReviewsScreen() {
               style={styles.saved}
             >
               <Text>
-                {review.reviewType === 'weekly' ? 'Weekly' : 'Monthly'} ·{' '}
+                {review.reviewType === 'weekly' ? t('reviews.weekly') : t('reviews.monthly')} ·{' '}
                 {review.periodStart.slice(0, 10)}
               </Text>
               <Text variant="muted">
-                {review.readingCount} Readings · {review.cardCount} Cards
+                {review.readingCount} {t('insights.metrics.readings')} · {review.cardCount}{' '}
+                {t('insights.metrics.cards')}
               </Text>
             </Pressable>
           ))

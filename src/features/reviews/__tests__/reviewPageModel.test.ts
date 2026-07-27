@@ -29,6 +29,8 @@ describe('Review page model', () => {
     expect(periodStatusLabel(period)).toBe('当前周期进行中');
     expect(signedDelta(2)).toBe('增加 +2');
     expect(signedDelta(-1)).toBe('减少 -1');
+    expect(periodStatusLabel(period, 'en')).toBe('Current period in progress');
+    expect(signedDelta(2, 'en')).toBe('Increase +2');
   });
   it('builds Reading-independent Review detail navigation', () => {
     expect(reviewDetailRoute('review')).toBe('/reviews/review');

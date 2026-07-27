@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Alert, View } from 'react-native';
 import {
   GlassPanel,
@@ -12,17 +13,21 @@ import {
   addFollowUpCalendarDays,
   formatFollowUpDate,
 } from '../../src/features/followups/followUpDate';
-import { outcomeLabels } from '../../src/features/followups/followUpPresentation';
+import { followUpOutcomeLabel } from '../../src/features/followups/followUpPresentation';
 import { reversalStateLabel } from '../../src/features/draw/reversalPresentation';
+import { readingCopyCardName } from '../../src/features/draw/copyReadingPrompt';
 import { useFollowUpDetail } from '../../src/features/followups/useFollowUps';
 import { followUpRepository } from '../../src/repositories/repositoryFactory';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 
 const first = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
 
 export default function FollowUpDetailScreen() {
   const router = useRouter();
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const id = first(useLocalSearchParams<{ followUpId?: string | string[] }>().followUpId);
   const { data, loading, error, reload } = useFollowUpDetail(id);
   const [acting, setActing] = useState(false);
@@ -32,21 +37,21 @@ export default function FollowUpDetailScreen() {
   if (loading)
     return (
       <Screen>
-        <Text accessibilityRole="progressbar">正在加载回顾…</Text>
+        <Text accessibilityRole="progressbar">{t('followUps.detail.loading')}</Text>
       </Screen>
     );
   if (error)
     return (
       <Screen>
         <Text>{error}</Text>
-        <Button label="重试" onPress={() => void reload()} />
+        <Button label={t('followUps.detail.retry')} onPress={() => void reload()} />
       </Screen>
     );
   if (!data)
     return (
       <Screen>
-        <Text variant="subtitle">找不到这条回顾</Text>
-        <Button label="返回列表" onPress={() => router.replace('/followups')} />
+        <Text variant="subtitle">{t('followUps.detail.missing')}</Text>
+        <Button label={t('followUps.detail.backList')} onPress={() => router.replace('/followups')} />
       </Screen>
     );
 
@@ -56,8 +61,8 @@ export default function FollowUpDetailScreen() {
     try {
       await followUpRepository.deleteFollowUp(data.followUp.id);
       router.replace('/followups');
-    } catch (value) {
-      setActionError(value instanceof Error ? value.message : '暂时无法删除回顾。');
+    } catch {
+      setActionError(t('followUps.detail.deleteError'));
     } finally {
       setActing(false);
     }
@@ -70,56 +75,78 @@ export default function FollowUpDetailScreen() {
         data.followUp.id,
         addFollowUpCalendarDays(new Date().toISOString(), timezone, days),
       );
-    } catch (value) {
-      setActionError(value instanceof Error ? value.message : '暂时无法稍后提醒。');
+    } catch {
+      setActionError(t('followUps.detail.snoozeError'));
     } finally {
       setActing(false);
     }
   };
   const confirmDelete = () =>
-    Alert.alert('删除这条回顾？', '原 Reading 和其他回顾不会被删除。', [
-      { text: '取消', style: 'cancel' },
-      { text: '删除回顾', style: 'destructive', onPress: () => void remove() },
+    Alert.alert(t('followUps.detail.deleteTitle'), t('followUps.detail.deleteMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('followUps.detail.delete'), style: 'destructive', onPress: () => void remove() },
     ]);
 
   return (
     <Screen maxWidth={840} scroll>
       <MysticHeader
         onBack={() => router.back()}
-        subtitle="这是你对后来情况的记录，不是系统对塔罗准确性的判断。"
-        title="当前回顾"
+        subtitle={t('followUps.detail.subtitle')}
+        title={t('followUps.detail.title')}
       />
       <GlassPanel>
-        <Text variant="subtitle">当时的记录</Text>
+        <Text variant="subtitle">{t('followUps.detail.original')}</Text>
         <Text>{data.reading.question_text}</Text>
         <Text variant="muted">
           {formatFollowUpDate(
             data.reading.reading.reading_at,
             data.reading.reading.reading_timezone,
+            language,
           )}
         </Text>
         {data.reading.cards.map(({ reading_card: card, tarot_card: tarot }) => (
           <Text key={card.id}>
-            {card.position_order}. {tarot?.name_zh ?? '未选牌'} ·{' '}
-            {reversalStateLabel(card.orientation, card.reversalVariant)}
+            {card.position_order}.{' '}
+            {tarot ? readingCopyCardName(tarot, language) : t('followUps.detail.noCard')} ·{' '}
+            {reversalStateLabel(card.orientation, card.reversalVariant, language)}
           </Text>
         ))}
-        <Text>当时的总体解读：{data.reading.reading.interpretation ?? '未填写'}</Text>
-        <Text>当时的后续反馈：{data.reading.reading.reality_feedback ?? '未填写'}</Text>
+        <Text>
+          {t('followUps.detail.overall', {
+            value: data.reading.reading.interpretation ?? t('followUps.detail.notProvided'),
+          })}
+        </Text>
+        <Text>
+          {t('followUps.detail.feedback', {
+            value: data.reading.reading.reality_feedback ?? t('followUps.detail.notProvided'),
+          })}
+        </Text>
       </GlassPanel>
       <GlassPanel variant="elevated">
-        <Text variant="subtitle">后来发生的情况</Text>
-        <Text>计划回顾：{formatFollowUpDate(data.followUp.scheduledFor, timezone)}</Text>
+        <Text variant="subtitle">{t('followUps.detail.later')}</Text>
+        <Text>
+          {t('followUps.detail.scheduled', {
+            date: formatFollowUpDate(data.followUp.scheduledFor, timezone, language),
+          })}
+        </Text>
         {data.followUp.reviewedAt ? (
-          <Text>实际回顾：{formatFollowUpDate(data.followUp.reviewedAt, timezone)}</Text>
+          <Text>
+            {t('followUps.detail.reviewed', {
+              date: formatFollowUpDate(data.followUp.reviewedAt, timezone, language),
+            })}
+          </Text>
         ) : null}
-        <Text>{data.followUp.outcome ? outcomeLabels[data.followUp.outcome] : '仍待回顾'}</Text>
-        <Text>{data.followUp.reflection ?? '尚未填写当前回顾。'}</Text>
+        <Text>
+          {data.followUp.outcome
+            ? followUpOutcomeLabel(data.followUp.outcome, language)
+            : t('followUps.detail.pending')}
+        </Text>
+        <Text>{data.followUp.reflection ?? t('followUps.detail.emptyReflection')}</Text>
       </GlassPanel>
       {data.followUp.status === 'scheduled' ? (
         <>
           <Button
-            label="完成回顾"
+            label={t('followUps.detail.complete')}
             disabled={acting}
             onPress={() =>
               router.push({
@@ -129,10 +156,10 @@ export default function FollowUpDetailScreen() {
             }
           />
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-            <Button label="7 天后提醒" disabled={acting} onPress={() => void snooze(7)} />
-            <Button label="30 天后提醒" disabled={acting} onPress={() => void snooze(30)} />
+            <Button label={t('followUps.card.snooze7')} disabled={acting} onPress={() => void snooze(7)} />
+            <Button label={t('followUps.card.snooze30')} disabled={acting} onPress={() => void snooze(30)} />
             <Button
-              label="自定义日期"
+              label={t('followUps.detail.custom')}
               disabled={acting}
               onPress={() =>
                 router.push({
@@ -145,7 +172,7 @@ export default function FollowUpDetailScreen() {
         </>
       ) : (
         <Button
-          label="编辑当前回顾"
+          label={t('followUps.detail.edit')}
           disabled={acting}
           onPress={() =>
             router.push({ pathname: '/followups/edit', params: { followUpId: data.followUp.id } })
@@ -153,7 +180,7 @@ export default function FollowUpDetailScreen() {
         />
       )}
       <Button
-        label="返回原 Reading"
+        label={t('followUps.detail.reading')}
         onPress={() =>
           router.push({
             pathname: '/readings/[readingId]',
@@ -161,7 +188,7 @@ export default function FollowUpDetailScreen() {
           })
         }
       />
-      <Button label="删除回顾" disabled={acting} onPress={confirmDelete} variant="destructive" />
+      <Button label={t('followUps.detail.delete')} disabled={acting} onPress={confirmDelete} variant="destructive" />
       {actionError ? (
         <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.danger }}>
           {actionError}

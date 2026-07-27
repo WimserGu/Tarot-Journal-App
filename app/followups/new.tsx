@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { TextInput, View } from 'react-native';
 import {
   GlassPanel,
@@ -22,6 +23,7 @@ const first = (value: string | string[] | undefined) => (Array.isArray(value) ? 
 
 export default function NewFollowUpScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const { theme } = useAppTheme();
   const readingId = first(useLocalSearchParams<{ readingId?: string | string[] }>().readingId);
   const { data, is_loading: loading } = useReadingDetail(readingId);
@@ -33,14 +35,14 @@ export default function NewFollowUpScreen() {
   if (loading)
     return (
       <Screen>
-        <Text accessibilityRole="progressbar">正在加载原记录…</Text>
+        <Text accessibilityRole="progressbar">{t('followUps.new.loading')}</Text>
       </Screen>
     );
   if (!data)
     return (
       <Screen>
-        <Text variant="subtitle">找不到原 Reading</Text>
-        <Button label="返回" onPress={() => router.back()} />
+        <Text variant="subtitle">{t('followUps.new.missing')}</Text>
+        <Button label={t('followUps.common.back')} onPress={() => router.back()} />
       </Screen>
     );
 
@@ -67,8 +69,8 @@ export default function NewFollowUpScreen() {
         scheduledFor,
       });
       router.replace({ pathname: '/followups/[followUpId]', params: { followUpId: created.id } });
-    } catch (value) {
-      setError(value instanceof Error ? value.message : '暂时无法安排回顾。');
+    } catch {
+      setError(t('followUps.new.error'));
     } finally {
       setSubmitting(false);
     }
@@ -78,31 +80,31 @@ export default function NewFollowUpScreen() {
     <Screen maxWidth={720} scroll>
       <MysticHeader
         onBack={() => router.back()}
-        subtitle={`日期以原 Reading 的 ${data.reading.reading_timezone} 当地日历计算。`}
-        title="安排回顾"
+        subtitle={t('followUps.new.subtitle', { timezone: data.reading.reading_timezone })}
+        title={t('followUps.new.title')}
       />
       <GlassPanel variant="elevated">
         <Text variant="sectionTitle">{data.question_text}</Text>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
           <Button
-            label="7 天后"
+            label={t('followUps.new.after7')}
             onPress={() => setChoice('7')}
             variant={choice === '7' ? 'primary' : 'secondary'}
           />
           <Button
-            label="30 天后"
+            label={t('followUps.new.after30')}
             onPress={() => setChoice('30')}
             variant={choice === '30' ? 'primary' : 'secondary'}
           />
           <Button
-            label="自定义日期"
+            label={t('followUps.new.custom')}
             onPress={() => setChoice('custom')}
             variant={choice === 'custom' ? 'primary' : 'secondary'}
           />
         </View>
         {choice === 'custom' ? (
           <View style={{ gap: theme.spacing.xs }}>
-            <Text nativeID="custom-date-label">回顾日期（YYYY-MM-DD）</Text>
+            <Text nativeID="custom-date-label">{t('followUps.new.date')}</Text>
             <TextInput
               accessibilityLabelledBy="custom-date-label"
               autoCapitalize="none"
@@ -122,16 +124,25 @@ export default function NewFollowUpScreen() {
             />
           </View>
         ) : (
-          <Text>计划日期：{followUpDateInputValue(preview!, data.reading.reading_timezone)}</Text>
+          <Text>
+            {t('followUps.new.planned', {
+              date: followUpDateInputValue(preview!, data.reading.reading_timezone),
+            })}
+          </Text>
         )}
-        <Text variant="muted">创建提醒时不需要填写结果；同一 Reading 可以安排多次回顾。</Text>
+        <Text variant="muted">{t('followUps.new.description')}</Text>
         {error ? (
           <Text accessibilityLiveRegion="polite" style={{ color: theme.colors.danger }}>
             {error}
           </Text>
         ) : null}
-        <Button label="保存回顾提醒" loading={submitting} onPress={() => void submit()} />
-        <Button label="取消" disabled={submitting} onPress={() => router.back()} variant="ghost" />
+        <Button label={t('followUps.new.save')} loading={submitting} onPress={() => void submit()} />
+        <Button
+          label={t('followUps.common.cancel')}
+          disabled={submitting}
+          onPress={() => router.back()}
+          variant="ghost"
+        />
       </GlassPanel>
     </Screen>
   );

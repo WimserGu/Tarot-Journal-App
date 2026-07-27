@@ -1,4 +1,7 @@
 import type { FollowUpOutcome } from '../../domain/types';
+import type { AppLanguage } from '../../i18n/languagePreference';
+import en from '../../i18n/locales/en.json';
+import zhCN from '../../i18n/locales/zh-CN.json';
 import type { FollowUpDueState } from './followUpTypes';
 
 export const outcomeLabels: Record<FollowUpOutcome, string> = {
@@ -14,3 +17,19 @@ export const dueStateLabels: Record<FollowUpDueState, string> = {
   upcoming: '即将回顾',
   completed: '已完成',
 };
+
+export function followUpOutcomeLabel(
+  outcome: FollowUpOutcome,
+  language: AppLanguage = 'zh-CN',
+): string {
+  const copy = language === 'en' ? en.followUps.outcomes : zhCN.followUps.outcomes;
+  return copy[outcome];
+}
+
+export function followUpDueStateLabel(
+  state: FollowUpDueState,
+  language: AppLanguage = 'zh-CN',
+): string {
+  const copy = language === 'en' ? en.followUps.dueStates : zhCN.followUps.dueStates;
+  return copy[state];
+}

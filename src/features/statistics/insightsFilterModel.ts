@@ -1,4 +1,7 @@
 import type { StatisticsFilter } from './statisticsTypes';
+import type { AppLanguage } from '../../i18n/languagePreference';
+import en from '../../i18n/locales/en.json';
+import zhCN from '../../i18n/locales/zh-CN.json';
 
 export const INSIGHTS_VIEWS = [
   { id: 'overview', label: '概览' },
@@ -50,15 +53,22 @@ export function insightsFilterSummary(
   filter: StatisticsFilter,
   topicTitle: string | undefined,
   questionTagLabel?: string,
+  language: AppLanguage = 'zh-CN',
 ): string {
-  const topic = topicTitle ?? '全部 Topic';
+  const copy = language === 'en' ? en.insights.filters : zhCN.insights.filters;
+  const topic = topicTitle ?? copy.allTopics;
   const questionTag =
     filter.questionTagId === undefined
-      ? '全部问题标签'
-      : (questionTagLabel ?? (filter.questionTagId === null ? '未分类' : '已选问题标签'));
+      ? copy.allQuestionTags
+      : (questionTagLabel ??
+        (filter.questionTagId === null ? copy.uncategorized : copy.selectedQuestionTag));
   const range =
     filter.dateFrom || filter.dateTo
-      ? `${filter.dateFrom ?? '不限'} 至 ${filter.dateTo ?? '不限'}`
-      : '全部时间';
-  return `${topic} · ${questionTag} · ${range} · ${filter.includeDrafts ? '包含草稿' : '不含草稿'}`;
+      ? `${filter.dateFrom ?? copy.unbounded} ${copy.rangeSeparator} ${
+          filter.dateTo ?? copy.unbounded
+        }`
+      : copy.allTime;
+  return `${topic} · ${questionTag} · ${range} · ${
+    filter.includeDrafts ? copy.includeDrafts : copy.excludeDrafts
+  }`;
 }

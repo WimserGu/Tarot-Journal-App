@@ -1,4 +1,5 @@
 import { useEffect, useState, type PropsWithChildren } from 'react';
+import { useTranslation } from 'react-i18next';
 import { useLocalSearchParams, useRouter, type Href } from 'expo-router';
 import { Alert, StyleSheet, TextInput, View } from 'react-native';
 import {
@@ -16,11 +17,15 @@ import { reviewRepository } from '@/repositories/repositoryFactory';
 import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { RECORD_TEXT_MAX_LENGTH } from '@/domain/recordText';
+import { normalizeLanguage } from '@/i18n/languagePreference';
+import { readingCopyCardName } from '@/features/draw/copyReadingPrompt';
 
 export default function ReviewDetailScreen() {
   const router = useRouter();
   const styles = useReviewDetailStyles();
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const { reviewId } = useLocalSearchParams<{ reviewId: string }>();
   const [review, setReview] = useState<Review | null>(null);
   const [summary, setSummary] = useState('');
@@ -39,14 +44,14 @@ export default function ReviewDetailScreen() {
         setReview(value);
         setSummary(value?.personalSummary ?? '');
         setChanged(value ? await reviewCoordinator.hasSourceChanged(value) : false);
-        setError(value ? null : '未找到这条 Review。');
+        setError(value ? null : t('reviews.errors.notFound'));
       })
-      .catch(() => active && setError('无法加载 Review。'))
+      .catch(() => active && setError(t('reviews.errors.load')))
       .finally(() => active && setLoading(false));
     return () => {
       active = false;
     };
-  }, [reviewId]);
+  }, [reviewId, t]);
 
   const saveSummary = async () => {
     if (!review || submitting) return;
@@ -55,7 +60,7 @@ export default function ReviewDetailScreen() {
     try {
       setReview(await reviewRepository.updateSummary(review.id, summary || null));
     } catch {
-      setError('保存失败；你的总结仍保留在表单中。');
+      setError(t('reviews.errors.saveSummary'));
     } finally {
       setSubmitting(false);
     }
@@ -68,22 +73,22 @@ export default function ReviewDetailScreen() {
       setReview(await reviewCoordinator.regenerate(review));
       setChanged(false);
     } catch {
-      setError('无法重新生成统计，已保存快照和总结没有改变。');
+      setError(t('reviews.errors.regenerate'));
     } finally {
       setSubmitting(false);
     }
   };
   const confirmDelete = () =>
     review &&
-    Alert.alert('删除 Review？', '只会删除这条 Review，不会删除 Reading、Topic、固定问题或牌。', [
-      { text: '取消', style: 'cancel' },
+    Alert.alert(t('reviews.detail.deleteTitle'), t('reviews.detail.deleteMessage'), [
+      { text: t('common.cancel'), style: 'cancel' },
       {
-        text: '删除',
+        text: t('reviews.detail.deleteConfirm'),
         style: 'destructive',
         onPress: () =>
           void reviewRepository.deleteReview(review.id).then(
             () => router.replace('/reviews' as Href),
-            () => setError('无法删除 Review。'),
+            () => setError(t('reviews.errors.delete')),
           ),
       },
     ]);
@@ -92,32 +97,35 @@ export default function ReviewDetailScreen() {
   if (loading)
     return (
       <Screen>
-        <Text accessibilityRole="progressbar">正在加载 Review…</Text>
+        <Text accessibilityRole="progressbar">{t('reviews.detail.loading')}</Text>
       </Screen>
     );
   if (!review)
     return (
       <Screen>
-        <Text accessibilityLiveRegion="polite">{error ?? '未找到 Review。'}</Text>
-        <Button label="返回 Review 列表" onPress={() => router.replace('/reviews' as Href)} />
+        <Text accessibilityLiveRegion="polite">{error ?? t('reviews.errors.notFound')}</Text>
+        <Button label={t('reviews.detail.back')} onPress={() => router.replace('/reviews' as Href)} />
       </Screen>
     );
   const snapshot = review.statisticsSnapshot;
   return (
     <Screen maxWidth={920} scroll>
       <MysticHeader
-        eyebrow={review.reviewType === 'weekly' ? 'Weekly Review' : 'Monthly Review'}
+        eyebrow={review.reviewType === 'weekly' ? t('reviews.weekly') : t('reviews.monthly')}
         onBack={() => router.back()}
-        title={formatReviewPeriod(review)}
+        title={formatReviewPeriod(review, language)}
       />
       <Text>
-        {review.timezone} · {review.status === 'in_progress' ? '当前周期进行中' : '完整历史周期'}
+        {review.timezone} ·{' '}
+        {review.status === 'in_progress' ? t('reviews.inProgress') : t('reviews.completePeriod')}
       </Text>
       {changed ? (
         <View style={styles.notice}>
-          <Text>来源数据自快照生成后发生了变化。已保存统计不会自动覆盖。</Text>
+          <Text>{t('reviews.detail.sourceChanged')}</Text>
           <Button
-            label={submitting ? '正在重新生成…' : '重新生成统计'}
+            label={
+              submitting ? t('reviews.detail.regenerating') : t('reviews.detail.regenerate')
+            }
             disabled={submitting}
             onPress={() => void regenerate()}
           />
@@ -125,15 +133,15 @@ export default function ReviewDetailScreen() {
       ) : null}
       {error ? <Text accessibilityLiveRegion="polite">{error}</Text> : null}
       <View style={styles.metrics}>
-        <Metric label="Readings" value={snapshot.current.readingCount.count} />
-        <Metric label="Cards" value={snapshot.current.cardCount.count} />
+        <Metric label={t('insights.metrics.readings')} value={snapshot.current.readingCount.count} />
+        <Metric label={t('insights.metrics.cards')} value={snapshot.current.cardCount.count} />
       </View>
-      <Section title="最活跃 Topic">
+      <Section title={t('reviews.activeTopics')}>
         {snapshot.activeTopics[0] ? (
           <>
             <Text>
               {snapshot.activeTopics[0].topicTitle} · {snapshot.activeTopics[0].readingCount}{' '}
-              Readings
+              {t('insights.metrics.readings')}
             </Text>
             <ReadingTraceLinks
               readingIds={snapshot.activeTopics[0].readingIds}
@@ -141,53 +149,71 @@ export default function ReviewDetailScreen() {
             />
           </>
         ) : (
-          <Text variant="muted">这个周期还没有正式 Reading。</Text>
+          <Text variant="muted">{t('reviews.noReadings')}</Text>
         )}
       </Section>
-      <Section title="最常出现的牌">
+      <Section title={t('reviews.topCards')}>
         {snapshot.topCards.length === 0 ? (
-          <Text variant="muted">当前没有可统计的牌。</Text>
+          <Text variant="muted">{t('reviews.noCards')}</Text>
         ) : (
           snapshot.topCards.slice(0, 5).map((card) => (
             <View key={card.tarotCard.id} style={styles.item}>
               <Text>
-                {card.tarotCard.name_zh} · {card.totalCount} 次 · 正位 {card.uprightCount} · 逆位{' '}
-                {card.reversedCount}
+                {t('reviews.cardCount', {
+                  card: readingCopyCardName(card.tarotCard, language),
+                  count: card.totalCount,
+                })}{' '}
+                · {t('insights.cards.directions', {
+                  left: card.leftCount,
+                  reversed: card.ordinaryReversedCount,
+                  right: card.rightCount,
+                  upright: card.uprightCount,
+                })}
               </Text>
               <ReadingTraceLinks readingIds={card.readingIds} onOpen={openReading} />
             </View>
           ))
         )}
       </Section>
-      <Section title="历史首次出现">
+      <Section title={t('reviews.detail.firstAppearances')}>
         {snapshot.firstEverCards.length === 0 ? (
-          <Text variant="muted">这个周期没有历史首次出现的牌。</Text>
+          <Text variant="muted">{t('reviews.detail.noFirstAppearances')}</Text>
         ) : (
           snapshot.firstEverCards.map((card) => (
             <View key={card.tarotCard.id} style={styles.item}>
               <Text>
-                {card.tarotCard.name_zh} · 本周期 {card.appearanceCountInPeriod} 次
+                {t('reviews.detail.firstAppearance', {
+                  card: readingCopyCardName(card.tarotCard, language),
+                  count: card.appearanceCountInPeriod,
+                })}
               </Text>
               <ReadingTraceLinks readingIds={card.readingIds} onOpen={openReading} />
             </View>
           ))
         )}
       </Section>
-      <Section title="与上一周期比较">
+      <Section title={t('reviews.detail.comparison')}>
         <Text>
-          Readings：
-          {signedDelta(snapshot.current.readingCount.count - snapshot.previous.readingCount.count)}
+          {t('insights.metrics.readings')}:{' '}
+          {signedDelta(
+            snapshot.current.readingCount.count - snapshot.previous.readingCount.count,
+            language,
+          )}
         </Text>
         <Text>
-          Cards：{signedDelta(snapshot.current.cardCount.count - snapshot.previous.cardCount.count)}
+          {t('insights.metrics.cards')}:{' '}
+          {signedDelta(
+            snapshot.current.cardCount.count - snapshot.previous.cardCount.count,
+            language,
+          )}
         </Text>
         {snapshot.previous.readingCount.count === 0 ? (
-          <Text variant="muted">上一周期没有可比较的记录。</Text>
+          <Text variant="muted">{t('reviews.detail.noPrevious')}</Text>
         ) : null}
         {snapshot.largestIncreases.map((item) => (
           <View key={`up-${item.tarotCard.id}`} style={styles.item}>
             <Text>
-              {item.tarotCard.name_zh}：{signedDelta(item.absoluteDelta)}
+              {readingCopyCardName(item.tarotCard, language)}: {signedDelta(item.absoluteDelta, language)}
             </Text>
             <ReadingTraceLinks readingIds={item.currentSourceReadingIds} onOpen={openReading} />
           </View>
@@ -195,21 +221,24 @@ export default function ReviewDetailScreen() {
         {snapshot.largestDecreases.map((item) => (
           <View key={`down-${item.tarotCard.id}`} style={styles.item}>
             <Text>
-              {item.tarotCard.name_zh}：{signedDelta(item.absoluteDelta)}
+              {readingCopyCardName(item.tarotCard, language)}: {signedDelta(item.absoluteDelta, language)}
             </Text>
             <ReadingTraceLinks readingIds={item.previousSourceReadingIds} onOpen={openReading} />
           </View>
         ))}
       </Section>
-      <Section title="新增出现 / 未再出现">
+      <Section title={t('reviews.detail.newAndMissing')}>
         {snapshot.newlyAppearingCards.length === 0 &&
         snapshot.noLongerAppearingCards.length === 0 ? (
-          <Text variant="muted">当前数据不足以形成这两类变化。</Text>
+          <Text variant="muted">{t('reviews.detail.insufficient')}</Text>
         ) : null}
         {snapshot.newlyAppearingCards.map((item) => (
           <View key={`new-${item.tarotCard.id}`} style={styles.item}>
             <Text>
-              {item.tarotCard.name_zh} · 新增出现 {item.currentCount} 次
+              {t('reviews.detail.newAppearance', {
+                card: readingCopyCardName(item.tarotCard, language),
+                count: item.currentCount,
+              })}
             </Text>
             <ReadingTraceLinks readingIds={item.currentSourceReadingIds} onOpen={openReading} />
           </View>
@@ -217,43 +246,53 @@ export default function ReviewDetailScreen() {
         {snapshot.noLongerAppearingCards.map((item) => (
           <View key={`gone-${item.tarotCard.id}`} style={styles.item}>
             <Text>
-              {item.tarotCard.name_zh} · 本周期未再出现（上一周期 {item.previousCount} 次）
+              {t('reviews.detail.missingAppearance', {
+                card: readingCopyCardName(item.tarotCard, language),
+                count: item.previousCount,
+              })}
             </Text>
             <ReadingTraceLinks readingIds={item.previousSourceReadingIds} onOpen={openReading} />
           </View>
         ))}
       </Section>
-      <Section title="花色变化">
+      <Section title={t('reviews.detail.suitChanges')}>
         {(['wands', 'cups', 'swords', 'pentacles'] as const).map((suit) => {
           const value = snapshot.suitChanges[suit];
           return (
             <View key={suit} style={styles.item}>
               <Text>
-                {suit}：{value.previousCount} → {value.currentCount}，
-                {signedDelta(value.absoluteDelta)}
+                {t(`insights.overview.${suit}`)}: {value.previousCount} → {value.currentCount},{' '}
+                {signedDelta(value.absoluteDelta, language)}
               </Text>
               <ReadingTraceLinks readingIds={value.currentSourceReadingIds} onOpen={openReading} />
             </View>
           );
         })}
       </Section>
-      <Section title="正逆位变化">
+      <Section title={t('reviews.detail.orientationChanges')}>
         {(['upright', 'reversed'] as const).map((orientation) => {
           const value = snapshot.orientationChanges[orientation];
           return (
             <View key={orientation} style={styles.item}>
               <Text>
-                {orientation}：{value.previousCount} → {value.currentCount}，比例变化{' '}
-                {(value.ratioDelta * 100).toFixed(1)}%
+                {t('reviews.detail.orientationChange', {
+                  current: value.currentCount,
+                  orientation:
+                    orientation === 'upright'
+                      ? t('insights.overview.upright')
+                      : t('insights.overview.reversed'),
+                  previous: value.previousCount,
+                  ratio: `${(value.ratioDelta * 100).toFixed(1)}%`,
+                })}
               </Text>
               <ReadingTraceLinks readingIds={value.currentSourceReadingIds} onOpen={openReading} />
             </View>
           );
         })}
       </Section>
-      <Section title="最常记录的固定问题">
+      <Section title={t('reviews.detail.topQuestions')}>
         {snapshot.topQuestions.length === 0 ? (
-          <Text variant="muted">这个周期没有固定问题记录。</Text>
+          <Text variant="muted">{t('reviews.detail.noQuestions')}</Text>
         ) : (
           snapshot.topQuestions.map((question) => (
             <View
@@ -261,20 +300,25 @@ export default function ReviewDetailScreen() {
               style={styles.item}
             >
               <Text>
-                {question.questionText} · {question.readingCount} 次
+                {t('reviews.detail.questionCount', {
+                  count: question.readingCount,
+                  question: question.questionText,
+                })}
               </Text>
               <ReadingTraceLinks readingIds={question.readingIds} onOpen={openReading} />
             </View>
           ))
         )}
       </Section>
-      <Section title="数据来源">
-        <Text>{review.sourceReadingIds.length} Readings</Text>
+      <Section title={t('reviews.detail.sources')}>
+        <Text>
+          {review.sourceReadingIds.length} {t('insights.metrics.readings')}
+        </Text>
         <ReadingTraceLinks readingIds={review.sourceReadingIds} onOpen={openReading} />
       </Section>
-      <Text variant="subtitle">我的总结</Text>
+      <Text variant="subtitle">{t('reviews.detail.mySummary')}</Text>
       <TextInput
-        accessibilityLabel="个人总结"
+        accessibilityLabel={t('reviews.summaryAccessibility')}
         multiline
         maxLength={RECORD_TEXT_MAX_LENGTH}
         value={summary}
@@ -283,11 +327,11 @@ export default function ReviewDetailScreen() {
         style={styles.summary}
       />
       <Button
-        label={submitting ? '正在保存…' : '保存总结'}
+        label={submitting ? t('reviews.saving') : t('reviews.detail.saveSummary')}
         disabled={submitting}
         onPress={() => void saveSummary()}
       />
-      <Button label="删除 Review" onPress={confirmDelete} />
+      <Button label={t('reviews.detail.delete')} onPress={confirmDelete} />
     </Screen>
   );
 }

@@ -1,3 +1,5 @@
+import type { AppLanguage } from '../../i18n/languagePreference';
+
 export type CalendarDay = {
   date: string;
   day: number;
@@ -32,8 +34,17 @@ export function shiftCalendarMonth(value: Date, offset: number): Date {
   return new Date(value.getFullYear(), value.getMonth() + offset, 1, 12);
 }
 
-export function calendarMonthTitle(value: Date): string {
-  return `${value.getFullYear()} 年 ${value.getMonth() + 1} 月`;
+export function calendarMonthTitle(
+  value: Date,
+  language: AppLanguage = 'zh-CN',
+): string {
+  if (language === 'zh-CN') {
+    return `${value.getFullYear()} 年 ${value.getMonth() + 1} 月`;
+  }
+  return new Intl.DateTimeFormat(language, {
+    year: 'numeric',
+    month: 'long',
+  }).format(value);
 }
 
 export function calendarMonthGrid(value: Date): (CalendarDay | null)[] {

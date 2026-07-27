@@ -1,8 +1,10 @@
 import { View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 import { GlassPanel, MoonButton as Button, MysticText as Text } from '@/components/mystic';
 import { useAppTheme } from '@/theme/useAppTheme';
 import { formatFollowUpDate } from '../followUpDate';
-import { dueStateLabels, outcomeLabels } from '../followUpPresentation';
+import { followUpDueStateLabel, followUpOutcomeLabel } from '../followUpPresentation';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 import type { ReadingFollowUpListItem } from '../followUpTypes';
 
 export function FollowUpListCard({
@@ -21,23 +23,41 @@ export function FollowUpListCard({
   onSnooze30?: () => void;
 }) {
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   return (
     <GlassPanel>
-      <Text variant="eyebrow">{dueStateLabels[item.dueState]}</Text>
+      <Text variant="eyebrow">{followUpDueStateLabel(item.dueState, language)}</Text>
       <Text variant="subtitle">{item.questionText}</Text>
       <Text variant="muted">
-        原记录：{formatFollowUpDate(item.readingAt, item.readingTimezone)}
+        {t('followUps.card.original', {
+          date: formatFollowUpDate(item.readingAt, item.readingTimezone, language),
+        })}
       </Text>
-      <Text>计划回顾：{formatFollowUpDate(item.followUp.scheduledFor, timezone)}</Text>
-      {item.followUp.outcome ? <Text>{outcomeLabels[item.followUp.outcome]}</Text> : null}
+      <Text>
+        {t('followUps.card.scheduled', {
+          date: formatFollowUpDate(item.followUp.scheduledFor, timezone, language),
+        })}
+      </Text>
+      {item.followUp.outcome ? (
+        <Text>{followUpOutcomeLabel(item.followUp.outcome, language)}</Text>
+      ) : null}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
         <Button
-          label={item.followUp.status === 'completed' ? '查看回顾' : '完成回顾'}
+          label={
+            item.followUp.status === 'completed'
+              ? t('followUps.card.view')
+              : t('followUps.card.complete')
+          }
           onPress={onOpen}
         />
-        <Button label="返回原记录" onPress={onReading} variant="secondary" />
-        {onSnooze7 ? <Button label="7 天后提醒" onPress={onSnooze7} variant="ghost" /> : null}
-        {onSnooze30 ? <Button label="30 天后提醒" onPress={onSnooze30} variant="ghost" /> : null}
+        <Button label={t('followUps.card.reading')} onPress={onReading} variant="secondary" />
+        {onSnooze7 ? (
+          <Button label={t('followUps.card.snooze7')} onPress={onSnooze7} variant="ghost" />
+        ) : null}
+        {onSnooze30 ? (
+          <Button label={t('followUps.card.snooze30')} onPress={onSnooze30} variant="ghost" />
+        ) : null}
       </View>
     </GlassPanel>
   );

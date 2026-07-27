@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { TopicListItem } from '../topics/topicRepository';
 import { statisticsRepository, type StatisticsRepository } from './statisticsRepository';
 import type { StatisticsReading } from './statisticsTypes';
 
 export function useStatisticsData(repository: StatisticsRepository = statisticsRepository) {
+  const { t } = useTranslation();
   const [readings, setReadings] = useState<StatisticsReading[]>([]);
   const [topics, setTopics] = useState<TopicListItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -19,11 +21,11 @@ export function useStatisticsData(repository: StatisticsRepository = statisticsR
       setReadings(nextReadings);
       setTopics(nextTopics);
     } catch {
-      setError('暂时无法加载统计数据。');
+      setError(t('insights.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [repository]);
+  }, [repository, t]);
   useEffect(() => {
     void load();
     return repository.subscribe(() => void load());

@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { MysticHeader, MysticScreen, MysticText as Text } from '@/components/mystic';
@@ -8,6 +9,7 @@ import { ReadingTraceLinks } from '@/features/statistics/components/ReadingTrace
 import { readingDetailRoute } from '@/features/statistics/statisticsPageModel';
 import { calculateStatistics } from '@/features/statistics/statisticsService';
 import { reversalStateLabel } from '@/features/draw/reversalPresentation';
+import { readingCopyCardName } from '@/features/draw/copyReadingPrompt';
 import { InsightsDatePickerModal } from '@/features/statistics/components/InsightsDatePickerModal';
 import {
   applyInsightsDatePreset,
@@ -24,6 +26,7 @@ import {
 import { useStatisticsData } from '@/features/statistics/useStatistics';
 import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage, type AppLanguage } from '@/i18n/languagePreference';
 
 type CardDirectionFilter = 'all' | 'upright' | 'reversed' | 'left' | 'right';
 type DatePickerField = 'from' | 'to';
@@ -39,8 +42,8 @@ function matchesCardDirection(
   return orientation === 'reversed' && reversalVariant === null;
 }
 
-function formatOccurrenceDate(value: string, timeZone: string): string {
-  return new Intl.DateTimeFormat('zh-CN', {
+function formatOccurrenceDate(value: string, timeZone: string, language: AppLanguage): string {
+  return new Intl.DateTimeFormat(language, {
     timeZone,
     year: 'numeric',
     month: 'long',
@@ -56,6 +59,8 @@ function useInsightsStyles() {
 
 export default function InsightsScreen() {
   const { styles, theme } = useInsightsStyles();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const router = useRouter();
   const { readings, topics, loading, error } = useStatisticsData();
   const [filter, setFilter] = useState<StatisticsFilter>(defaultStatisticsFilter);
@@ -94,7 +99,12 @@ export default function InsightsScreen() {
   const selectedQuestionTagLabel = questionTagOptions.find(
     (tag) => tag.questionTagId === filter.questionTagId,
   )?.label;
-  const filterSummary = insightsFilterSummary(filter, selectedTopicTitle, selectedQuestionTagLabel);
+  const filterSummary = insightsFilterSummary(
+    filter,
+    selectedTopicTitle,
+    selectedQuestionTagLabel,
+    language,
+  );
   const open = (id: string) => router.push(readingDetailRoute(id));
   const first = (ids: string[]) => (ids[0] ? () => open(ids[0]!) : undefined);
   const selectDatePreset = (preset: InsightsDatePreset) => {
@@ -104,7 +114,7 @@ export default function InsightsScreen() {
   const selectCard = (cardId: number) => {
     const card = result.cardStatistics.find((item) => item.tarotCard.id === cardId);
     setSelectedCardId(cardId);
-    setCardQuery(card?.tarotCard.name_zh ?? '');
+    setCardQuery(card ? readingCopyCardName(card.tarotCard, language) : '');
     setShowCardResults(false);
     setCardDirection('all');
     setInterpretedOnly(false);
@@ -113,23 +123,29 @@ export default function InsightsScreen() {
   return (
     <MysticScreen scroll maxWidth={1120}>
       <MysticHeader
-        eyebrow="Traceable Insights"
-        title="Insights"
-        subtitle="只描述历史记录；所有结论都可追溯到原始 Reading。"
+        eyebrow={t('insights.eyebrow')}
+        title={t('insights.title')}
+        subtitle={t('insights.subtitle')}
       />
       <Pressable
-        accessibilityLabel={filtersExpanded ? '收起 Insights 筛选' : '修改 Insights 筛选'}
+        accessibilityLabel={
+          filtersExpanded
+            ? t('insights.filters.collapseAccessibility')
+            : t('insights.filters.editAccessibility')
+        }
         accessibilityRole="button"
         accessibilityState={{ expanded: filtersExpanded }}
         onPress={() => setFiltersExpanded((current) => !current)}
         style={({ pressed }) => [styles.filterSummary, pressed ? styles.pressed : null]}
       >
         <View style={styles.filterSummaryCopy}>
-          <Text variant="muted">当前筛选</Text>
+          <Text variant="muted">{t('insights.filters.current')}</Text>
           <Text>{filterSummary}</Text>
         </View>
         <View style={styles.inlineAction}>
-          <Text style={styles.actionText}>{filtersExpanded ? '收起' : '修改筛选'}</Text>
+          <Text style={styles.actionText}>
+            {filtersExpanded ? t('insights.filters.collapse') : t('insights.filters.edit')}
+          </Text>
           <Ionicons
             color={theme.colors.primarySoft}
             name={filtersExpanded ? 'chevron-up' : 'chevron-down'}
@@ -139,13 +155,13 @@ export default function InsightsScreen() {
       </Pressable>
       {filtersExpanded ? (
         <View style={styles.card}>
-          <Text variant="subtitle">全局筛选</Text>
-          <Text variant="muted">筛选会同时应用到概览、单牌和趋势。</Text>
+          <Text variant="subtitle">{t('insights.filters.title')}</Text>
+          <Text variant="muted">{t('insights.filters.description')}</Text>
           <Text>Topic</Text>
           <View style={styles.wrap}>
             <FilterButton
               active={!filter.topicId}
-              label="全部 Topic"
+              label={t('insights.filters.allTopics')}
               onPress={() => {
                 setFilter((current) => ({
                   ...current,
@@ -169,12 +185,12 @@ export default function InsightsScreen() {
               />
             ))}
           </View>
-          <Text>问题标签</Text>
+          <Text>{t('insights.filters.questionTags')}</Text>
           {filter.topicId ? (
             <View style={styles.wrap}>
               <FilterButton
                 active={filter.questionTagId === undefined}
-                label="全部"
+                label={t('insights.filters.all')}
                 onPress={() => {
                   setFilter((current) => ({ ...current, questionTagId: undefined }));
                 }}
@@ -191,17 +207,17 @@ export default function InsightsScreen() {
               ))}
             </View>
           ) : (
-            <Text variant="muted">选择 Topic 后可按该 Topic 的问题标签筛选。</Text>
+            <Text variant="muted">{t('insights.filters.chooseTopic')}</Text>
           )}
-          <Text>时间范围</Text>
+          <Text>{t('insights.filters.range')}</Text>
           <View style={styles.wrap}>
             {(
               [
-                ['all', '全部'],
-                ['today', '今天'],
-                ['7days', '最近 7 天'],
-                ['30days', '最近 30 天'],
-                ['custom', '自定义'],
+                ['all', t('insights.filters.all')],
+                ['today', t('insights.filters.today')],
+                ['7days', t('insights.filters.last7')],
+                ['30days', t('insights.filters.last30')],
+                ['custom', t('insights.filters.custom')],
               ] as const
             ).map(([preset, label]) => (
               <FilterButton
@@ -215,19 +231,23 @@ export default function InsightsScreen() {
           {datePreset === 'custom' ? (
             <View style={styles.dateInputs}>
               <DateField
-                label="开始日期"
+                label={t('insights.filters.start')}
                 onPress={() => setDatePickerField('from')}
                 value={filter.dateFrom ?? ''}
               />
               <DateField
-                label="结束日期"
+                label={t('insights.filters.end')}
                 onPress={() => setDatePickerField('to')}
                 value={filter.dateTo ?? ''}
               />
             </View>
           ) : null}
           <InsightsDatePickerModal
-            label={datePickerField === 'from' ? '选择开始日期' : '选择结束日期'}
+            label={
+              datePickerField === 'from'
+                ? t('insights.filters.chooseStart')
+                : t('insights.filters.chooseEnd')
+            }
             onClose={() => setDatePickerField(null)}
             onSelect={(value) => {
               if (datePickerField === 'from') {
@@ -243,14 +263,18 @@ export default function InsightsScreen() {
           <View style={styles.wrap}>
             <FilterButton
               active={filter.includeDrafts}
-              label={filter.includeDrafts ? '包含草稿' : '不含草稿'}
+              label={
+                filter.includeDrafts
+                  ? t('insights.filters.includeDrafts')
+                  : t('insights.filters.excludeDrafts')
+              }
               onPress={() =>
                 setFilter((current) => ({ ...current, includeDrafts: !current.includeDrafts }))
               }
             />
             <FilterButton
               active={false}
-              label="重置筛选"
+              label={t('insights.filters.reset')}
               onPress={() => {
                 setFilter({ ...defaultStatisticsFilter });
                 setDatePreset('all');
@@ -259,7 +283,7 @@ export default function InsightsScreen() {
           </View>
           {result.filterError ? (
             <Text accessibilityLiveRegion="polite" style={styles.errorText}>
-              日期范围无效，请确认开始日期不晚于结束日期。
+              {t('insights.filters.invalidRange')}
             </Text>
           ) : null}
         </View>
@@ -269,7 +293,7 @@ export default function InsightsScreen() {
           <ViewTab
             active={activeView === view.id}
             key={view.id}
-            label={view.label}
+            label={t(`insights.views.${view.id}`)}
             onPress={() => {
               setShowCardResults(false);
               setActiveView(view.id);
@@ -277,12 +301,12 @@ export default function InsightsScreen() {
           />
         ))}
       </View>
-      {loading ? <Text accessibilityRole="progressbar">正在加载统计…</Text> : null}
+      {loading ? <Text accessibilityRole="progressbar">{t('insights.loading')}</Text> : null}
       {error ? <Text accessibilityLiveRegion="polite">{error}</Text> : null}
       {!loading && !error && result.readingCount.count === 0 ? (
         <View style={styles.card}>
-          <Text variant="subtitle">暂无可统计记录</Text>
-          <Text variant="muted">调整 Topic、日期或草稿筛选后再试。</Text>
+          <Text variant="subtitle">{t('insights.emptyTitle')}</Text>
+          <Text variant="muted">{t('insights.emptyDescription')}</Text>
         </View>
       ) : null}
       {result.readingCount.count > 0 ? (
@@ -291,80 +315,80 @@ export default function InsightsScreen() {
             <>
               <View style={styles.grid}>
                 <Metric
-                  label="Readings"
+                  label={t('insights.metrics.readings')}
                   value={result.readingCount.count}
                   onPress={first(result.readingCount.readingIds)}
                 />
                 <Metric
-                  label="Cards"
+                  label={t('insights.metrics.cards')}
                   value={result.cardCount.count}
                   onPress={first(result.cardCount.readingIds)}
                 />
                 <Metric
-                  label="最近 7 天"
+                  label={t('insights.metrics.last7')}
                   value={result.recent7Days.count}
                   onPress={first(result.recent7Days.readingIds)}
                 />
                 <Metric
-                  label="最近 30 天"
+                  label={t('insights.metrics.last30')}
                   value={result.recent30Days.count}
                   onPress={first(result.recent30Days.readingIds)}
                 />
               </View>
               <View style={styles.card}>
-                <Text variant="subtitle">正逆位分布</Text>
+                <Text variant="subtitle">{t('insights.overview.orientation')}</Text>
                 <StatBar
-                  label="正位"
+                  label={t('insights.overview.upright')}
                   count={result.orientationDistribution.upright.count}
                   ratio={result.orientationDistribution.upright.ratio}
                   onPress={first(result.orientationDistribution.upright.readingIds)}
                 />
                 <StatBar
-                  label="逆位"
+                  label={t('insights.overview.reversed')}
                   count={result.orientationDistribution.reversed.count}
                   ratio={result.orientationDistribution.reversed.ratio}
                   onPress={first(result.orientationDistribution.reversed.readingIds)}
                 />
               </View>
               <View style={styles.card}>
-                <Text variant="subtitle">双逆位细分</Text>
-                <Text variant="muted">只统计明确记录了左右旋的逆位牌，不包含普通逆位。</Text>
+                <Text variant="subtitle">{t('insights.overview.dual')}</Text>
+                <Text variant="muted">{t('insights.overview.dualDescription')}</Text>
                 <StatBar
-                  label="逆位・左旋"
+                  label={t('insights.overview.left')}
                   count={result.dualReversalDistribution.left.count}
                   ratio={result.dualReversalDistribution.left.ratio}
                   onPress={first(result.dualReversalDistribution.left.readingIds)}
                 />
                 <StatBar
-                  label="逆位・右旋"
+                  label={t('insights.overview.right')}
                   count={result.dualReversalDistribution.right.count}
                   ratio={result.dualReversalDistribution.right.ratio}
                   onPress={first(result.dualReversalDistribution.right.readingIds)}
                 />
               </View>
               <View style={styles.card}>
-                <Text variant="subtitle">大 / 小阿卡那</Text>
+                <Text variant="subtitle">{t('insights.overview.arcana')}</Text>
                 <StatBar
-                  label="大阿卡那"
+                  label={t('insights.overview.major')}
                   count={result.majorArcanaRatio.count}
                   ratio={result.majorArcanaRatio.ratio}
                   onPress={first(result.majorArcanaRatio.readingIds)}
                 />
                 <StatBar
-                  label="小阿卡那"
+                  label={t('insights.overview.minor')}
                   count={result.minorArcanaRatio.count}
                   ratio={result.minorArcanaRatio.ratio}
                   onPress={first(result.minorArcanaRatio.readingIds)}
                 />
               </View>
               <View style={styles.card}>
-                <Text variant="subtitle">花色分布</Text>
+                <Text variant="subtitle">{t('insights.overview.suits')}</Text>
                 {(
                   [
-                    ['wands', '权杖'],
-                    ['cups', '圣杯'],
-                    ['swords', '宝剑'],
-                    ['pentacles', '星币'],
+                    ['wands', t('insights.overview.wands')],
+                    ['cups', t('insights.overview.cups')],
+                    ['swords', t('insights.overview.swords')],
+                    ['pentacles', t('insights.overview.pentacles')],
                   ] as const
                 ).map(([key, label]) => (
                   <StatBar
@@ -380,10 +404,10 @@ export default function InsightsScreen() {
           ) : null}
           {activeView === 'cards' ? (
             <View style={styles.card}>
-              <Text variant="subtitle">单牌解读汇总</Text>
-              <Text variant="muted">搜索一张牌，查看它的出现次数，以及每次记录的不同解读。</Text>
+              <Text variant="subtitle">{t('insights.cards.title')}</Text>
+              <Text variant="muted">{t('insights.cards.description')}</Text>
               <TextInput
-                accessibilityLabel="搜索要汇总的塔罗牌"
+                accessibilityLabel={t('insights.cards.searchAccessibility')}
                 onChangeText={(value) => {
                   setCardQuery(value);
                   setSelectedCardId(null);
@@ -396,7 +420,7 @@ export default function InsightsScreen() {
                 onSubmitEditing={() => {
                   if (cardChoices[0]) selectCard(cardChoices[0].tarotCard.id);
                 }}
-                placeholder="搜索中文或英文牌名"
+                placeholder={t('insights.cards.searchPlaceholder')}
                 placeholderTextColor={theme.colors.textMuted}
                 style={styles.input}
                 value={cardQuery}
@@ -410,7 +434,10 @@ export default function InsightsScreen() {
                   >
                     {cardChoices.map((card) => (
                       <Pressable
-                        accessibilityLabel={`选择${card.tarotCard.name_zh}，出现${card.totalCount}次`}
+                        accessibilityLabel={t('insights.cards.choiceAccessibility', {
+                          card: readingCopyCardName(card.tarotCard, language),
+                          count: card.totalCount,
+                        })}
                         accessibilityRole="button"
                         key={card.tarotCard.id}
                         onPress={() => selectCard(card.tarotCard.id)}
@@ -420,35 +447,43 @@ export default function InsightsScreen() {
                         ]}
                       >
                         <View style={styles.searchResultCopy}>
-                          <Text>{card.tarotCard.name_zh}</Text>
-                          <Text variant="muted">{card.tarotCard.name_en}</Text>
+                          <Text>{readingCopyCardName(card.tarotCard, language)}</Text>
                         </View>
-                        <Text style={styles.countBadge}>{card.totalCount} 次</Text>
+                        <Text style={styles.countBadge}>
+                          {t('insights.cards.count', { count: card.totalCount })}
+                        </Text>
                       </Pressable>
                     ))}
                   </ScrollView>
                   {cardChoices.length === 0 ? (
-                    <Text variant="muted">当前范围内没有匹配的牌。</Text>
+                    <Text variant="muted">{t('insights.cards.noMatches')}</Text>
                   ) : null}
                 </View>
               ) : null}
               {selectedCard ? (
                 <View style={styles.cardInsight}>
                   <Text variant="subtitle">
-                    {selectedCard.tarotCard.name_zh}：共出现 {selectedCard.totalCount} 次
+                    {t('insights.cards.summary', {
+                      card: readingCopyCardName(selectedCard.tarotCard, language),
+                      count: selectedCard.totalCount,
+                    })}
                   </Text>
                   <Text variant="muted">
-                    正位 {selectedCard.uprightCount} · 普通逆位 {selectedCard.ordinaryReversedCount}{' '}
-                    · 左旋 {selectedCard.leftCount} · 右旋 {selectedCard.rightCount}
+                    {t('insights.cards.directions', {
+                      left: selectedCard.leftCount,
+                      reversed: selectedCard.ordinaryReversedCount,
+                      right: selectedCard.rightCount,
+                      upright: selectedCard.uprightCount,
+                    })}
                   </Text>
                   <View style={styles.wrap}>
                     {(
                       [
-                        ['all', '全部'],
-                        ['upright', '正位'],
-                        ['reversed', '普通逆位'],
-                        ['left', '逆位・左旋'],
-                        ['right', '逆位・右旋'],
+                        ['all', t('insights.cards.all')],
+                        ['upright', t('insights.overview.upright')],
+                        ['reversed', t('insights.cards.ordinaryReversed')],
+                        ['left', t('insights.overview.left')],
+                        ['right', t('insights.overview.right')],
                       ] as const
                     ).map(([value, label]) => (
                       <FilterButton
@@ -464,31 +499,42 @@ export default function InsightsScreen() {
                   </View>
                   <FilterButton
                     active={interpretedOnly}
-                    label="仅显示已填写解读"
+                    label={t('insights.cards.interpretedOnly')}
                     onPress={() => {
                       setInterpretedOnly((current) => !current);
                       setShowAllInterpretations(false);
                     }}
                   />
-                  <Text>{selectedOccurrences.length} 次符合当前方向</Text>
+                  <Text>
+                    {t('insights.cards.matching', { count: selectedOccurrences.length })}
+                  </Text>
                   {visibleOccurrences.map((occurrence, index) => (
                     <View
                       key={`${occurrence.readingId}:${index}`}
                       style={styles.interpretationItem}
                     >
                       <Text variant="muted">
-                        {formatOccurrenceDate(occurrence.readingAt, occurrence.readingTimezone)} ·{' '}
-                        {reversalStateLabel(occurrence.orientation, occurrence.reversalVariant)}
+                        {formatOccurrenceDate(
+                          occurrence.readingAt,
+                          occurrence.readingTimezone,
+                          language,
+                        )}{' '}
+                        ·{' '}
+                        {reversalStateLabel(
+                          occurrence.orientation,
+                          occurrence.reversalVariant,
+                          language,
+                        )}
                       </Text>
                       <Text>{occurrence.questionText}</Text>
                       <Text variant={occurrence.interpretation ? 'body' : 'muted'}>
-                        {occurrence.interpretation ?? '这次没有填写单牌解读。'}
+                        {occurrence.interpretation ?? t('insights.cards.noInterpretation')}
                       </Text>
                       <CompactOpenReading onOpen={() => open(occurrence.readingId)} />
                     </View>
                   ))}
                   {selectedOccurrences.length === 0 ? (
-                    <Text variant="muted">这张牌还没有当前方向的记录。</Text>
+                    <Text variant="muted">{t('insights.cards.noDirection')}</Text>
                   ) : null}
                   {selectedOccurrences.length > 5 ? (
                     <Pressable
@@ -498,26 +544,26 @@ export default function InsightsScreen() {
                     >
                       <Text style={styles.actionText}>
                         {showAllInterpretations
-                          ? '收起解读记录'
-                          : `查看全部 ${selectedOccurrences.length} 条`}
+                          ? t('insights.cards.collapse')
+                          : t('insights.cards.showAll', { count: selectedOccurrences.length })}
                       </Text>
                     </Pressable>
                   ) : null}
                 </View>
               ) : (
-                <Text variant="muted">请选择一张牌。</Text>
+                <Text variant="muted">{t('insights.cards.choose')}</Text>
               )}
             </View>
           ) : null}
           {activeView === 'trends' ? (
             <View style={styles.grid}>
               <Metric
-                label="最近 7 天"
+                label={t('insights.metrics.last7')}
                 onPress={first(result.recent7Days.readingIds)}
                 value={result.recent7Days.count}
               />
               <Metric
-                label="最近 30 天"
+                label={t('insights.metrics.last30')}
                 onPress={first(result.recent30Days.readingIds)}
                 value={result.recent30Days.count}
               />
@@ -525,14 +571,17 @@ export default function InsightsScreen() {
           ) : null}
           {activeView === 'trends' ? (
             <View style={styles.card}>
-              <Text variant="subtitle">连续出现</Text>
+              <Text variant="subtitle">{t('insights.trends.streaks')}</Text>
               {result.streaks.length === 0 ? (
-                <Text variant="muted">当前范围没有连续多次出现的牌。</Text>
+                <Text variant="muted">{t('insights.trends.noStreaks')}</Text>
               ) : (
                 result.streaks.slice(0, showAllStreaks ? undefined : 3).map((streak) => (
                   <View key={streak.tarotCard.id} style={styles.item}>
                     <Text>
-                      {streak.tarotCard.name_zh} · 连续 {streak.consecutiveReadings} 次
+                      {t('insights.trends.streak', {
+                        card: readingCopyCardName(streak.tarotCard, language),
+                        count: streak.consecutiveReadings,
+                      })}
                     </Text>
                     <CollapsibleReadingLinks readingIds={streak.readingIds} onOpen={open} />
                   </View>
@@ -545,7 +594,9 @@ export default function InsightsScreen() {
                   style={styles.textButton}
                 >
                   <Text style={styles.actionText}>
-                    {showAllStreaks ? '收起连续记录' : '查看全部连续记录'}
+                    {showAllStreaks
+                      ? t('insights.trends.collapseStreaks')
+                      : t('insights.trends.allStreaks')}
                   </Text>
                 </Pressable>
               ) : null}
@@ -553,9 +604,15 @@ export default function InsightsScreen() {
           ) : null}
           {activeView === 'trends' && result.comparison ? (
             <View style={styles.card}>
-              <Text variant="subtitle">与上一同长度周期比较</Text>
-              <Comparison label="Readings" value={result.comparison.readingChangePercent} />
-              <Comparison label="Cards" value={result.comparison.cardChangePercent} />
+              <Text variant="subtitle">{t('insights.trends.comparison')}</Text>
+              <Comparison
+                label={t('insights.metrics.readings')}
+                value={result.comparison.readingChangePercent}
+              />
+              <Comparison
+                label={t('insights.metrics.cards')}
+                value={result.comparison.cardChangePercent}
+              />
               <CollapsibleReadingLinks
                 readingIds={result.comparison.current.readings.readingIds}
                 onOpen={open}
@@ -564,9 +621,13 @@ export default function InsightsScreen() {
           ) : null}
           {activeView === 'trends' ? (
             <View style={styles.card}>
-              <Text variant="subtitle">数据来源</Text>
-              <Text>{result.trace.readingCount} Readings</Text>
-              <Text>{result.trace.cardCount} Cards</Text>
+              <Text variant="subtitle">{t('insights.trends.sources')}</Text>
+              <Text>
+                {result.trace.readingCount} {t('insights.metrics.readings')}
+              </Text>
+              <Text>
+                {result.trace.cardCount} {t('insights.metrics.cards')}
+              </Text>
               <CollapsibleReadingLinks readingIds={result.trace.readingIds} onOpen={open} />
             </View>
           ) : null}
@@ -627,16 +688,17 @@ function DateField({
   value: string;
 }) {
   const { styles, theme } = useInsightsStyles();
+  const { t } = useTranslation();
   return (
     <Pressable
-      accessibilityLabel={`${label}，${value || '未选择'}`}
+      accessibilityLabel={`${label}, ${value || t('insights.filters.notSelected')}`}
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [styles.dateField, styles.dateInput, pressed ? styles.pressed : null]}
     >
       <View style={styles.dateFieldCopy}>
         <Text variant="muted">{label}</Text>
-        <Text>{value || '选择日期'}</Text>
+        <Text>{value || t('insights.filters.chooseDate')}</Text>
       </View>
       <Ionicons color={theme.colors.primarySoft} name="calendar-outline" size={21} />
     </Pressable>
@@ -658,18 +720,24 @@ function Metric({ label, value, onPress }: { label: string; value: number; onPre
 }
 function Comparison({ label, value }: { label: string; value: number | null }) {
   const { styles } = useInsightsStyles();
+  const { t } = useTranslation();
   return (
     <View style={styles.row}>
       <Text>{label}</Text>
-      <Text>{value === null ? '无可比基期' : `${value >= 0 ? '+' : ''}${value.toFixed(1)}%`}</Text>
+      <Text>
+        {value === null
+          ? t('insights.trends.noComparison')
+          : `${value >= 0 ? '+' : ''}${value.toFixed(1)}%`}
+      </Text>
     </View>
   );
 }
 function CompactOpenReading({ onOpen }: { onOpen: () => void }) {
   const { styles } = useInsightsStyles();
+  const { t } = useTranslation();
   return (
     <Pressable accessibilityRole="button" onPress={onOpen} style={styles.textButton}>
-      <Text style={styles.actionText}>打开 Reading</Text>
+      <Text style={styles.actionText}>{t('insights.actions.openReading')}</Text>
     </Pressable>
   );
 }
@@ -681,6 +749,7 @@ function CollapsibleReadingLinks({
   onOpen: (id: string) => void;
 }) {
   const { styles, theme } = useInsightsStyles();
+  const { t } = useTranslation();
   const [expanded, setExpanded] = useState(false);
   return (
     <View style={styles.traceSection}>
@@ -691,7 +760,9 @@ function CollapsibleReadingLinks({
         style={styles.inlineAction}
       >
         <Text style={styles.actionText}>
-          {expanded ? '收起来源记录' : `查看 ${readingIds.length} 条来源记录`}
+          {expanded
+            ? t('insights.actions.collapseSources')
+            : t('insights.actions.showSources', { count: readingIds.length })}
         </Text>
         <Ionicons
           color={theme.colors.primarySoft}

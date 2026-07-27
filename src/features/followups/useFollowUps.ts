@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import type { UUID } from '../../domain/types';
 import { followUpRepository } from '../../repositories/repositoryFactory';
 import type { FollowUpRepository } from './followUpRepository';
@@ -9,14 +10,11 @@ import type {
   ReadingFollowUpListItem,
 } from './followUpTypes';
 
-function message(error: unknown): string {
-  return error instanceof Error && error.message ? error.message : '暂时无法加载回顾。';
-}
-
 export function usePendingFollowUps(
   filter: FollowUpPendingFilter,
   repository: FollowUpRepository = followUpRepository,
 ) {
+  const { t } = useTranslation();
   const { limit, now, timezone } = filter;
   const [items, setItems] = useState<ReadingFollowUpListItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -26,12 +24,12 @@ export function usePendingFollowUps(
     try {
       setItems(await repository.listPending({ limit, now, timezone }));
       setError(null);
-    } catch (value) {
-      setError(message(value));
+    } catch {
+      setError(t('followUps.common.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [limit, now, repository, timezone]);
+  }, [limit, now, repository, t, timezone]);
   useEffect(() => {
     void load();
     return repository.subscribe(() => void load());
@@ -43,6 +41,7 @@ export function useFollowUpList(
   filter: FollowUpListFilter,
   repository: FollowUpRepository = followUpRepository,
 ) {
+  const { t } = useTranslation();
   const { status } = filter;
   const [items, setItems] = useState<ReadingFollowUpListItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -52,12 +51,12 @@ export function useFollowUpList(
     try {
       setItems(await repository.listFollowUps({ status }));
       setError(null);
-    } catch (value) {
-      setError(message(value));
+    } catch {
+      setError(t('followUps.common.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [repository, status]);
+  }, [repository, status, t]);
   useEffect(() => {
     void load();
     return repository.subscribe(() => void load());
@@ -69,25 +68,26 @@ export function useFollowUpDetail(
   id: UUID | undefined,
   repository: FollowUpRepository = followUpRepository,
 ) {
+  const { t } = useTranslation();
   const [data, setData] = useState<ReadingFollowUpDetail | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const load = useCallback(async () => {
     if (!id) {
       setLoading(false);
-      setError('缺少回顾标识。');
+      setError(t('followUps.common.missingId'));
       return;
     }
     setLoading(true);
     try {
       setData(await repository.getFollowUp(id));
       setError(null);
-    } catch (value) {
-      setError(message(value));
+    } catch {
+      setError(t('followUps.common.loadError'));
     } finally {
       setLoading(false);
     }
-  }, [id, repository]);
+  }, [id, repository, t]);
   useEffect(() => {
     void load();
     return repository.subscribe(() => void load());

@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Alert, View } from 'react-native';
 
 import {
@@ -23,16 +24,22 @@ function firstRouteParam(value: string | string[] | undefined): string | undefin
   return Array.isArray(value) ? value[0] : value;
 }
 
-function confirmCompletedToDraft(): Promise<boolean> {
+function confirmCompletedToDraft(copy: {
+  cancel: string;
+  confirm: string;
+  message: string;
+  title: string;
+}): Promise<boolean> {
   return new Promise((resolve) => {
-    Alert.alert('转回草稿？', '转回草稿后，这条记录将不再作为正式记录参与后续分析。', [
-      { text: '取消', style: 'cancel', onPress: () => resolve(false) },
-      { text: '转为草稿', style: 'destructive', onPress: () => resolve(true) },
+    Alert.alert(copy.title, copy.message, [
+      { text: copy.cancel, style: 'cancel', onPress: () => resolve(false) },
+      { text: copy.confirm, style: 'destructive', onPress: () => resolve(true) },
     ]);
   });
 }
 
 export default function EditReadingScreen() {
+  const { t } = useTranslation();
   const router = useRouter();
   const params = useLocalSearchParams<{ readingId?: string | string[] }>();
   const readingId = firstRouteParam(params.readingId);
@@ -60,7 +67,12 @@ export default function EditReadingScreen() {
     }
 
     if (readingDetail.data.reading.status === 'completed' && status === 'draft') {
-      const confirmed = await confirmCompletedToDraft();
+      const confirmed = await confirmCompletedToDraft({
+        cancel: t('common.cancel'),
+        confirm: t('readingEdit.draftConfirm'),
+        message: t('readingEdit.draftMessage'),
+        title: t('readingEdit.draftTitle'),
+      });
 
       if (!confirmed) {
         return;
@@ -78,8 +90,8 @@ export default function EditReadingScreen() {
         );
         allowNextNavigation();
         router.replace({ pathname: '/readings/[readingId]', params: { readingId } });
-      } catch (error) {
-        setSaveError(error instanceof Error ? error.message : '暂时无法更新这条记录。');
+      } catch {
+        setSaveError(t('readingEdit.error'));
       } finally {
         setIsSaving(false);
       }
@@ -89,15 +101,15 @@ export default function EditReadingScreen() {
   return (
     <MysticScreen scroll maxWidth={900}>
       <MysticHeader
-        eyebrow="私人塔罗日记"
-        title="编辑牌阵记录"
-        subtitle="调整牌面、问题与解读，不改变原始 Draw Session。"
+        eyebrow={t('readingEdit.eyebrow')}
+        title={t('readingEdit.title')}
+        subtitle={t('readingEdit.subtitle')}
         onBack={() => router.back()}
       />
 
       {isLoading ? (
         <GlassPanel variant="subtle">
-          <Text variant="muted">正在准备编辑表单…</Text>
+          <Text variant="muted">{t('readingEdit.loading')}</Text>
         </GlassPanel>
       ) : null}
       {!isLoading && errorMessage ? (
@@ -105,21 +117,21 @@ export default function EditReadingScreen() {
           <View>
             <Text>{errorMessage}</Text>
             <Button
-              label="重新加载"
+              label={t('readingEdit.reload')}
               onPress={() => {
                 void formContext.reload();
                 void readingDetail.reload();
               }}
             />
-            <Button label="返回记录详情" onPress={() => router.back()} />
+            <Button label={t('readingEdit.backDetail')} onPress={() => router.back()} />
           </View>
         </GlassPanel>
       ) : null}
       {!isLoading && !errorMessage && !readingDetail.data ? (
         <EmptyMysticState
-          title="找不到这条记录"
-          description="这条记录可能已经被删除，或当前账户无法访问。"
-          actionLabel="返回议题列表"
+          title={t('readingEdit.missingTitle')}
+          description={t('readingEdit.missingDescription')}
+          actionLabel={t('readingEdit.backTopics')}
           onAction={() => router.replace('/topics')}
         />
       ) : null}
