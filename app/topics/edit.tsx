@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
   EmptyMysticState,
@@ -18,6 +19,7 @@ function firstRouteParam(value: string | string[] | undefined): string | undefin
 
 export default function EditTopicScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const params = useLocalSearchParams<{ topicId?: string | string[] }>();
   const topicId = firstRouteParam(params.topicId);
   const {
@@ -30,7 +32,7 @@ export default function EditTopicScreen() {
 
   const updateTopic = async (values: TopicFormValues) => {
     if (!topicId) {
-      setSubmitError('缺少议题标识。');
+      setSubmitError(t('topics.edit.missingId'));
       return;
     }
 
@@ -39,15 +41,15 @@ export default function EditTopicScreen() {
     try {
       await topicRepository.updateTopic(topicId, values);
       router.replace({ pathname: '/topics/[topicId]', params: { topicId } });
-    } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : '暂时无法保存长期议题。');
+    } catch {
+      setSubmitError(t('topics.edit.saveError'));
     }
   };
 
   if (isLoading) {
     return (
       <MysticScreen>
-        <Text variant="muted">正在加载议题…</Text>
+        <Text variant="muted">{t('topics.edit.loading')}</Text>
       </MysticScreen>
     );
   }
@@ -56,9 +58,9 @@ export default function EditTopicScreen() {
     return (
       <MysticScreen>
         <EmptyMysticState
-          title="暂时无法加载议题"
+          title={t('topics.edit.errorTitle')}
           description={errorMessage}
-          actionLabel="重新加载"
+          actionLabel={t('topics.edit.retry')}
           onAction={() => void reload()}
         />
       </MysticScreen>
@@ -69,9 +71,9 @@ export default function EditTopicScreen() {
     return (
       <MysticScreen>
         <EmptyMysticState
-          title="找不到这个长期议题"
-          description="它可能已经被删除。"
-          actionLabel="返回议题列表"
+          title={t('topics.edit.missingTitle')}
+          description={t('topics.edit.missingDescription')}
+          actionLabel={t('topics.edit.back')}
           onAction={() => router.replace('/topics')}
         />
       </MysticScreen>
@@ -88,16 +90,16 @@ export default function EditTopicScreen() {
   return (
     <MysticScreen scroll maxWidth={760}>
       <MysticHeader
-        eyebrow="长期议题"
-        title="编辑议题"
-        subtitle="调整名称、说明和展示方式。"
+        eyebrow={t('topics.edit.eyebrow')}
+        title={t('topics.edit.title')}
+        subtitle={t('topics.edit.subtitle')}
         onBack={() => router.back()}
       />
       <TopicForm
         initialValues={initialValues}
         onSubmit={updateTopic}
         submitError={submitError}
-        submitLabel="保存修改"
+        submitLabel={t('topics.edit.submit')}
       />
     </MysticScreen>
   );

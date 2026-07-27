@@ -1,6 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { type Href, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Pressable, View } from 'react-native';
 
 import {
@@ -30,10 +31,13 @@ import { questionDrawRoute } from '@/features/questions/questionDrawMode';
 import { useHomeFocusPreference } from '@/features/home/useHomeFocusPreference';
 import { useHomeRepositoryData } from '@/features/home/useHomeRepositoryData';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 
 export default function HomeScreen() {
   const router = useRouter();
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const { mode: authMode, session } = useAuth();
   const [now] = useState(() => new Date());
   const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
@@ -58,6 +62,7 @@ export default function HomeScreen() {
     [homeRepository.data.questionTemplates, templateOverrides],
   );
   const homeData = buildHomeData({
+    language,
     now,
     time_zone: timeZone,
     topics: homeRepository.data.topics,
@@ -68,6 +73,7 @@ export default function HomeScreen() {
   });
   const focusInput = useMemo(
     () => ({
+      language,
       now,
       time_zone: timeZone,
       topics: homeRepository.data.topics,
@@ -81,6 +87,7 @@ export default function HomeScreen() {
       homeRepository.data.readings,
       homeRepository.data.tarotCards,
       homeRepository.data.topics,
+      language,
       now,
       questionTemplates,
       timeZone,
@@ -98,8 +105,8 @@ export default function HomeScreen() {
     [focusInput, selectedFocusPreference],
   );
   const focusPickerOptions = useMemo(
-    () => buildHomeFocusPickerOptions(focusInput),
-    [focusInput],
+    () => buildHomeFocusPickerOptions(focusInput, language),
+    [focusInput, language],
   );
 
   useEffect(() => {
@@ -113,7 +120,7 @@ export default function HomeScreen() {
     }
     void saveFocusPreference(DEFAULT_HOME_FOCUS_PREFERENCE);
     if (focusModel.fallbackReason === 'favorite-reading-unavailable') {
-      setFocusFallbackNotice('原收藏记录已不可用，已恢复为最近一次记录');
+      setFocusFallbackNotice(t('home.focus.favoriteFallback'));
       if (fallbackNoticeTimer.current) clearTimeout(fallbackNoticeTimer.current);
       fallbackNoticeTimer.current = setTimeout(() => setFocusFallbackNotice(null), 3200);
     }
@@ -123,6 +130,7 @@ export default function HomeScreen() {
     homeRepository.error,
     homeRepository.loading,
     saveFocusPreference,
+    t,
   ]);
 
   useEffect(
@@ -141,7 +149,7 @@ export default function HomeScreen() {
     >
       <View style={{ gap: theme.spacing.xs }}>
         <MysticText style={{ color: theme.colors.primarySoft }} variant="caption">
-          {formatHomeDate(now, timeZone)} · MOONLIGHT JOURNAL
+          {formatHomeDate(now, timeZone, language)} · {t('home.journalLabel')}
         </MysticText>
         <View style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.sm }}>
           <MysticText style={{ flex: 1 }} variant="display">
@@ -149,7 +157,7 @@ export default function HomeScreen() {
           </MysticText>
           <Ionicons color={theme.colors.warm} name="moon" size={28} />
         </View>
-        <MysticText variant="caption">慢一点，听见此刻真正值得记录的事。</MysticText>
+        <MysticText variant="caption">{t('home.subtitle')}</MysticText>
       </View>
 
       <View style={{ gap: theme.spacing.md }}>
@@ -162,11 +170,11 @@ export default function HomeScreen() {
           }}
         >
           <SectionLabel
-            description="选择此刻最值得持续看见的 Journal 线索。"
-            title="首页焦点"
+            description={t('home.focus.description')}
+            title={t('home.focus.title')}
           />
           <Pressable
-            accessibilityLabel="设置首页卡片"
+            accessibilityLabel={t('home.focus.settingsAccessibility')}
             accessibilityRole="button"
             hitSlop={8}
             onPress={() => setFocusPickerOpen(true)}
@@ -232,9 +240,9 @@ export default function HomeScreen() {
             justifyContent: 'center',
           }}
         >
-          <MoonButton label="立刻抽牌" onPress={() => router.push('/draw' as Href)} />
+          <MoonButton label={t('home.actions.drawNow')} onPress={() => router.push('/draw' as Href)} />
           <MoonButton
-            label="手动录入实体牌"
+            label={t('home.actions.manualEntry')}
             onPress={() => router.push('/readings/new')}
             variant="secondary"
           />
@@ -244,9 +252,9 @@ export default function HomeScreen() {
       <View style={{ gap: theme.spacing.md }}>
         <View style={{ gap: theme.spacing.xs }}>
           <View style={{ alignItems: 'center', flexDirection: 'row', gap: theme.spacing.sm }}>
-            <MysticText variant="sectionTitle">今日固定问题</MysticText>
+            <MysticText variant="sectionTitle">{t('home.todayQuestions.title')}</MysticText>
             <Pressable
-              accessibilityLabel="添加固定问题"
+              accessibilityLabel={t('home.todayQuestions.addAccessibility')}
               accessibilityRole="button"
               hitSlop={8}
               onPress={() => {
@@ -268,10 +276,10 @@ export default function HomeScreen() {
               <Ionicons color={theme.icons.primary} name="add" size={21} />
             </Pressable>
           </View>
-          <MysticText variant="caption">重复的问题，会逐渐形成属于你的观察轨迹。</MysticText>
+          <MysticText variant="caption">{t('home.todayQuestions.description')}</MysticText>
         </View>
         {homeRepository.loading ? (
-          <MysticText variant="caption">正在加载固定问题…</MysticText>
+          <MysticText variant="caption">{t('home.todayQuestions.loading')}</MysticText>
         ) : null}
         {homeRepository.error ? <MysticText>{homeRepository.error}</MysticText> : null}
         {homeData.today_questions.length > 0 ? (
@@ -296,16 +304,19 @@ export default function HomeScreen() {
           />
         ) : !homeRepository.loading && !homeRepository.error ? (
           <EmptyMysticState
-            actionLabel="添加固定问题"
-            description="可以从“今日日运如何？”开始，也可以写下你真正想长期追踪的问题。"
+            actionLabel={t('home.todayQuestions.add')}
+            description={t('home.todayQuestions.emptyDescription')}
             onAction={() => setQuestionManagerOpen(true)}
-            title="今天没有固定问题"
+            title={t('home.todayQuestions.emptyTitle')}
           />
         ) : null}
       </View>
 
       <View style={{ gap: theme.spacing.md }}>
-        <SectionLabel description="按长期议题回看重复出现的牌与现实反馈。" title="长期议题" />
+        <SectionLabel
+          description={t('home.topics.description')}
+          title={t('home.topics.title')}
+        />
         {homeData.topics.length > 0 ? (
           homeData.topics.slice(0, 4).map((summary) => (
             <TopicSummaryCard
@@ -322,10 +333,10 @@ export default function HomeScreen() {
           ))
         ) : (
           <EmptyMysticState
-            actionLabel="创建长期议题"
-            description="Topic 会把不同日期的 Reading 放进同一条观察线索。"
+            actionLabel={t('home.topics.create')}
+            description={t('home.topics.emptyDescription')}
             onAction={() => router.push('/topics')}
-            title="还没有长期议题"
+            title={t('home.topics.emptyTitle')}
           />
         )}
       </View>

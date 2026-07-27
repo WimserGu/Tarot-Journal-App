@@ -1,5 +1,6 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { MysticHeader, MysticScreen } from '@/components/mystic';
 import { TopicForm } from '@/features/topics/components/TopicForm';
@@ -15,6 +16,7 @@ const initialValues: TopicFormValues = {
 
 export default function CreateTopicScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const [submitError, setSubmitError] = useState<string | null>(null);
 
   const createTopic = async (values: TopicFormValues) => {
@@ -23,24 +25,24 @@ export default function CreateTopicScreen() {
     try {
       const topic = await topicRepository.createTopic(values);
       router.replace({ pathname: '/topics/[topicId]', params: { topicId: topic.id } });
-    } catch (error) {
-      setSubmitError(error instanceof Error ? error.message : '暂时无法创建长期议题。');
+    } catch {
+      setSubmitError(t('topics.create.error'));
     }
   };
 
   return (
     <MysticScreen scroll maxWidth={760}>
       <MysticHeader
-        eyebrow="长期议题"
-        title="新建议题"
-        subtitle="为一段值得长期观察的经历建立自己的空间。"
+        eyebrow={t('topics.create.eyebrow')}
+        title={t('topics.create.title')}
+        subtitle={t('topics.create.subtitle')}
         onBack={() => router.back()}
       />
       <TopicForm
         initialValues={initialValues}
         onSubmit={createTopic}
         submitError={submitError}
-        submitLabel="创建议题"
+        submitLabel={t('topics.create.submit')}
       />
     </MysticScreen>
   );

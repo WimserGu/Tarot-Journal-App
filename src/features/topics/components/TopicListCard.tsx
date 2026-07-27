@@ -1,10 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { MysticText as Text } from '@/components/mystic';
 import { formatTopicDate } from '@/features/topics/topicPresentation';
 import type { TopicListItem } from '@/features/topics/topicRepository';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 
 import { TopicIcon } from './TopicIcon';
 
@@ -16,9 +18,11 @@ type TopicListCardProps = {
 
 export function TopicListCard({ item, timeZone, onPress }: TopicListCardProps) {
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   return (
     <Pressable
-      accessibilityLabel={`查看议题：${item.topic.title}`}
+      accessibilityLabel={t('topics.card.openAccessibility', { topic: item.topic.title })}
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => [
@@ -46,7 +50,7 @@ export function TopicListCard({ item, timeZone, onPress }: TopicListCardProps) {
           <Text variant="subtitle">{item.topic.title}</Text>
           {item.topic.is_pinned ? (
             <Ionicons
-              accessibilityLabel="已置顶"
+              accessibilityLabel={t('topics.card.pinned')}
               color={theme.colors.primarySoft}
               name="pin"
               size={16}
@@ -55,9 +59,15 @@ export function TopicListCard({ item, timeZone, onPress }: TopicListCardProps) {
         </View>
         {item.topic.description ? <Text variant="muted">{item.topic.description}</Text> : null}
         <View style={styles.metadata}>
-          <Text variant="muted">固定问题 {item.fixed_question_count}</Text>
-          <Text variant="muted">记录 {item.record_count}</Text>
-          <Text variant="muted">更新于 {formatTopicDate(item.latest_activity_at, timeZone)}</Text>
+          <Text variant="muted">
+            {t('topics.card.questions', { count: item.fixed_question_count })}
+          </Text>
+          <Text variant="muted">{t('topics.card.records', { count: item.record_count })}</Text>
+          <Text variant="muted">
+            {t('topics.card.updated', {
+              date: formatTopicDate(item.latest_activity_at, timeZone, language),
+            })}
+          </Text>
         </View>
       </View>
       <Ionicons color={theme.colors.textMuted} name="chevron-forward" size={20} />

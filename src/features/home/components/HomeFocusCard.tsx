@@ -1,5 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { View } from 'react-native';
+import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
 
 import {
   EmptyMysticState,
@@ -12,6 +14,8 @@ import { TarotCardDisplay } from '@/features/draw/components/TarotCardDisplay';
 import type { HomeFocusContent, HomeFocusModel } from '@/features/home/homeFocusModel';
 import { formatHomeDate, type RecentReadingSummary } from '@/features/home/homeData';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage, type AppLanguage } from '@/i18n/languagePreference';
+import { readingCopyCardName } from '@/features/draw/copyReadingPrompt';
 
 type HomeFocusCardProps = {
   error: string | null;
@@ -45,12 +49,16 @@ function ReadingPreview({
   onPress,
   reading,
   showFavorite = false,
+  language,
+  t,
 }: {
   buttonLabel: string;
   eyebrow: string;
   onPress: () => void;
   reading: RecentReadingSummary;
   showFavorite?: boolean;
+  language: AppLanguage;
+  t: TFunction;
 }) {
   const { theme } = useAppTheme();
   return (
@@ -62,8 +70,17 @@ function ReadingPreview({
         </MysticText>
         <MysticText variant="pageTitle">{reading.question_text}</MysticText>
         <MysticText variant="caption">
-          {formatHomeDate(reading.reading.reading_at, reading.reading.reading_timezone)} ·{' '}
-          {reading.reading.status === 'draft' ? '草稿' : '正式记录'}
+          {formatHomeDate(
+            reading.reading.reading_at,
+            reading.reading.reading_timezone,
+            language,
+          )}{' '}
+          ·{' '}
+          {t(
+            reading.reading.status === 'draft'
+              ? 'home.focus.draft'
+              : 'home.focus.saved',
+          )}
         </MysticText>
       </View>
       {reading.cards.length > 0 ? (
@@ -80,7 +97,7 @@ function ReadingPreview({
             <TarotCardDisplay
               cardId={card.tarot_card_id}
               key={`${card.tarot_card_id}-${card.card_key}`}
-              name={card.name_zh}
+              name={readingCopyCardName(card, language)}
               orientation={card.orientation}
               reversalVariant={card.reversalVariant}
               size="compact"
@@ -88,7 +105,7 @@ function ReadingPreview({
           ))}
         </View>
       ) : (
-        <MysticText variant="caption">这条记录暂时没有有效牌面。</MysticText>
+        <MysticText variant="caption">{t('home.focus.noCards')}</MysticText>
       )}
       <MoonButton label={buttonLabel} onPress={onPress} />
     </>
@@ -98,21 +115,27 @@ function ReadingPreview({
 function contentForModel(
   content: HomeFocusContent,
   props: Omit<HomeFocusCardProps, 'error' | 'loading' | 'model' | 'onRetry'>,
+  t: TFunction,
+  language: AppLanguage,
 ) {
   if (content.kind === 'latest-reading') {
     return content.reading ? (
       <ReadingPreview
-        buttonLabel="打开 Reading"
-        eyebrow={`${content.reading.topic?.title ?? '自由记录'} · 最近一次记录`}
+        buttonLabel={t('home.focus.openReading')}
+        eyebrow={t('home.focus.latestEyebrow', {
+          topic: content.reading.topic?.title ?? t('home.focus.freeRecord'),
+        })}
+        language={language}
         onPress={() => props.onOpenReading(content.reading!.reading.id)}
         reading={content.reading}
+        t={t}
       />
     ) : (
       <EmptyMysticState
-        actionLabel="开始第一次抽牌"
-        description="带着一个真实的问题进入牌桌，留下第一条长期记录。"
+        actionLabel={t('home.focus.firstDraw')}
+        description={t('home.focus.firstDrawDescription')}
         onAction={() => props.onStartDraw()}
-        title="还没有记录"
+        title={t('home.focus.noRecords')}
       />
     );
   }
@@ -120,20 +143,22 @@ function contentForModel(
   if (content.kind === 'daily-question') {
     return content.todayReading ? (
       <ReadingPreview
-        buttonLabel="打开今日 Reading"
-        eyebrow={`${content.topic.title} · 每日问题 · 今日已记录`}
+        buttonLabel={t('home.focus.openTodayReading')}
+        eyebrow={t('home.focus.dailyCompletedEyebrow', { topic: content.topic.title })}
+        language={language}
         onPress={() => props.onOpenReading(content.todayReading!.reading.id)}
         reading={content.todayReading}
+        t={t}
       />
     ) : (
       <>
-        <FocusEyebrow>{`${content.topic.title} · 每日问题`}</FocusEyebrow>
+        <FocusEyebrow>{t('home.focus.dailyEyebrow', { topic: content.topic.title })}</FocusEyebrow>
         <MysticText variant="pageTitle">
           {content.questionTemplate.question_text}
         </MysticText>
-        <MysticText variant="caption">今天尚未针对这个固定问题保存正式记录。</MysticText>
+        <MysticText variant="caption">{t('home.focus.dailyPending')}</MysticText>
         <MoonButton
-          label="开始今日抽牌"
+          label={t('home.focus.startTodayDraw')}
           onPress={() =>
             props.onStartDailyQuestion(
               content.questionTemplate.id,
@@ -150,18 +175,23 @@ function contentForModel(
   if (content.kind === 'pinned-topic') {
     return (
       <>
-        <FocusEyebrow>长期议题</FocusEyebrow>
+        <FocusEyebrow>{t('home.focus.topicEyebrow')}</FocusEyebrow>
         <MysticText variant="pageTitle">{content.topic.title}</MysticText>
-        <MysticText variant="caption">累计 {content.recordCount} 条正式记录</MysticText>
+        <MysticText variant="caption">
+          {t('home.focus.recordCount', { count: content.recordCount })}
+        </MysticText>
         {content.latestReading ? (
           <>
             <MysticText variant="cardTitle">
-              最近：{content.latestReading.question_text}
+              {t('home.focus.latestQuestion', {
+                question: content.latestReading.question_text,
+              })}
             </MysticText>
             <MysticText variant="caption">
               {formatHomeDate(
                 content.latestReading.reading.reading_at,
                 props.timeZone,
+                language,
               )}
             </MysticText>
             {content.latestReading.cards.length > 0 ? (
@@ -170,7 +200,7 @@ function contentForModel(
                   <TarotCardDisplay
                     cardId={card.tarot_card_id}
                     key={`${card.tarot_card_id}-${card.card_key}`}
-                    name={card.name_zh}
+                    name={readingCopyCardName(card, language)}
                     orientation={card.orientation}
                     reversalVariant={card.reversalVariant}
                     size="compact"
@@ -180,10 +210,12 @@ function contentForModel(
             ) : null}
           </>
         ) : (
-          <MysticText variant="caption">这个议题还没有记录。</MysticText>
+          <MysticText variant="caption">{t('home.focus.topicEmpty')}</MysticText>
         )}
         <MoonButton
-          label={content.latestReading ? '打开长期议题' : '为此议题抽牌'}
+          label={t(
+            content.latestReading ? 'home.focus.openTopic' : 'home.focus.drawForTopic',
+          )}
           onPress={() =>
             content.latestReading
               ? props.onOpenTopic(content.topic.id)
@@ -196,33 +228,39 @@ function contentForModel(
 
   return (
     <ReadingPreview
-      buttonLabel="打开收藏 Reading"
-      eyebrow={`${content.reading.topic?.title ?? '自由记录'} · 收藏记录`}
+      buttonLabel={t('home.focus.openFavorite')}
+      eyebrow={t('home.focus.favoriteEyebrow', {
+        topic: content.reading.topic?.title ?? t('home.focus.freeRecord'),
+      })}
+      language={language}
       onPress={() => props.onOpenReading(content.reading.reading.id)}
       reading={content.reading}
       showFavorite
+      t={t}
     />
   );
 }
 
 export function HomeFocusCard(props: HomeFocusCardProps) {
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   return (
     <GlassPanel variant="elevated">
       {props.loading ? (
         <View style={{ alignItems: 'center', gap: theme.spacing.md, paddingVertical: theme.spacing.xl }}>
           <Ionicons color={theme.colors.moonlight} name="moon-outline" size={34} />
-          <MysticText variant="caption">正在准备首页焦点…</MysticText>
+          <MysticText variant="caption">{t('home.focus.loading')}</MysticText>
         </View>
       ) : props.error ? (
         <EmptyMysticState
-          actionLabel="重新加载"
+          actionLabel={t('home.focus.retry')}
           description={props.error}
           onAction={props.onRetry}
-          title="暂时无法显示首页焦点"
+          title={t('home.focus.errorTitle')}
         />
       ) : (
-        contentForModel(props.model.content, props)
+        contentForModel(props.model.content, props, t, language)
       )}
     </GlassPanel>
   );

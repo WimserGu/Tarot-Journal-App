@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Modal,
   Pressable,
@@ -22,29 +23,29 @@ import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 const modes: readonly {
-  description: string;
-  label: string;
+  descriptionKey: string;
+  labelKey: string;
   mode: HomeFocusMode;
 }[] = [
   {
     mode: 'latest-reading',
-    label: '最近一次记录',
-    description: '始终显示最近保存的正式 Reading。',
+    labelKey: 'home.focus.latestReading',
+    descriptionKey: 'home.focus.latestReadingDescription',
   },
   {
     mode: 'daily-question',
-    label: '每日固定问题',
-    description: '每天回到一个持续关注的问题。',
+    labelKey: 'home.focus.dailyQuestion',
+    descriptionKey: 'home.focus.dailyQuestionDescription',
   },
   {
     mode: 'pinned-topic',
-    label: '长期议题',
-    description: '固定关注一个 Topic 的最近进展。',
+    labelKey: 'home.focus.topic',
+    descriptionKey: 'home.focus.topicDescription',
   },
   {
     mode: 'pinned-reading',
-    label: '收藏记录',
-    description: '固定展示一条已收藏的 Reading。',
+    labelKey: 'home.focus.favoriteReading',
+    descriptionKey: 'home.focus.favoriteReadingDescription',
   },
 ];
 
@@ -73,6 +74,7 @@ export function HomeFocusPickerModal({
   visible: boolean;
 }) {
   const { theme } = useAppTheme();
+  const { t } = useTranslation();
   const styles = createStyles(theme);
   const [targetMode, setTargetMode] = useState<Exclude<HomeFocusMode, 'latest-reading'> | null>(
     null,
@@ -92,10 +94,10 @@ export function HomeFocusPickerModal({
           : [];
   const targetTitle =
     targetMode === 'daily-question'
-      ? '选择固定问题'
+      ? t('home.focus.selectQuestion')
       : targetMode === 'pinned-topic'
-        ? '选择长期议题'
-        : '选择收藏记录';
+        ? t('home.focus.selectTopic')
+        : t('home.focus.selectFavorite');
 
   const selectTarget = (id: string) => {
     if (targetMode === 'daily-question') {
@@ -115,12 +117,16 @@ export function HomeFocusPickerModal({
       visible={visible}
     >
       <SafeAreaView style={styles.overlay}>
-        <Pressable accessibilityLabel="关闭首页显示设置" onPress={onClose} style={styles.backdrop} />
+        <Pressable
+          accessibilityLabel={t('home.focus.closeSettings')}
+          onPress={onClose}
+          style={styles.backdrop}
+        />
         <View style={styles.sheet}>
           <View style={styles.header}>
             {targetMode ? (
               <Pressable
-                accessibilityLabel="返回显示模式"
+                accessibilityLabel={t('home.focus.backModes')}
                 onPress={() => setTargetMode(null)}
                 style={styles.iconButton}
               >
@@ -128,9 +134,13 @@ export function HomeFocusPickerModal({
               </Pressable>
             ) : null}
             <Text style={styles.headerTitle} variant="pageTitle">
-              {targetMode ? targetTitle : '首页显示内容'}
+              {targetMode ? targetTitle : t('home.focus.sheetTitle')}
             </Text>
-            <Pressable accessibilityLabel="关闭" onPress={onClose} style={styles.iconButton}>
+            <Pressable
+              accessibilityLabel={t('home.focus.close')}
+              onPress={onClose}
+              style={styles.iconButton}
+            >
               <Ionicons color={theme.colors.textPrimary} name="close" size={22} />
             </Pressable>
           </View>
@@ -184,8 +194,8 @@ export function HomeFocusPickerModal({
                       ]}
                     >
                       <View style={styles.optionCopy}>
-                        <Text>{option.label}</Text>
-                        <Text variant="caption">{option.description}</Text>
+                        <Text>{t(option.labelKey)}</Text>
+                        <Text variant="caption">{t(option.descriptionKey)}</Text>
                       </View>
                       {selected ? (
                         <Ionicons color={theme.colors.primarySoft} name="checkmark-circle" size={22} />
@@ -197,11 +207,13 @@ export function HomeFocusPickerModal({
                 })}
             {targetMode && targetOptions.length === 0 ? (
               <Text variant="caption">
-                {targetMode === 'daily-question'
-                  ? '还没有可选择的固定问题。'
-                  : targetMode === 'pinned-topic'
-                    ? '还没有可选择的长期议题。'
-                    : '还没有已收藏的记录。'}
+                {t(
+                  targetMode === 'daily-question'
+                    ? 'home.focus.emptyQuestion'
+                    : targetMode === 'pinned-topic'
+                      ? 'home.focus.emptyTopic'
+                      : 'home.focus.emptyFavorite',
+                )}
               </Text>
             ) : null}
           </ScrollView>

@@ -1,5 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { borderRadii, colors, spacing } from '@/theme/tokens';
 
@@ -8,9 +9,10 @@ type FloatingActionButtonProps = {
 };
 
 export function FloatingActionButton({ onPress }: FloatingActionButtonProps) {
+  const { t } = useTranslation();
   return (
     <Pressable
-      accessibilityLabel="新增记录"
+      accessibilityLabel={t('topics.detail.newReading')}
       accessibilityRole="button"
       hitSlop={spacing.sm}
       onPress={onPress}

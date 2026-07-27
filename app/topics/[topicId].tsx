@@ -2,12 +2,13 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import { MoonButton as Button, MysticScreen, MysticText as Text } from '@/components/mystic';
 import { IconButton } from '@/features/topics/components/IconButton';
 import { reversalStateLabel } from '@/features/draw/reversalPresentation';
+import { readingCopyCardName } from '@/features/draw/copyReadingPrompt';
 import { TopicIcon } from '@/features/topics/components/TopicIcon';
-import { questionFrequencyLabels } from '@/features/topics/topicConstants';
 import {
   questionTagRepository,
   readingRepository,
@@ -30,27 +31,22 @@ import type { TopicDeletionSummary } from '@/features/topics/topicRepository';
 import { useTopicDetail } from '@/features/topics/useTopics';
 import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 
 function firstRouteParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function deletionMessage(summary: TopicDeletionSummary): string {
-  return `将永久删除“${summary.topic_title}”、${summary.question_count} 个固定问题、${summary.reading_count} 条记录和 ${summary.reading_card_count} 张已录入牌面。此操作无法恢复。`;
-}
-
-function readingCardLabel(reading: ReadingTimelineItem): string {
-  if (reading.cards.length === 0) {
-    return '尚未选择牌面';
-  }
-
-  return reading.cards
-    .map((card) => {
-      const position = card.position_name ? `${card.position_name}：` : '';
-      return `${position}${card.tarot_card?.name_zh ?? '未选择牌面'} · ${reversalStateLabel(card.orientation, card.reversalVariant)}`;
-    })
-    .join(' / ');
-}
+const relationshipPresetKeys: Record<
+  RelationshipQuestionTagPreset,
+  'theirThoughts' | 'myState' | 'relationshipDirection' | 'communication' | 'actionAdvice'
+> = {
+  对方的想法: 'theirThoughts',
+  我的状态: 'myState',
+  关系走向: 'relationshipDirection',
+  沟通: 'communication',
+  行动建议: 'actionAdvice',
+};
 
 function createOptimisticQuestionTag(topicId: string, userId: string, name: string): QuestionTag {
   const normalizedName = normalizeQuestionTagName(name);
@@ -78,6 +74,8 @@ function mergeQuestionTags(
 
 export default function TopicDetailScreen() {
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useRouter();
   const params = useLocalSearchParams<{ topicId?: string | string[] }>();
@@ -104,6 +102,24 @@ export default function TopicDetailScreen() {
   const [isApplyingBatchTag, setApplyingBatchTag] = useState(false);
   const [batchTagError, setBatchTagError] = useState<string | null>(null);
   const timeZone = getCurrentTimeZone();
+  const relationshipPresetName = (preset: RelationshipQuestionTagPreset) =>
+    t(`topics.detail.presets.${relationshipPresetKeys[preset]}`);
+  const readingCardLabel = (reading: ReadingTimelineItem): string => {
+    if (reading.cards.length === 0) return t('topics.detail.noCard');
+    return reading.cards
+      .map((card) => {
+        const position = card.position_name ? `${card.position_name}: ` : '';
+        const cardName = card.tarot_card
+          ? readingCopyCardName(card.tarot_card, language)
+          : t('topics.detail.noCard');
+        return `${position}${cardName} · ${reversalStateLabel(
+          card.orientation,
+          card.reversalVariant,
+          language,
+        )}`;
+      })
+      .join(' / ');
+  };
 
   const loadQuestionTags = useCallback(async () => {
     if (!topicId) return;
@@ -116,18 +132,16 @@ export default function TopicDetailScreen() {
   }, [topicId]);
 
   useEffect(() => {
-    void loadQuestionTags().catch((error: unknown) =>
-      setTagError(error instanceof Error ? error.message : '无法加载问题标签。'),
-    );
+    void loadQuestionTags().catch(() => setTagError(t('topics.detail.errors.loadTags')));
     return questionTagRepository.subscribe(() => void loadQuestionTags());
-  }, [loadQuestionTags]);
+  }, [loadQuestionTags, t]);
 
   useEffect(() => {
-    void loadTopicReadings().catch((error: unknown) =>
-      setBatchTagError(error instanceof Error ? error.message : '无法加载 Topic 记录。'),
+    void loadTopicReadings().catch(() =>
+      setBatchTagError(t('topics.detail.errors.loadRecords')),
     );
     return readingRepository.subscribe(() => void loadTopicReadings());
-  }, [loadTopicReadings]);
+  }, [loadTopicReadings, t]);
 
   const createTag = async (name: string) => {
     if (!detail || isSavingTag) return;
@@ -143,9 +157,9 @@ export default function TopicDetailScreen() {
       });
       setQuestionTags((current) => mergeQuestionTags(current, [savedTag]));
       setTagName('');
-    } catch (error) {
+    } catch {
       setQuestionTags(previousTags);
-      setTagError(error instanceof Error ? error.message : '无法创建问题标签。');
+      setTagError(t('topics.detail.errors.createTag'));
     } finally {
       setSavingTag(false);
     }
@@ -154,8 +168,12 @@ export default function TopicDetailScreen() {
   const addRelationshipPresets = async () => {
     if (!detail || isSavingTag || selectedPresets.size === 0) return;
     const presets = [...selectedPresets];
-    const optimisticTags = presets.map((name) =>
-      createOptimisticQuestionTag(detail.topic.id, detail.topic.user_id, name),
+    const optimisticTags = presets.map((preset) =>
+      createOptimisticQuestionTag(
+        detail.topic.id,
+        detail.topic.user_id,
+        relationshipPresetName(preset),
+      ),
     );
     setSavingTag(true);
     setTagError(null);
@@ -165,12 +183,13 @@ export default function TopicDetailScreen() {
         questionTagRepository,
         detail.topic.id,
         presets,
+        relationshipPresetName,
       );
       setQuestionTags((current) => mergeQuestionTags(current, savedTags));
       setSelectedPresets(new Set());
-    } catch (error) {
+    } catch {
       await loadQuestionTags().catch(() => undefined);
-      setTagError(error instanceof Error ? error.message : '无法添加推荐标签。');
+      setTagError(t('topics.detail.errors.addPresets'));
     } finally {
       setSavingTag(false);
     }
@@ -193,9 +212,9 @@ export default function TopicDetailScreen() {
     setQuestionTags((current) => current.filter((item) => item.id !== tag.id));
     try {
       await questionTagRepository.deleteQuestionTag(tag.id);
-    } catch (error) {
+    } catch {
       setQuestionTags(previousTags);
-      setTagError(error instanceof Error ? error.message : '无法删除问题标签。');
+      setTagError(t('topics.detail.errors.deleteTag'));
     } finally {
       setDeletingTagId(null);
     }
@@ -223,8 +242,8 @@ export default function TopicDetailScreen() {
       setBatchSelecting(false);
       setSelectedReadingIds(new Set());
       setBatchQuestionTagId(null);
-    } catch (error) {
-      setBatchTagError(error instanceof Error ? error.message : '无法批量添加问题标签。');
+    } catch {
+      setBatchTagError(t('topics.detail.errors.batchTag'));
     } finally {
       setApplyingBatchTag(false);
     }
@@ -240,8 +259,8 @@ export default function TopicDetailScreen() {
     try {
       await topicRepository.deleteTopic(detail.topic.id);
       router.replace('/topics');
-    } catch (error) {
-      setDeleteError(error instanceof Error ? error.message : '暂时无法删除这个长期议题。');
+    } catch {
+      setDeleteError(t('topics.detail.errors.deleteTopic'));
     }
   };
 
@@ -250,16 +269,25 @@ export default function TopicDetailScreen() {
       return;
     }
 
-    Alert.alert('删除长期议题？', deletionMessage(detail.deletion_summary), [
-      { text: '取消', style: 'cancel' },
-      { text: '删除', style: 'destructive', onPress: () => void deleteTopic() },
+    const summary: TopicDeletionSummary = detail.deletion_summary;
+    Alert.alert(
+      t('topics.detail.deleteTitle'),
+      t('topics.detail.deleteMessage', {
+        cards: summary.reading_card_count,
+        questions: summary.question_count,
+        readings: summary.reading_count,
+        topic: summary.topic_title,
+      }),
+      [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('topics.detail.delete'), style: 'destructive', onPress: () => void deleteTopic() },
     ]);
   };
 
   if (isLoading) {
     return (
       <MysticScreen>
-        <Text variant="muted">正在加载议题…</Text>
+        <Text variant="muted">{t('topics.detail.loading')}</Text>
       </MysticScreen>
     );
   }
@@ -268,8 +296,8 @@ export default function TopicDetailScreen() {
     return (
       <MysticScreen>
         <Text>{errorMessage}</Text>
-        <Button label="重新加载" onPress={() => void reload()} />
-        <Button label="返回议题列表" onPress={() => router.replace('/topics')} />
+        <Button label={t('topics.detail.retry')} onPress={() => void reload()} />
+        <Button label={t('topics.detail.back')} onPress={() => router.replace('/topics')} />
       </MysticScreen>
     );
   }
@@ -277,8 +305,8 @@ export default function TopicDetailScreen() {
   if (!detail) {
     return (
       <MysticScreen>
-        <Text variant="subtitle">找不到这个长期议题</Text>
-        <Button label="返回议题列表" onPress={() => router.replace('/topics')} />
+        <Text variant="subtitle">{t('topics.detail.notFound')}</Text>
+        <Button label={t('topics.detail.back')} onPress={() => router.replace('/topics')} />
       </MysticScreen>
     );
   }
@@ -289,20 +317,20 @@ export default function TopicDetailScreen() {
     <MysticScreen scroll maxWidth={1040}>
       <View style={styles.topBar}>
         <IconButton
-          accessibilityLabel="返回议题列表"
+          accessibilityLabel={t('topics.detail.back')}
           icon="arrow-back"
           onPress={() => router.back()}
         />
         <View style={styles.topActions}>
           <IconButton
-            accessibilityLabel="编辑议题"
+            accessibilityLabel={t('topics.detail.editAccessibility')}
             icon="pencil-outline"
             onPress={() =>
               router.push({ pathname: '/topics/edit', params: { topicId: detail.topic.id } })
             }
           />
           <IconButton
-            accessibilityLabel="删除议题"
+            accessibilityLabel={t('topics.detail.deleteAccessibility')}
             icon="trash-outline"
             onPress={confirmDelete}
             tone="danger"
@@ -317,31 +345,35 @@ export default function TopicDetailScreen() {
         <View style={styles.topicCopy}>
           <View style={styles.titleRow}>
             <Text variant="title">{detail.topic.title}</Text>
-            {detail.topic.is_pinned ? <Text style={styles.pinnedLabel}>已置顶</Text> : null}
+            {detail.topic.is_pinned ? (
+              <Text style={styles.pinnedLabel}>{t('topics.detail.pinned')}</Text>
+            ) : null}
           </View>
           {detail.topic.description ? <Text>{detail.topic.description}</Text> : null}
           <Text variant="muted">
-            创建于 {formatTopicDate(detail.topic.created_at, timeZone)} · 更新于{' '}
-            {formatTopicDate(detail.topic.updated_at, timeZone)}
+            {t('topics.detail.createdUpdated', {
+              created: formatTopicDate(detail.topic.created_at, timeZone, language),
+              updated: formatTopicDate(detail.topic.updated_at, timeZone, language),
+            })}
           </Text>
         </View>
       </View>
 
       <View style={styles.actions}>
         <Button
-          label="新增记录"
+          label={t('topics.detail.newReading')}
           onPress={() =>
             router.push({ pathname: '/readings/new', params: { topicId: detail.topic.id } })
           }
         />
         <Button
-          label="新增固定问题"
+          label={t('topics.detail.newQuestion')}
           onPress={() =>
             router.push({ pathname: '/questions/new', params: { topicId: detail.topic.id } })
           }
         />
         <Button
-          label="查看时间线"
+          label={t('topics.detail.timeline')}
           onPress={() =>
             router.push({ pathname: '/topics/timeline', params: { topicId: detail.topic.id } })
           }
@@ -349,35 +381,40 @@ export default function TopicDetailScreen() {
       </View>
 
       <View style={styles.statRow}>
-        <Text variant="subtitle">总记录数</Text>
+        <Text variant="subtitle">{t('topics.detail.recordCount')}</Text>
         <Text style={styles.statValue}>{detail.record_count}</Text>
       </View>
 
       <View style={styles.section}>
-        <Text variant="subtitle">最常出现的牌</Text>
+        <Text variant="subtitle">{t('topics.detail.mostFrequent')}</Text>
         {detail.most_frequent_cards.length > 0 ? (
           detail.most_frequent_cards.map((card) => (
             <Text key={card.tarot_card.id}>
-              {card.tarot_card.name_zh} · {card.occurrence_count} 次
+              {t('topics.detail.occurrences', {
+                card: readingCopyCardName(card.tarot_card, language),
+                count: card.occurrence_count,
+              })}
             </Text>
           ))
         ) : (
-          <Text variant="muted">保存牌面后，这里会显示出现次数最高的牌。</Text>
+          <Text variant="muted">{t('topics.detail.noFrequent')}</Text>
         )}
       </View>
 
       <View style={styles.section}>
-        <Text variant="subtitle">固定问题</Text>
+        <Text variant="subtitle">{t('topics.detail.fixedQuestions')}</Text>
         <View style={styles.tagPanel}>
-          <Text variant="subtitle">问题标签</Text>
-          <Text variant="muted">标签仅在“{detail.topic.title}”内使用，不会与其他 Topic 混合。</Text>
+          <Text variant="subtitle">{t('topics.detail.questionTags')}</Text>
+          <Text variant="muted">
+            {t('topics.detail.tagScope', { topic: detail.topic.title })}
+          </Text>
           <View style={styles.tagWrap}>
             {questionTags.length > 0 ? (
               questionTags.map((tag) => (
                 <View key={tag.id} style={styles.tagChip}>
                   <Text>{tag.name}</Text>
                   <Pressable
-                    accessibilityLabel={`删除标签${tag.name}`}
+                    accessibilityLabel={t('topics.detail.deleteTag', { tag: tag.name })}
                     accessibilityRole="button"
                     disabled={deletingTagId !== null || isSavingTag}
                     hitSlop={8}
@@ -392,15 +429,15 @@ export default function TopicDetailScreen() {
                 </View>
               ))
             ) : (
-              <Text variant="muted">还没有问题标签。</Text>
+              <Text variant="muted">{t('topics.detail.noTags')}</Text>
             )}
           </View>
           <TextInput
-            accessibilityLabel="新问题标签名称"
+            accessibilityLabel={t('topics.detail.tagNameAccessibility')}
             editable={!isSavingTag}
             maxLength={40}
             onChangeText={setTagName}
-            placeholder="例如：对方的想法"
+            placeholder={t('topics.detail.tagPlaceholder')}
             placeholderTextColor={theme.colors.textMuted}
             style={styles.input}
             value={tagName}
@@ -408,27 +445,39 @@ export default function TopicDetailScreen() {
           <View style={styles.actions}>
             <Button
               disabled={isSavingTag || tagName.trim().length === 0}
-              label={isSavingTag ? '正在保存…' : '添加标签'}
+              label={
+                isSavingTag ? t('topics.detail.saving') : t('topics.detail.addTag')
+              }
               onPress={() => void createTag(tagName)}
             />
             {isRelationshipTopic ? (
               <Button
                 disabled={isSavingTag || selectedPresets.size === 0}
-                label="一键添加推荐标签"
+                label={t('topics.detail.addPresets')}
                 onPress={() => void addRelationshipPresets()}
               />
             ) : null}
           </View>
           {isRelationshipTopic ? (
             <View style={styles.recommendationPanel}>
-              <Text variant="muted">推荐标签（可多选）</Text>
+              <Text variant="muted">{t('topics.detail.presetTitle')}</Text>
               <View style={styles.tagWrap}>
                 {RELATIONSHIP_QUESTION_TAG_PRESETS.map((preset) => {
-                  const isAdded = questionTags.some((tag) => tag.name === preset);
+                  const presetName = relationshipPresetName(preset);
+                  const isAdded = questionTags.some(
+                    (tag) => tag.name === preset || tag.name === presetName,
+                  );
                   const isSelected = selectedPresets.has(preset);
                   return (
                     <Pressable
-                      accessibilityLabel={`${isAdded ? '已添加' : isSelected ? '取消选择' : '选择'}推荐标签${preset}`}
+                      accessibilityLabel={t('topics.detail.presetAccessibility', {
+                        action: isAdded
+                          ? t('topics.detail.added')
+                          : isSelected
+                            ? t('topics.detail.deselect')
+                            : t('topics.detail.select'),
+                        tag: presetName,
+                      })}
                       accessibilityRole="checkbox"
                       accessibilityState={{ checked: isAdded || isSelected, disabled: isAdded }}
                       disabled={isAdded || isSavingTag}
@@ -442,8 +491,8 @@ export default function TopicDetailScreen() {
                       ]}
                     >
                       <Text style={isSelected ? styles.recommendationTabTextSelected : undefined}>
-                        {preset}
-                        {isAdded ? ' · 已添加' : ''}
+                        {presetName}
+                        {isAdded ? ` · ${t('topics.detail.added')}` : ''}
                       </Text>
                     </Pressable>
                   );
@@ -458,11 +507,15 @@ export default function TopicDetailScreen() {
             <View key={question.id} style={styles.rowCard}>
               <Text>{question.question_text}</Text>
               <Text variant="muted">
-                {questionFrequencyLabels[question.frequency]} ·{' '}
-                {question.is_active ? '启用中' : '已停用'}
+                {t(`topics.detail.frequencies.${question.frequency}`)} ·{' '}
+                {question.is_active
+                  ? t('topics.detail.active')
+                  : t('topics.detail.inactive')}
               </Text>
               <Pressable
-                accessibilityLabel={`查看${question.question_text}的历史记录`}
+                accessibilityLabel={t('topics.detail.historyAccessibility', {
+                  question: question.question_text,
+                })}
                 accessibilityRole="button"
                 onPress={() =>
                   router.push({
@@ -472,30 +525,34 @@ export default function TopicDetailScreen() {
                 }
                 style={({ pressed }) => [styles.historyLink, pressed ? styles.pressed : null]}
               >
-                <Text style={styles.historyLinkLabel}>查看同题历史</Text>
+                <Text style={styles.historyLinkLabel}>
+                  {t('topics.detail.questionHistory')}
+                </Text>
               </Pressable>
             </View>
           ))
         ) : (
-          <Text variant="muted">还没有固定问题。</Text>
+          <Text variant="muted">{t('topics.detail.noQuestions')}</Text>
         )}
       </View>
 
       <View style={styles.section}>
         <View style={styles.recordHeader}>
-          <Text variant="subtitle">记录</Text>
+          <Text variant="subtitle">{t('topics.detail.records')}</Text>
           {!isBatchSelecting ? (
             <Button
               disabled={topicReadings.length === 0}
-              label="批量添加标签"
+              label={t('topics.detail.batchTags')}
               onPress={() => setBatchSelecting(true)}
             />
           ) : null}
         </View>
         {isBatchSelecting ? (
           <View style={styles.batchPanel}>
-            <Text>已选择 {selectedReadingIds.size} 条记录</Text>
-            <Text variant="muted">选择一个问题标签。已有标签会被新标签替换。</Text>
+            <Text>
+              {t('topics.detail.selectedRecords', { count: selectedReadingIds.size })}
+            </Text>
+            <Text variant="muted">{t('topics.detail.replaceTag')}</Text>
             <View style={styles.tagWrap}>
               {questionTags.map((tag) => (
                 <Pressable
@@ -520,7 +577,7 @@ export default function TopicDetailScreen() {
                 </Pressable>
               ))}
               {questionTags.length === 0 ? (
-                <Text variant="muted">请先在上方创建问题标签。</Text>
+                <Text variant="muted">{t('topics.detail.createTagFirst')}</Text>
               ) : null}
             </View>
             <View style={styles.actions}>
@@ -528,12 +585,16 @@ export default function TopicDetailScreen() {
                 disabled={
                   isApplyingBatchTag || selectedReadingIds.size === 0 || !batchQuestionTagId
                 }
-                label={isApplyingBatchTag ? '正在添加…' : '添加到所选记录'}
+                label={
+                  isApplyingBatchTag
+                    ? t('topics.detail.applying')
+                    : t('topics.detail.applyTag')
+                }
                 onPress={() => void applyBatchQuestionTag()}
               />
               <Button
                 disabled={isApplyingBatchTag}
-                label="取消批量选择"
+                label={t('topics.detail.cancelBatch')}
                 onPress={cancelBatchSelection}
               />
             </View>
@@ -544,9 +605,14 @@ export default function TopicDetailScreen() {
           topicReadings.map((reading) => (
             <Pressable
               accessibilityHint={
-                isBatchSelecting ? '选择或取消选择这条记录' : '打开这条塔罗记录的详情'
+                isBatchSelecting
+                  ? t('topics.detail.selectHint')
+                  : t('topics.detail.openHint')
               }
-              accessibilityLabel={`${isBatchSelecting ? '选择' : '查看'}记录：${reading.question_text}`}
+              accessibilityLabel={t(
+                isBatchSelecting ? 'topics.detail.selectRecord' : 'topics.detail.viewRecord',
+                { question: reading.question_text },
+              )}
               accessibilityRole={isBatchSelecting ? 'checkbox' : 'button'}
               accessibilityState={
                 isBatchSelecting
@@ -573,7 +639,9 @@ export default function TopicDetailScreen() {
               ]}
             >
               <View style={styles.recordHeader}>
-                <Text>{formatTopicDate(reading.reading.reading_at, timeZone)}</Text>
+                <Text>
+                  {formatTopicDate(reading.reading.reading_at, timeZone, language)}
+                </Text>
                 <View style={styles.recordAction}>
                   {isBatchSelecting ? (
                     <Ionicons
@@ -589,7 +657,9 @@ export default function TopicDetailScreen() {
                     />
                   ) : null}
                   <Text variant="muted">
-                    {reading.reading.status === 'draft' ? '草稿' : '已保存'}
+                    {reading.reading.status === 'draft'
+                      ? t('topics.detail.draft')
+                      : t('topics.detail.saved')}
                   </Text>
                   {!isBatchSelecting ? (
                     <Ionicons color={theme.colors.textMuted} name="chevron-forward" size={18} />
@@ -618,14 +688,14 @@ export default function TopicDetailScreen() {
                   }
                   variant="caption"
                 >
-                  {reading.question_tag ? reading.question_tag.name : '无标签'}
+                  {reading.question_tag ? reading.question_tag.name : t('topics.detail.noTag')}
                 </Text>
               </View>
               <Text variant="muted">{readingCardLabel(reading)}</Text>
             </Pressable>
           ))
         ) : (
-          <Text variant="muted">还没有记录。</Text>
+          <Text variant="muted">{t('topics.detail.noRecords')}</Text>
         )}
       </View>
 

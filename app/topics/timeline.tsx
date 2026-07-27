@@ -1,5 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { FlatList, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -12,7 +13,9 @@ import type { TopicTimelineFilters } from '@/features/readings/readingRepository
 import { useReadingFormContext, useTopicTimeline } from '@/features/readings/useReadings';
 import { IconButton } from '@/features/topics/components/IconButton';
 import { reversalStateLabel } from '@/features/draw/reversalPresentation';
-import { formatTopicDate, orientationLabel } from '@/features/topics/topicPresentation';
+import { readingCopyCardName } from '@/features/draw/copyReadingPrompt';
+import { formatTopicDate } from '@/features/topics/topicPresentation';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
 
@@ -30,6 +33,8 @@ function hasFilters(filters: TimelineFilterState): boolean {
 
 export default function TopicTimelineScreen() {
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const styles = useMemo(() => createStyles(theme), [theme]);
   const router = useRouter();
   const params = useLocalSearchParams<{ topicId?: string | string[] }>();
@@ -58,8 +63,8 @@ export default function TopicTimelineScreen() {
     return (
       <SafeAreaView style={styles.safeArea}>
         <View style={styles.state}>
-          <Text variant="subtitle">缺少议题标识</Text>
-          <Button label="返回议题列表" onPress={() => router.replace('/topics')} />
+          <Text variant="subtitle">{t('topics.timeline.missingId')}</Text>
+          <Button label={t('topics.timeline.backTopics')} onPress={() => router.replace('/topics')} />
         </View>
       </SafeAreaView>
     );
@@ -67,7 +72,9 @@ export default function TopicTimelineScreen() {
 
   const renderItem = ({ item }: { item: (typeof timeline.data)[number] }) => (
     <Pressable
-      accessibilityLabel={`查看 ${item.question_text} 的记录详情`}
+      accessibilityLabel={t('topics.timeline.openAccessibility', {
+        question: item.question_text,
+      })}
       accessibilityRole="button"
       onPress={() =>
         router.push({ pathname: '/readings/[readingId]', params: { readingId: item.reading.id } })
@@ -75,12 +82,18 @@ export default function TopicTimelineScreen() {
       style={({ pressed }) => [styles.timelineItem, pressed ? styles.pressed : null]}
     >
       <View style={styles.itemHeader}>
-        <Text>{formatTopicDate(item.reading.reading_at, item.reading.reading_timezone)}</Text>
+        <Text>
+          {formatTopicDate(item.reading.reading_at, item.reading.reading_timezone, language)}
+        </Text>
         <View style={styles.itemBadges}>
           <Text style={item.reading.status === 'draft' ? styles.draftBadge : styles.completedBadge}>
-            {item.reading.status === 'draft' ? '草稿' : '正式'}
+            {item.reading.status === 'draft'
+              ? t('topics.timeline.draft')
+              : t('topics.timeline.saved')}
           </Text>
-          {item.reading.is_favorite ? <Text style={styles.favoriteBadge}>已收藏</Text> : null}
+          {item.reading.is_favorite ? (
+            <Text style={styles.favoriteBadge}>{t('topics.timeline.favorite')}</Text>
+          ) : null}
         </View>
       </View>
       <Text>{item.question_text}</Text>
@@ -88,11 +101,18 @@ export default function TopicTimelineScreen() {
         {item.cards.length > 0
           ? item.cards
               .map((card) => {
-                const position = card.position_name ? `${card.position_name}：` : '';
-                return `${position}${card.tarot_card?.name_zh ?? '未选择牌面'} · ${reversalStateLabel(card.orientation, card.reversalVariant)}`;
+                const position = card.position_name ? `${card.position_name}: ` : '';
+                const cardName = card.tarot_card
+                  ? readingCopyCardName(card.tarot_card, language)
+                  : t('topics.timeline.noCard');
+                return `${position}${cardName} · ${reversalStateLabel(
+                  card.orientation,
+                  card.reversalVariant,
+                  language,
+                )}`;
               })
               .join(' / ')
-          : '尚未录入牌面'}
+          : t('topics.timeline.noCards')}
       </Text>
     </Pressable>
   );
@@ -105,24 +125,26 @@ export default function TopicTimelineScreen() {
         keyExtractor={(item) => item.reading.id}
         ListEmptyComponent={
           timeline.is_loading ? (
-            <Text variant="muted">正在加载时间线…</Text>
+            <Text variant="muted">{t('topics.timeline.loading')}</Text>
           ) : timeline.error_message ? (
             <View style={styles.state}>
               <Text>{timeline.error_message}</Text>
-              <Button label="重新加载" onPress={() => void timeline.reload()} />
+              <Button label={t('topics.timeline.retry')} onPress={() => void timeline.reload()} />
             </View>
           ) : (
             <View style={styles.state}>
               <Text variant="subtitle">
-                {activeFilters ? '没有符合筛选条件的记录' : '这个议题还没有记录'}
+                {activeFilters
+                  ? t('topics.timeline.emptyFiltered')
+                  : t('topics.timeline.empty')}
               </Text>
               <Text variant="muted">
                 {activeFilters
-                  ? '尝试清除筛选条件后再查看。'
-                  : '保存第一条牌阵记录后，它会按日期出现在这里。'}
+                  ? t('topics.timeline.emptyFilteredDescription')
+                  : t('topics.timeline.emptyDescription')}
               </Text>
               {activeFilters ? (
-                <Button label="清除全部筛选" onPress={() => setFilters(emptyFilters)} />
+                <Button label={t('topics.timeline.clearAll')} onPress={() => setFilters(emptyFilters)} />
               ) : null}
             </View>
           )
@@ -131,64 +153,64 @@ export default function TopicTimelineScreen() {
           <View style={styles.headerContent}>
             <View style={styles.topBar}>
               <IconButton
-                accessibilityLabel="返回议题详情"
+                accessibilityLabel={t('topics.timeline.backDetail')}
                 icon="arrow-back"
                 onPress={() => router.back()}
               />
-              <Text variant="title">议题时间线</Text>
+              <Text variant="title">{t('topics.timeline.title')}</Text>
               <View style={styles.topBarSpacer} />
             </View>
             <View style={styles.filterSection}>
               <View style={styles.filterHeader}>
-                <Text variant="subtitle">筛选记录</Text>
+                <Text variant="subtitle">{t('topics.timeline.filters')}</Text>
                 {activeFilters ? (
                   <Pressable
-                    accessibilityLabel="清除全部筛选"
+                    accessibilityLabel={t('topics.timeline.clearAll')}
                     accessibilityRole="button"
                     onPress={() => setFilters(emptyFilters)}
                     style={({ pressed }) => [styles.clearButton, pressed ? styles.pressed : null]}
                   >
-                    <Text style={styles.clearButtonLabel}>清除</Text>
+                    <Text style={styles.clearButtonLabel}>{t('topics.timeline.clear')}</Text>
                   </Pressable>
                 ) : null}
               </View>
               <Pressable
-                accessibilityLabel="按固定问题筛选"
+                accessibilityLabel={t('topics.timeline.questionFilter')}
                 accessibilityRole="button"
                 onPress={() => setQuestionPickerVisible(true)}
                 style={({ pressed }) => [styles.selector, pressed ? styles.pressed : null]}
               >
-                <Text>{selectedQuestion?.question_text ?? '全部固定问题'}</Text>
+                <Text>{selectedQuestion?.question_text ?? t('topics.timeline.allQuestions')}</Text>
               </Pressable>
               <TextInput
-                accessibilityLabel="按牌名筛选"
+                accessibilityLabel={t('topics.timeline.cardFilter')}
                 onChangeText={(cardQuery) =>
                   setFilters((current) => ({ ...current, card_query: cardQuery }))
                 }
-                placeholder="按中文或英文牌名筛选"
+                placeholder={t('topics.timeline.cardPlaceholder')}
                 placeholderTextColor={theme.colors.textMuted}
                 style={styles.input}
                 value={filters.card_query ?? ''}
               />
               <View style={styles.dateRow}>
                 <TextInput
-                  accessibilityLabel="起始日期筛选"
+                  accessibilityLabel={t('topics.timeline.startDate')}
                   keyboardType="numbers-and-punctuation"
                   onChangeText={(dateFrom) =>
                     setFilters((current) => ({ ...current, date_from: dateFrom }))
                   }
-                  placeholder="起始日期 YYYY-MM-DD"
+                  placeholder={t('topics.timeline.startDatePlaceholder')}
                   placeholderTextColor={theme.colors.textMuted}
                   style={[styles.input, styles.dateInput]}
                   value={filters.date_from ?? ''}
                 />
                 <TextInput
-                  accessibilityLabel="结束日期筛选"
+                  accessibilityLabel={t('topics.timeline.endDate')}
                   keyboardType="numbers-and-punctuation"
                   onChangeText={(dateTo) =>
                     setFilters((current) => ({ ...current, date_to: dateTo }))
                   }
-                  placeholder="结束日期 YYYY-MM-DD"
+                  placeholder={t('topics.timeline.endDatePlaceholder')}
                   placeholderTextColor={theme.colors.textMuted}
                   style={[styles.input, styles.dateInput]}
                   value={filters.date_to ?? ''}
@@ -200,11 +222,16 @@ export default function TopicTimelineScreen() {
                     orientation === 'all'
                       ? filters.orientation === undefined
                       : filters.orientation === orientation;
-                  const label = orientation === 'all' ? '全部方向' : orientationLabel(orientation);
+                  const label =
+                    orientation === 'all'
+                      ? t('topics.timeline.allOrientations')
+                      : reversalStateLabel(orientation, null, language);
 
                   return (
                     <Pressable
-                      accessibilityLabel={`按${label}筛选`}
+                      accessibilityLabel={t('topics.timeline.orientationFilter', {
+                        orientation: label,
+                      })}
                       accessibilityRole="button"
                       accessibilityState={{ selected }}
                       key={orientation}
@@ -227,7 +254,7 @@ export default function TopicTimelineScreen() {
                   );
                 })}
                 <Pressable
-                  accessibilityLabel="仅显示收藏记录"
+                  accessibilityLabel={t('topics.timeline.favoritesOnlyAccessibility')}
                   accessibilityRole="button"
                   accessibilityState={{ selected: filters.is_favorite === true }}
                   onPress={() =>
@@ -243,27 +270,29 @@ export default function TopicTimelineScreen() {
                   ]}
                 >
                   <Text style={filters.is_favorite ? styles.filterChipSelectedText : undefined}>
-                    仅收藏
+                    {t('topics.timeline.favoritesOnly')}
                   </Text>
                 </Pressable>
               </View>
             </View>
             {!timeline.is_loading && timeline.data.length > 0 ? (
-              <Text variant="muted">共 {timeline.data.length} 条记录，按日期从新到旧排列。</Text>
+              <Text variant="muted">
+                {t('topics.timeline.summary', { count: timeline.data.length })}
+              </Text>
             ) : null}
           </View>
         }
         renderItem={renderItem}
       />
       <SelectionModal
-        emptyMessage="这个议题还没有固定问题。"
+        emptyMessage={t('topics.timeline.questionPickerEmpty')}
         onClose={() => setQuestionPickerVisible(false)}
         onSelect={(questionTemplateId) => {
           setFilters((current) => ({ ...current, question_template_id: questionTemplateId }));
           setQuestionPickerVisible(false);
         }}
         options={questionOptions}
-        title="选择固定问题"
+        title={t('topics.timeline.questionPickerTitle')}
         visible={isQuestionPickerVisible}
       />
     </SafeAreaView>

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import {
   DEFAULT_HOME_FOCUS_PREFERENCE,
@@ -11,6 +12,7 @@ export function useHomeFocusPreference(
   userKey: string | null,
   store: HomeFocusPreferenceStore = homeFocusPreferenceStore,
 ) {
+  const { t } = useTranslation();
   const [preference, setPreference] = useState<HomeFocusPreference>(
     DEFAULT_HOME_FOCUS_PREFERENCE,
   );
@@ -34,7 +36,7 @@ export function useHomeFocusPreference(
         if (active) setPreference(stored);
       })
       .catch(() => {
-        if (active) setError('暂时无法读取首页显示偏好。');
+        if (active) setError(t('home.errors.preferenceLoad'));
       })
       .finally(() => {
         if (active) setLoading(false);
@@ -42,7 +44,7 @@ export function useHomeFocusPreference(
     return () => {
       active = false;
     };
-  }, [store, userKey]);
+  }, [store, t, userKey]);
 
   const save = useCallback(
     async (next: HomeFocusPreference) => {
@@ -52,10 +54,10 @@ export function useHomeFocusPreference(
       try {
         await store.save(userKey, next);
       } catch {
-        setError('首页显示偏好暂时无法保存。');
+        setError(t('home.errors.preferenceSave'));
       }
     },
-    [store, userKey],
+    [store, t, userKey],
   );
 
   return { error, loading, preference, save };

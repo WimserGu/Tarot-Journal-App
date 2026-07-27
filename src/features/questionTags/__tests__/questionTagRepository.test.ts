@@ -60,6 +60,21 @@ describe('QuestionTagRepository', () => {
     expect(tags).toHaveLength(2);
   });
 
+  it('can save localized preset names while keeping stable preset identifiers', async () => {
+    const repository = createRepository();
+
+    await addRelationshipQuestionTagPresets(
+      repository,
+      MOCK_TOPIC_IDS.relationship,
+      ['对方的想法'],
+      () => 'Their perspective',
+    );
+
+    expect((await repository.listQuestionTags(MOCK_TOPIC_IDS.relationship))[0]?.name).toBe(
+      'Their perspective',
+    );
+  });
+
   it('deletes a tag without affecting other tags in the Topic', async () => {
     const repository = createRepository();
     const deleted = await repository.createOrReuseQuestionTag({

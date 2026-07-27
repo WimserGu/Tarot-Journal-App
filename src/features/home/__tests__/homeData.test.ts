@@ -31,6 +31,10 @@ describe('getTimeGreeting', () => {
     expect(getTimeGreeting(new Date(2026, 6, 10, 14))).toBe('下午好');
     expect(getTimeGreeting(new Date(2026, 6, 10, 20))).toBe('晚上好');
   });
+
+  it('uses the requested interface language', () => {
+    expect(getTimeGreeting(new Date(2026, 6, 10, 8), 'en')).toBe('Good morning');
+  });
 });
 
 describe('buildHomeData', () => {

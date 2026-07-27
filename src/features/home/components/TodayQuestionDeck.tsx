@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Animated, Easing, PanResponder, StyleSheet, View } from 'react-native';
 
 import { MysticText } from '@/components/mystic';
@@ -37,6 +38,7 @@ export function TodayQuestionDeck({
   timeZone,
 }: TodayQuestionDeckProps) {
   const { theme } = useAppTheme();
+  const { t } = useTranslation();
   const [activeIndex, setActiveIndex] = useState(0);
   const [cardSize, setCardSize] = useState({ height: 0, width: 0 });
   const translateX = useRef(new Animated.Value(0)).current;
@@ -205,7 +207,7 @@ export function TodayQuestionDeck({
       {questions.length > 1 ? (
         <View style={styles.pagination}>
           <MysticText style={{ color: theme.colors.textMuted }} variant="caption">
-            左滑切换
+            {t('home.todayQuestions.swipe')}
           </MysticText>
           <View style={styles.dots}>
             {questions.map((question, index) => (

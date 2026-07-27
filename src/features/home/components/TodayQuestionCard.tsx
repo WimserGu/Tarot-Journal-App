@@ -1,10 +1,13 @@
 import { View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { GlassPanel, MoonButton, MysticText } from '@/components/mystic';
 import { formatHomeDate, type TodayQuestionSummary } from '@/features/home/homeData';
 import { reversalStateLabel } from '@/features/draw/reversalPresentation';
 import { questionDrawModeLabel } from '@/features/questions/questionDrawMode';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage } from '@/i18n/languagePreference';
+import { readingCopyCardName } from '@/features/draw/copyReadingPrompt';
 
 type TodayQuestionCardProps = {
   compact?: boolean;
@@ -22,20 +25,26 @@ export function TodayQuestionCard({
   onStart,
 }: TodayQuestionCardProps) {
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const lastRecordLabel = question.last_reading_at
-    ? formatHomeDate(question.last_reading_at, timeZone)
-    : '暂无历史记录';
+    ? formatHomeDate(question.last_reading_at, timeZone, language)
+    : t('home.todayQuestions.noHistory');
   const lastCardLabel =
     question.last_cards.length > 0
       ? question.last_cards
           .map(
             (card) =>
-              `${card.name_zh} · ${reversalStateLabel(card.orientation, card.reversalVariant)}`,
+              `${readingCopyCardName(card, language)} · ${reversalStateLabel(
+                card.orientation,
+                card.reversalVariant,
+                language,
+              )}`,
           )
           .join(' / ')
       : question.last_reading_at
-        ? '上次记录没有有效牌面'
-        : '暂无历史牌面';
+        ? t('home.todayQuestions.noValidCards')
+        : t('home.todayQuestions.noHistoricalCards');
 
   return (
     <GlassPanel
@@ -53,10 +62,17 @@ export function TodayQuestionCard({
         }}
       >
         <MysticText variant="caption">
-          {question.topic.title} · {questionDrawModeLabel(question.question_template.draw_mode)}
+          {question.topic.title} · {questionDrawModeLabel(
+            question.question_template.draw_mode,
+            language,
+          )}
         </MysticText>
         <View
-          accessibilityLabel={question.is_completed_today ? '今日已完成' : '今日待记录'}
+          accessibilityLabel={t(
+            question.is_completed_today
+              ? 'home.todayQuestions.completed'
+              : 'home.todayQuestions.pending',
+          )}
           style={{
             backgroundColor: question.is_completed_today
               ? 'rgba(184, 224, 206, 0.14)'
@@ -73,7 +89,11 @@ export function TodayQuestionCard({
             }}
             variant="caption"
           >
-            {question.is_completed_today ? '今日已完成' : '今日待记录'}
+            {t(
+              question.is_completed_today
+                ? 'home.todayQuestions.completed'
+                : 'home.todayQuestions.pending',
+            )}
           </MysticText>
         </View>
       </View>
@@ -82,25 +102,27 @@ export function TodayQuestionCard({
 
       {compact ? (
         <View style={{ gap: theme.spacing.xs }}>
-          <MysticText variant="caption">上次记录 · {lastRecordLabel}</MysticText>
+          <MysticText variant="caption">
+            {t('home.todayQuestions.lastRecordCompact', { date: lastRecordLabel })}
+          </MysticText>
           <MysticText numberOfLines={2}>{lastCardLabel}</MysticText>
         </View>
       ) : (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.md }}>
           <View style={{ flexBasis: 140, flexGrow: 1, gap: theme.spacing.xs }}>
-            <MysticText variant="caption">上次记录</MysticText>
+            <MysticText variant="caption">{t('home.todayQuestions.lastRecord')}</MysticText>
             <MysticText>{lastRecordLabel}</MysticText>
           </View>
           <View style={{ flexBasis: 190, flexGrow: 2, gap: theme.spacing.xs }}>
-            <MysticText variant="caption">上次出现的牌</MysticText>
+            <MysticText variant="caption">{t('home.todayQuestions.lastCards')}</MysticText>
             <MysticText>{lastCardLabel}</MysticText>
           </View>
         </View>
       )}
 
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-        <MoonButton label="开始抽牌" onPress={onStart} />
-        <MoonButton label="修改问题" onPress={onEdit} variant="ghost" />
+        <MoonButton label={t('home.todayQuestions.start')} onPress={onStart} />
+        <MoonButton label={t('home.todayQuestions.edit')} onPress={onEdit} variant="ghost" />
       </View>
     </GlassPanel>
   );

@@ -1,4 +1,7 @@
 import type { QuestionTemplate, Reading, Topic } from '../../domain/types';
+import en from '../../i18n/locales/en.json';
+import zhCN from '../../i18n/locales/zh-CN.json';
+import type { AppLanguage } from '../../i18n/languagePreference';
 import {
   buildHomeReadingSummary,
   buildHomeData,
@@ -156,7 +159,11 @@ export function resolveHomeFocusModel(
     : fallback(input, 'favorite-reading-unavailable');
 }
 
-export function buildHomeFocusPickerOptions(input: HomeDataInput): HomeFocusPickerOptions {
+export function buildHomeFocusPickerOptions(
+  input: HomeDataInput,
+  language: AppLanguage = 'zh-CN',
+): HomeFocusPickerOptions {
+  const copy = language === 'en' ? en.home.focus : zhCN.home.focus;
   const activeTopics = input.topics.filter((topic) => topic.archived_at === null);
   const topicById = new Map(activeTopics.map((topic) => [topic.id, topic]));
   const templateById = new Map(input.question_templates.map((template) => [template.id, template]));
@@ -176,7 +183,7 @@ export function buildHomeFocusPickerOptions(input: HomeDataInput): HomeFocusPick
       .map((topic) => ({
         id: topic.id,
         label: topic.title,
-        description: '长期议题',
+        description: copy.targetTopicDescription,
       })),
     favoriteReadings: [...input.readings]
       .filter((reading) => reading.is_favorite)
@@ -188,8 +195,8 @@ export function buildHomeFocusPickerOptions(input: HomeDataInput): HomeFocusPick
           (reading.question_template_id
             ? templateById.get(reading.question_template_id)?.question_text
             : null) ??
-          '未命名问题',
-        description: topicById.get(reading.topic_id ?? '')?.title ?? '自由记录',
+          copy.unnamedQuestion,
+        description: topicById.get(reading.topic_id ?? '')?.title ?? copy.freeRecord,
       })),
   };
 }

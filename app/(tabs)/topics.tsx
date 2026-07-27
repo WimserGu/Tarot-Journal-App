@@ -1,4 +1,5 @@
 import { useRouter } from 'expo-router';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 
 import {
@@ -16,6 +17,7 @@ import { useAppTheme } from '@/theme/useAppTheme';
 
 export default function TopicsScreen() {
   const router = useRouter();
+  const { t } = useTranslation();
   const {
     data: topics,
     error_message: errorMessage,
@@ -28,32 +30,32 @@ export default function TopicsScreen() {
   return (
     <MysticScreen scroll maxWidth={960}>
       <MysticHeader
-        eyebrow="持续观察"
-        title="长期议题"
-        subtitle="把反复出现的问题放进同一条时间线。"
-        action={<MoonButton label="新建议题" onPress={() => router.push('/topics/new')} />}
+        eyebrow={t('topics.list.eyebrow')}
+        title={t('topics.list.title')}
+        subtitle={t('topics.list.subtitle')}
+        action={<MoonButton label={t('topics.list.create')} onPress={() => router.push('/topics/new')} />}
       />
 
       {isLoading ? (
         <GlassPanel variant="subtle">
-          <Text variant="muted">正在加载议题…</Text>
+          <Text variant="muted">{t('topics.list.loading')}</Text>
         </GlassPanel>
       ) : null}
 
       {!isLoading && errorMessage ? (
         <EmptyMysticState
-          title="暂时无法加载议题"
+          title={t('topics.list.errorTitle')}
           description={errorMessage}
-          actionLabel="重新加载"
+          actionLabel={t('topics.list.retry')}
           onAction={() => void reload()}
         />
       ) : null}
 
       {!isLoading && !errorMessage && topics.length === 0 ? (
         <EmptyMysticState
-          title="还没有长期议题"
-          description="创建一个议题，开始积累同一主题下的长期观察。"
-          actionLabel="创建第一个议题"
+          title={t('topics.list.emptyTitle')}
+          description={t('topics.list.emptyDescription')}
+          actionLabel={t('topics.list.createFirst')}
           onAction={() => router.push('/topics/new')}
         />
       ) : null}

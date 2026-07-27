@@ -23,4 +23,9 @@ describe('fixed-question draw modes', () => {
     expect(questionDrawRoute(mode)).toBe(route);
     expect(questionDrawModeLabel(mode)).toBeTruthy();
   });
+
+  it('localizes draw-mode labels without changing their stable values', () => {
+    expect(questionDrawModeLabel('free-table', 'en')).toBe('Free Table');
+    expect(questionDrawModeLabel('single-card', 'zh-CN')).toBe('单张牌阵');
+  });
 });

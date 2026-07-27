@@ -7,11 +7,15 @@ import type {
   TarotCard,
   Topic,
 } from '../../domain/types';
+import type { AppLanguage } from '../../i18n/languagePreference';
+import en from '../../i18n/locales/en.json';
+import zhCN from '../../i18n/locales/zh-CN.json';
 
 export type HomeTopicIcon = 'book' | 'briefcase' | 'document' | 'heart';
 
 export type LastCardSummary = {
   card_key: string;
+  name_en: string;
   name_zh: string;
   orientation: CardOrientation;
   reversalVariant: ReversalVariant;
@@ -48,6 +52,7 @@ export type HomeData = {
 };
 
 export type HomeDataInput = {
+  language?: AppLanguage;
   now: Date;
   time_zone: string;
   topics: readonly Topic[];
@@ -122,6 +127,7 @@ function getLastCardSummaries(
         ? [
             {
               card_key: tarotCard.card_key,
+              name_en: tarotCard.name_en,
               name_zh: tarotCard.name_zh,
               orientation: readingCard.orientation,
               reversalVariant: readingCard.reversalVariant,
@@ -136,6 +142,8 @@ export function buildHomeReadingSummary(
   reading: Reading,
   input: HomeDataInput,
 ): RecentReadingSummary {
+  const language = input.language ?? 'zh-CN';
+  const focusCopy = language === 'en' ? en.home.focus : zhCN.home.focus;
   const activeTopicById = new Map(
     input.topics
       .filter((topic) => topic.archived_at === null)
@@ -152,7 +160,7 @@ export function buildHomeReadingSummary(
       homeDateKey(reading.reading_at, input.time_zone) ===
       homeDateKey(input.now, input.time_zone),
     question_text:
-      reading.question_text_snapshot ?? template?.question_text ?? '未命名问题',
+      reading.question_text_snapshot ?? template?.question_text ?? focusCopy.unnamedQuestion,
     reading,
     topic: reading.topic_id ? (activeTopicById.get(reading.topic_id) ?? null) : null,
   };
@@ -198,24 +206,29 @@ function getTopicIcon(topic: Topic): HomeTopicIcon {
   return 'book';
 }
 
-export function getTimeGreeting(now: Date): string {
+export function getTimeGreeting(now: Date, language: AppLanguage = 'zh-CN'): string {
+  const greetings = language === 'en' ? en.home.greetings : zhCN.home.greetings;
   const hour = now.getHours();
 
   if (hour < 12) {
-    return '早上好';
+    return greetings.morning;
   }
 
   if (hour < 18) {
-    return '下午好';
+    return greetings.afternoon;
   }
 
-  return '晚上好';
+  return greetings.evening;
 }
 
-export function formatHomeDate(value: Date | string, timeZone: string): string {
+export function formatHomeDate(
+  value: Date | string,
+  timeZone: string,
+  language: AppLanguage = 'zh-CN',
+): string {
   const date = typeof value === 'string' ? new Date(value) : value;
 
-  return new Intl.DateTimeFormat('zh-CN', {
+  return new Intl.DateTimeFormat(language, {
     timeZone,
     month: 'long',
     day: 'numeric',
@@ -223,6 +236,7 @@ export function formatHomeDate(value: Date | string, timeZone: string): string {
 }
 
 export function buildHomeData({
+  language = 'zh-CN',
   now,
   time_zone,
   topics,
@@ -296,7 +310,7 @@ export function buildHomeData({
     : null;
 
   return {
-    greeting: getTimeGreeting(now),
+    greeting: getTimeGreeting(now, language),
     recent_reading: recentReading,
     today_questions: todayQuestions,
     topics: topicSummaries,

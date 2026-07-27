@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { QuestionTemplate, Reading, TarotCard, Topic } from '@/domain/types';
 import {
@@ -28,6 +29,7 @@ const EMPTY_DATA: HomeRepositoryData = {
 };
 
 export function useHomeRepositoryData() {
+  const { t } = useTranslation();
   const [data, setData] = useState<HomeRepositoryData>(EMPTY_DATA);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -68,11 +70,11 @@ export function useHomeRepositoryData() {
         topics: topicItems.map((item) => item.topic),
       });
     } catch {
-      setError('暂时无法加载首页内容。');
+      setError(t('home.errors.load'));
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     void reload();

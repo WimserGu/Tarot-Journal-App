@@ -4,8 +4,12 @@ export function getCurrentTimeZone(): string {
   return Intl.DateTimeFormat().resolvedOptions().timeZone || 'UTC';
 }
 
-export function formatTopicDate(value: ISODateTime, timeZone: string): string {
-  return new Intl.DateTimeFormat('zh-CN', {
+export function formatTopicDate(
+  value: ISODateTime,
+  timeZone: string,
+  locale = 'zh-CN',
+): string {
+  return new Intl.DateTimeFormat(locale, {
     timeZone,
     year: 'numeric',
     month: 'short',

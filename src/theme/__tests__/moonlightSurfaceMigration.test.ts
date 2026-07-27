@@ -34,7 +34,7 @@ describe('Moonlight Phase 3 surface migration', () => {
     const topicDetailSource = source('app/topics/[topicId].tsx');
 
     expect(topicDetailSource).toContain('reading.question_tag.name');
-    expect(topicDetailSource).toContain("'无标签'");
+    expect(topicDetailSource).toContain("t('topics.detail.noTag')");
     expect(topicDetailSource).toContain('name="pricetag-outline"');
   });
 });

@@ -17,21 +17,32 @@ export type SaveTodayQuestionInput = {
   template?: QuestionTemplate;
 };
 
+export type SaveTodayQuestionMessages = {
+  duplicate: string;
+  notFound: string;
+};
+
+const DEFAULT_MESSAGES: SaveTodayQuestionMessages = {
+  duplicate: '这个 Topic 中已经有相同的固定问题。',
+  notFound: '找不到要修改的固定问题。',
+};
+
 export async function saveTodayQuestion(
   repository: QuestionTemplateRepository,
   input: SaveTodayQuestionInput,
+  messages: SaveTodayQuestionMessages = DEFAULT_MESSAGES,
 ): Promise<QuestionTemplate> {
   const duplicate = await repository.findDuplicateQuestionTemplate({
     topic_id: input.topicId,
     question_text: input.questionText,
     exclude_id: input.template?.id,
   });
-  if (duplicate) throw new Error('这个 Topic 中已经有相同的固定问题。');
+  if (duplicate) throw new Error(messages.duplicate);
 
   const existingDetail = input.template
     ? await repository.getQuestionTemplate(input.template.id)
     : null;
-  if (input.template && !existingDetail) throw new Error('找不到要修改的固定问题。');
+  if (input.template && !existingDetail) throw new Error(messages.notFound);
 
   const values = questionTemplateInputSchema.parse({
     draw_mode: input.drawMode ?? existingDetail?.question_template.draw_mode ?? 'single-card',

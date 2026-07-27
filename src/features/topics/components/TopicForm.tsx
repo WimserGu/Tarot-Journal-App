@@ -1,14 +1,19 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMemo } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Controller, useForm } from 'react-hook-form';
 import { Pressable, StyleSheet, Switch, TextInput, View } from 'react-native';
 
 import { MoonButton as Button, MysticText as Text } from '@/components/mystic';
 import { RECORD_TEXT_MAX_LENGTH } from '@/domain/recordText';
 import { topicIconOptions } from '@/features/topics/topicConstants';
-import { topicFormSchema, type TopicFormValues } from '@/features/topics/topicSchema';
+import {
+  topicFormSchemaForLanguage,
+  type TopicFormValues,
+} from '@/features/topics/topicSchema';
 import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 
 import { TopicIcon } from './TopicIcon';
 
@@ -21,31 +26,34 @@ type TopicFormProps = {
 
 export function TopicForm({ initialValues, onSubmit, submitError, submitLabel }: TopicFormProps) {
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const styles = useMemo(() => createStyles(theme), [theme]);
+  const schema = useMemo(() => topicFormSchemaForLanguage(language), [language]);
   const {
     control,
     formState: { errors, isSubmitting },
     handleSubmit,
   } = useForm<TopicFormValues>({
     defaultValues: initialValues,
-    resolver: zodResolver(topicFormSchema),
+    resolver: zodResolver(schema),
   });
 
   return (
     <View style={styles.form}>
       <View style={styles.field}>
-        <Text variant="subtitle">议题名称</Text>
+        <Text variant="subtitle">{t('topics.form.name')}</Text>
         <Controller
           control={control}
           name="name"
           render={({ field: { onBlur, onChange, value } }) => (
             <TextInput
-              accessibilityLabel="议题名称"
+              accessibilityLabel={t('topics.form.name')}
               autoCapitalize="sentences"
               maxLength={120}
               onBlur={onBlur}
               onChangeText={onChange}
-              placeholder="例如：论文进展"
+              placeholder={t('topics.form.namePlaceholder')}
               placeholderTextColor={theme.colors.textMuted}
               style={styles.input}
               value={value}
@@ -56,19 +64,19 @@ export function TopicForm({ initialValues, onSubmit, submitError, submitLabel }:
       </View>
 
       <View style={styles.field}>
-        <Text variant="subtitle">说明</Text>
+        <Text variant="subtitle">{t('topics.form.description')}</Text>
         <Controller
           control={control}
           name="description"
           render={({ field: { onBlur, onChange, value } }) => (
             <TextInput
-              accessibilityLabel="议题说明"
+              accessibilityLabel={t('topics.form.descriptionAccessibility')}
               maxLength={RECORD_TEXT_MAX_LENGTH}
               multiline
               numberOfLines={4}
               onBlur={onBlur}
               onChangeText={onChange}
-              placeholder="可选：写下你想持续观察的内容。"
+              placeholder={t('topics.form.descriptionPlaceholder')}
               placeholderTextColor={theme.colors.textMuted}
               style={[styles.input, styles.descriptionInput]}
               textAlignVertical="top"
@@ -82,7 +90,7 @@ export function TopicForm({ initialValues, onSubmit, submitError, submitLabel }:
       </View>
 
       <View style={styles.field}>
-        <Text variant="subtitle">图标</Text>
+        <Text variant="subtitle">{t('topics.form.icon')}</Text>
         <Controller
           control={control}
           name="icon"
@@ -93,7 +101,9 @@ export function TopicForm({ initialValues, onSubmit, submitError, submitLabel }:
 
                 return (
                   <Pressable
-                    accessibilityLabel={`选择图标：${option.label}`}
+                    accessibilityLabel={t('topics.form.selectIcon', {
+                      icon: t(`topics.form.icons.${option.value}`),
+                    })}
                     accessibilityRole="button"
                     accessibilityState={{ selected: isSelected }}
                     key={option.value}
@@ -105,7 +115,9 @@ export function TopicForm({ initialValues, onSubmit, submitError, submitLabel }:
                     ]}
                   >
                     <TopicIcon icon={option.value} />
-                    <Text style={styles.iconLabel}>{option.label}</Text>
+                    <Text style={styles.iconLabel}>
+                      {t(`topics.form.icons.${option.value}`)}
+                    </Text>
                   </Pressable>
                 );
               })}
@@ -120,11 +132,11 @@ export function TopicForm({ initialValues, onSubmit, submitError, submitLabel }:
         render={({ field: { onChange, value } }) => (
           <View style={styles.switchRow}>
             <View style={styles.switchCopy}>
-              <Text variant="subtitle">置顶显示</Text>
-              <Text variant="muted">在长期议题列表中优先显示。</Text>
+              <Text variant="subtitle">{t('topics.form.pinned')}</Text>
+              <Text variant="muted">{t('topics.form.pinnedDescription')}</Text>
             </View>
             <Switch
-              accessibilityLabel="置顶显示"
+              accessibilityLabel={t('topics.form.pinned')}
               onValueChange={onChange}
               thumbColor={theme.colors.moonlight}
               trackColor={{ false: theme.colors.divider, true: theme.colors.primary }}
@@ -137,7 +149,7 @@ export function TopicForm({ initialValues, onSubmit, submitError, submitLabel }:
       {submitError ? <Text style={styles.errorText}>{submitError}</Text> : null}
       <Button
         disabled={isSubmitting}
-        label={isSubmitting ? '正在保存' : submitLabel}
+        label={isSubmitting ? t('topics.form.saving') : submitLabel}
         onPress={handleSubmit(onSubmit)}
       />
     </View>

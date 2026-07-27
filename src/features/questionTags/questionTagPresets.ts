@@ -9,8 +9,14 @@ export async function addRelationshipQuestionTagPresets(
   repository: QuestionTagRepository,
   topicId: UUID,
   selectedPresets: readonly RelationshipQuestionTagPreset[] = RELATIONSHIP_QUESTION_TAG_PRESETS,
+  nameForPreset: (preset: RelationshipQuestionTagPreset) => string = (preset) => preset,
 ): Promise<QuestionTag[]> {
   return Promise.all(
-    selectedPresets.map((name) => repository.createOrReuseQuestionTag({ topic_id: topicId, name })),
+    selectedPresets.map((preset) =>
+      repository.createOrReuseQuestionTag({
+        topic_id: topicId,
+        name: nameForPreset(preset),
+      }),
+    ),
   );
 }

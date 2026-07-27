@@ -1,9 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, View } from 'react-native';
+import { useTranslation } from 'react-i18next';
 
 import { MysticText } from '@/components/mystic';
 import { formatHomeDate, type HomeTopicIcon, type TopicSummary } from '@/features/home/homeData';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 
 type TopicSummaryCardProps = {
   summary: TopicSummary;
@@ -20,9 +22,11 @@ const iconNames: Record<HomeTopicIcon, keyof typeof Ionicons.glyphMap> = {
 
 export function TopicSummaryCard({ summary, timeZone, onPress }: TopicSummaryCardProps) {
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   return (
     <Pressable
-      accessibilityLabel={`查看议题：${summary.topic.title}`}
+      accessibilityLabel={t('home.topics.openAccessibility', { topic: summary.topic.title })}
       accessibilityRole="button"
       onPress={onPress}
       style={({ pressed }) => ({
@@ -52,8 +56,10 @@ export function TopicSummaryCard({ summary, timeZone, onPress }: TopicSummaryCar
       <View style={{ flex: 1, flexShrink: 1, gap: theme.spacing.xs }}>
         <MysticText variant="cardTitle">{summary.topic.title}</MysticText>
         <MysticText variant="caption">
-          {summary.record_count} 条记录 · 最近更新{' '}
-          {formatHomeDate(summary.topic.updated_at, timeZone)}
+          {t('home.topics.summary', {
+            count: summary.record_count,
+            date: formatHomeDate(summary.topic.updated_at, timeZone, language),
+          })}
         </MysticText>
       </View>
       <Ionicons color={theme.icons.secondary} name="chevron-forward" size={20} />

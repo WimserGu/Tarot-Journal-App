@@ -231,7 +231,7 @@ describe('Home focus UI integration', () => {
     expect(homeSource).toContain('TopicSummaryCard');
     expect(homeSource).not.toContain('usePendingFollowUps');
     expect(homeSource).not.toContain('title="待回顾"');
-    expect(homeSource).toContain('设置首页卡片');
+    expect(homeSource).toContain("t('home.focus.settingsAccessibility')");
     expect(questionDeckSource).toContain('height: cardSize.height');
     expect(questionDeckSource).not.toContain('onEdit={() => undefined}');
     expect(questionDeckSource).toContain('borderBottomWidth: 1');
@@ -254,9 +254,9 @@ describe('Home focus UI integration', () => {
   it('provides Loading, Empty, Error, and all four action states', () => {
     expect(cardSource).toContain('props.loading');
     expect(cardSource).toContain('props.error');
-    expect(cardSource).toContain('还没有记录');
-    expect(cardSource).toContain('开始今日抽牌');
-    expect(cardSource).toContain('打开长期议题');
-    expect(cardSource).toContain('打开收藏 Reading');
+    expect(cardSource).toContain("t('home.focus.noRecords')");
+    expect(cardSource).toContain("t('home.focus.startTodayDraw')");
+    expect(cardSource).toContain("'home.focus.openTopic'");
+    expect(cardSource).toContain("t('home.focus.openFavorite')");
   });
 });

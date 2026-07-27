@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -13,10 +14,14 @@ import {
 
 import { GlassPanel, MoonButton, MysticText } from '@/components/mystic';
 import type { QuestionDrawMode, QuestionTemplate, Topic } from '@/domain/types';
-import { QUESTION_DRAW_MODE_OPTIONS } from '@/features/questions/questionDrawMode';
+import {
+  QUESTION_DRAW_MODE_OPTIONS,
+  questionDrawModeLabel,
+} from '@/features/questions/questionDrawMode';
 import { saveTodayQuestion } from '@/features/questions/todayQuestionCoordinator';
 import { questionTemplateRepository } from '@/repositories/repositoryFactory';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 
 export function TodayQuestionManagerModal({
   editing,
@@ -32,7 +37,11 @@ export function TodayQuestionManagerModal({
   visible: boolean;
 }) {
   const { theme } = useAppTheme();
-  const [questionText, setQuestionText] = useState('今日日运如何？');
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
+  const [questionText, setQuestionText] = useState(() =>
+    t('home.questionManager.defaultQuestion'),
+  );
   const [topicId, setTopicId] = useState('');
   const [frequency, setFrequency] = useState<'daily' | 'weekly'>('daily');
   const [drawMode, setDrawMode] = useState<QuestionDrawMode>('single-card');
@@ -45,29 +54,36 @@ export function TodayQuestionManagerModal({
 
   useEffect(() => {
     if (!visible) return;
-    setQuestionText(editing?.question_text ?? '今日日运如何？');
+    setQuestionText(editing?.question_text ?? t('home.questionManager.defaultQuestion'));
     setTopicId(editing?.topic_id ?? topics[0]?.id ?? '');
     setFrequency(editing?.frequency === 'weekly' ? 'weekly' : 'daily');
     setDrawMode(editing?.draw_mode ?? 'single-card');
     setError(null);
-  }, [editing, topics, visible]);
+  }, [editing, t, topics, visible]);
 
   const save = async () => {
     if (saving) return;
     setSaving(true);
     setError(null);
     try {
-      const saved = await saveTodayQuestion(questionTemplateRepository, {
-        drawMode,
-        frequency,
-        questionText,
-        topicId,
-        template: editing ?? undefined,
-      });
+      const saved = await saveTodayQuestion(
+        questionTemplateRepository,
+        {
+          drawMode,
+          frequency,
+          questionText,
+          topicId,
+          template: editing ?? undefined,
+        },
+        {
+          duplicate: t('home.questionManager.duplicateError'),
+          notFound: t('home.questionManager.notFoundError'),
+        },
+      );
       onSaved(saved);
       close();
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : '暂时无法保存固定问题。');
+      setError(cause instanceof Error ? cause.message : t('home.questionManager.saveError'));
     } finally {
       setSaving(false);
     }
@@ -94,17 +110,21 @@ export function TodayQuestionManagerModal({
           <Pressable accessible={false} onPress={Keyboard.dismiss} style={styles.panelPressable}>
             <GlassPanel style={styles.panel} variant="elevated">
               <MysticText variant="pageTitle">
-                {editing ? '修改固定问题' : '添加固定问题'}
+                {t(
+                  editing
+                    ? 'home.questionManager.editTitle'
+                    : 'home.questionManager.addTitle',
+                )}
               </MysticText>
-              <MysticText variant="caption">固定问题会按相同模板汇总历史牌面。</MysticText>
-              <MysticText variant="cardTitle">问题</MysticText>
+              <MysticText variant="caption">{t('home.questionManager.description')}</MysticText>
+              <MysticText variant="cardTitle">{t('home.questionManager.question')}</MysticText>
               <TextInput
-                accessibilityLabel="固定问题内容"
+                accessibilityLabel={t('home.questionManager.questionAccessibility')}
                 blurOnSubmit
                 multiline
                 onChangeText={setQuestionText}
                 onPressIn={(event) => event.stopPropagation()}
-                placeholder="例如：今日日运如何？"
+                placeholder={t('home.questionManager.questionPlaceholder')}
                 placeholderTextColor={theme.colors.textMuted}
                 returnKeyType="done"
                 style={{
@@ -120,7 +140,7 @@ export function TodayQuestionManagerModal({
                 }}
                 value={questionText}
               />
-              <MysticText variant="cardTitle">所属 Topic</MysticText>
+              <MysticText variant="cardTitle">{t('home.questionManager.topic')}</MysticText>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
                 {topics.map((topic) => {
                   const selected = topicId === topic.id;
@@ -149,9 +169,9 @@ export function TodayQuestionManagerModal({
                   );
                 })}
               </View>
-              <MysticText variant="cardTitle">抽牌方式</MysticText>
+              <MysticText variant="cardTitle">{t('home.questionManager.drawMode')}</MysticText>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-                {QUESTION_DRAW_MODE_OPTIONS.map(({ label, value }) => {
+                {QUESTION_DRAW_MODE_OPTIONS.map(({ value }) => {
                   const selected = drawMode === value;
                   return (
                     <Pressable
@@ -173,17 +193,19 @@ export function TodayQuestionManagerModal({
                         paddingHorizontal: theme.spacing.md,
                       })}
                     >
-                      <MysticText variant="caption">{label}</MysticText>
+                      <MysticText variant="caption">
+                        {questionDrawModeLabel(value, language)}
+                      </MysticText>
                     </Pressable>
                   );
                 })}
               </View>
-              <MysticText variant="cardTitle">提醒频率</MysticText>
+              <MysticText variant="cardTitle">{t('home.questionManager.frequency')}</MysticText>
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
                 {(
                   [
-                    ['daily', '每日'],
-                    ['weekly', '每周'],
+                    ['daily', t('home.questionManager.daily')],
+                    ['weekly', t('home.questionManager.weekly')],
                   ] as const
                 ).map(([value, label]) => {
                   const selected = frequency === value;
@@ -213,7 +235,9 @@ export function TodayQuestionManagerModal({
                 })}
               </View>
               {topics.length === 0 ? (
-                <MysticText style={{ color: theme.colors.danger }}>请先创建一个 Topic。</MysticText>
+                <MysticText style={{ color: theme.colors.danger }}>
+                  {t('home.questionManager.missingTopic')}
+                </MysticText>
               ) : null}
               {error ? (
                 <MysticText style={{ color: theme.colors.danger }}>{error}</MysticText>
@@ -221,11 +245,16 @@ export function TodayQuestionManagerModal({
               <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
                 <MoonButton
                   disabled={saving || !questionText.trim() || !topicId}
-                  label="保存问题"
+                  label={t('home.questionManager.save')}
                   loading={saving}
                   onPress={() => void save()}
                 />
-                <MoonButton disabled={saving} label="取消" onPress={close} variant="ghost" />
+                <MoonButton
+                  disabled={saving}
+                  label={t('home.questionManager.cancel')}
+                  onPress={close}
+                  variant="ghost"
+                />
               </View>
             </GlassPanel>
           </Pressable>

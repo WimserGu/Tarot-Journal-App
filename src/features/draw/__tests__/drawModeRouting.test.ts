@@ -12,9 +12,9 @@ const homeSource = readFileSync(resolve(root, 'app/(tabs)/index.tsx'), 'utf8');
 describe('draw mode information architecture', () => {
   it('keeps the home instant-draw entry pointed at the mode selection page', () => {
     expect(homeSource).toContain("router.push('/draw'");
-    expect(homeSource).toContain('手动录入实体牌');
+    expect(homeSource).toContain("t('home.actions.manualEntry')");
     expect(homeSource).toContain('bottomSafeArea={false}');
-    expect(homeSource).toContain('accessibilityLabel="添加固定问题"');
+    expect(homeSource).toContain("accessibilityLabel={t('home.todayQuestions.addAccessibility')}");
     expect(homeSource).not.toContain('label="添加"');
   });
 

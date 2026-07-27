@@ -107,6 +107,7 @@ export function useTopicTimeline(
   filters: TopicTimelineFilters | null,
   repository: ReadingRepository = readingRepository,
 ) {
+  const { t } = useTranslation();
   const [state, setState] = useState<ResourceState<ReadingTimelineItem[]>>({
     data: [],
     is_loading: true,
@@ -115,7 +116,7 @@ export function useTopicTimeline(
 
   const reload = useCallback(async () => {
     if (!filters) {
-      setState({ data: [], is_loading: false, error_message: '缺少议题标识。' });
+      setState({ data: [], is_loading: false, error_message: t('topics.timeline.missingId') });
       return;
     }
 
@@ -124,14 +125,14 @@ export function useTopicTimeline(
     try {
       const timeline = await repository.getTopicTimeline(filters);
       setState({ data: timeline, is_loading: false, error_message: null });
-    } catch (error) {
+    } catch {
       setState((current) => ({
         ...current,
         is_loading: false,
-        error_message: errorMessage(error, '暂时无法加载时间线。'),
+        error_message: t('topics.timeline.loadError'),
       }));
     }
-  }, [filters, repository]);
+  }, [filters, repository, t]);
 
   useEffect(() => {
     void reload();
@@ -148,6 +149,7 @@ export function useQuestionHistory(
   query: QuestionHistoryQuery | null,
   repository: ReadingRepository = readingRepository,
 ) {
+  const { t } = useTranslation();
   const [state, setState] = useState<ResourceState<QuestionHistory | null>>({
     data: null,
     is_loading: true,
@@ -156,7 +158,11 @@ export function useQuestionHistory(
 
   const reload = useCallback(async () => {
     if (!query) {
-      setState({ data: null, is_loading: false, error_message: '缺少固定问题标识。' });
+      setState({
+        data: null,
+        is_loading: false,
+        error_message: t('questionHistory.missingId'),
+      });
       return;
     }
 
@@ -165,14 +171,14 @@ export function useQuestionHistory(
     try {
       const history = await repository.getQuestionHistory(query);
       setState({ data: history, is_loading: false, error_message: null });
-    } catch (error) {
+    } catch {
       setState((current) => ({
         ...current,
         is_loading: false,
-        error_message: errorMessage(error, '暂时无法加载同题历史。'),
+        error_message: t('questionHistory.loadError'),
       }));
     }
-  }, [query, repository]);
+  }, [query, repository, t]);
 
   useEffect(() => {
     void reload();

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { topicFormSchema } from '../topicSchema';
+import { topicFormSchema, topicFormSchemaForLanguage } from '../topicSchema';
 
 describe('topicFormSchema', () => {
   it('rejects a name that is only whitespace', () => {
@@ -39,5 +39,19 @@ describe('topicFormSchema', () => {
         isPinned: false,
       }).success,
     ).toBe(false);
+  });
+
+  it('returns localized validation messages without changing validation rules', () => {
+    const result = topicFormSchemaForLanguage('en').safeParse({
+      name: ' ',
+      description: '',
+      icon: 'book',
+      isPinned: false,
+    });
+
+    expect(result.success).toBe(false);
+    if (!result.success) {
+      expect(result.error.issues[0]?.message).toBe('Enter a Topic name.');
+    }
   });
 });

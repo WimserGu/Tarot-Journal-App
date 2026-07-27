@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { UUID } from '@/domain/types';
 
@@ -11,11 +12,8 @@ type ResourceState<T> = {
   error_message: string | null;
 };
 
-function messageFromError(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message.length > 0 ? error.message : fallback;
-}
-
 export function useTopicList(repository: TopicRepository = topicRepository) {
+  const { t } = useTranslation();
   const [state, setState] = useState<ResourceState<TopicListItem[]>>({
     data: [],
     is_loading: true,
@@ -28,14 +26,14 @@ export function useTopicList(repository: TopicRepository = topicRepository) {
     try {
       const topics = await repository.listTopics();
       setState({ data: topics, is_loading: false, error_message: null });
-    } catch (error) {
+    } catch {
       setState((current) => ({
         ...current,
         is_loading: false,
-        error_message: messageFromError(error, '暂时无法加载长期议题。'),
+        error_message: t('topics.list.errorTitle'),
       }));
     }
-  }, [repository]);
+  }, [repository, t]);
 
   useEffect(() => {
     void reload();
@@ -52,6 +50,7 @@ export function useTopicDetail(
   topicId: UUID | undefined,
   repository: TopicRepository = topicRepository,
 ) {
+  const { t } = useTranslation();
   const [state, setState] = useState<ResourceState<TopicDetail | null>>({
     data: null,
     is_loading: true,
@@ -60,7 +59,7 @@ export function useTopicDetail(
 
   const reload = useCallback(async () => {
     if (!topicId) {
-      setState({ data: null, is_loading: false, error_message: '缺少议题标识。' });
+      setState({ data: null, is_loading: false, error_message: t('topics.edit.missingId') });
       return;
     }
 
@@ -69,14 +68,14 @@ export function useTopicDetail(
     try {
       const topicDetail = await repository.getTopicDetail(topicId);
       setState({ data: topicDetail, is_loading: false, error_message: null });
-    } catch (error) {
+    } catch {
       setState((current) => ({
         ...current,
         is_loading: false,
-        error_message: messageFromError(error, '暂时无法加载这个长期议题。'),
+        error_message: t('topics.edit.errorTitle'),
       }));
     }
-  }, [repository, topicId]);
+  }, [repository, t, topicId]);
 
   useEffect(() => {
     void reload();
