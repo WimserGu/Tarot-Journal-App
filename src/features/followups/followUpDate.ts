@@ -133,9 +133,13 @@ export function getFollowUpDueState(
   return scheduled < today ? 'overdue' : 'upcoming';
 }
 
-export function formatFollowUpDate(value: ISODateTime, timezone: string): string {
+export function formatFollowUpDate(
+  value: ISODateTime,
+  timezone: string,
+  locale = 'zh-CN',
+): string {
   assertTimezone(timezone);
-  return new Intl.DateTimeFormat('zh-CN', {
+  return new Intl.DateTimeFormat(locale, {
     timeZone: timezone,
     year: 'numeric',
     month: 'short',

@@ -337,13 +337,13 @@ describe('reading review table route', () => {
   );
 
   it('opens the review table from Reading detail instead of creating a Reading', () => {
-    expect(detailSource).toContain('label="在牌桌上看牌"');
+    expect(detailSource).toContain("label={t('readingDetail.actions.table')}");
     expect(detailSource).toContain("pathname: '/readings/[readingId]/table'");
     expect(detailSource).not.toContain('复制问题再抽一次');
   });
 
   it('labels the detail as a saved question and exposes the shared copy actions', () => {
-    expect(detailSource).toContain('title="已保存的问题"');
+    expect(detailSource).toContain("title={t('readingDetail.headerTitle')}");
     expect(detailSource).not.toContain('title="Tarot Journal"');
     expect(detailSource).not.toContain('临时问题');
     expect(detailSource).not.toContain('toggleFavorite');
@@ -366,23 +366,25 @@ describe('reading review table route', () => {
     expect(tableSource).not.toContain('readingRepository.updateReading(');
     expect(tableSource).not.toContain('drawSessionRepository.create');
     expect(tableSource).not.toContain('readingRepository.create');
-    expect(tableSource).toContain('不会修改原记录');
+    expect(tableSource).toContain("t('readingTable.observationOnly')");
   });
 
   it('edits only the overall interpretation from the Reflection drawer', () => {
-    expect(tableSource).toContain('accessibilityLabel="编辑总体解读"');
+    expect(tableSource).toContain(
+      "accessibilityLabel={t('readingTable.editOverallAccessibility')}",
+    );
     expect(tableSource).toContain('readingRepository.updateReadingInterpretation');
-    expect(tableSource).toContain('label="保存解读"');
-    expect(tableSource).toContain('已保存总体解读');
+    expect(tableSource).toContain("label={t('readingTable.saveInterpretation')}");
+    expect(tableSource).toContain("t('readingTable.savedOverall')");
   });
 
   it('keeps the table primary with a compact multi-card presentation', () => {
     expect(tableSource).toContain('immersive');
     expect(tableSource).not.toContain('恢复原布局');
-    expect(tableSource).toContain('自由移动或放大牌面，重新观察这次抽牌。');
+    expect(tableSource).toContain("t('readingTable.subtitle')");
     expect(tableSource).toContain('readingReviewCardBounds(');
     expect(cardSource).toContain("size={compact ? 'reviewCompact' : 'review'}");
     expect(tableSource).toContain('reflectionOpen ?');
-    expect(tableSource).toContain('拖动移动 · 双指缩放 · 双击恢复大小');
+    expect(tableSource).toContain("t('readingTable.hint')");
   });
 });

@@ -16,7 +16,6 @@ import { DraggableTableCard } from '@/features/draw/components/DraggableTableCar
 import { RECORD_TEXT_MAX_LENGTH } from '@/domain/recordText';
 import { TarotTableSurface } from '@/features/draw/components/TarotTableSurface';
 import type { TableBounds } from '@/features/draw/tablePlacement';
-import { reversalModeLabel } from '@/features/draw/reversalPresentation';
 import {
   readingCopyCardName,
   readingCopyGenericCard,
@@ -48,7 +47,7 @@ function firstRouteParam(value: string | string[] | undefined): string | undefin
 export default function ReadingTableScreen() {
   const router = useRouter();
   const { theme } = useAppTheme();
-  const { i18n } = useTranslation();
+  const { i18n, t } = useTranslation();
   const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const styles = useMemo(() => createStyles(theme), [theme]);
   const params = useLocalSearchParams<{ readingId?: string | string[] }>();
@@ -120,8 +119,8 @@ export default function ReadingTableScreen() {
     return (
       <MysticScreen>
         <EmptyMysticState
-          description="正在加载原问题、牌面方向和牌桌布局。"
-          title="正在准备牌桌…"
+          description={t('readingTable.loading.description')}
+          title={t('readingTable.loading.title')}
         />
       </MysticScreen>
     );
@@ -130,12 +129,12 @@ export default function ReadingTableScreen() {
   if (errorMessage) {
     return (
       <MysticScreen>
-        <MysticHeader onBack={() => router.back()} title="无法打开牌桌" />
+        <MysticHeader onBack={() => router.back()} title={t('readingTable.loadError.header')} />
         <EmptyMysticState
-          actionLabel="重新加载"
+          actionLabel={t('readingTable.loadError.retry')}
           description={errorMessage}
           onAction={() => void reload()}
-          title="暂时无法读取记录"
+          title={t('readingTable.loadError.title')}
         />
       </MysticScreen>
     );
@@ -144,12 +143,12 @@ export default function ReadingTableScreen() {
   if (!detail || !tableState || !initialState) {
     return (
       <MysticScreen>
-        <MysticHeader onBack={() => router.back()} title="找不到这次记录" />
+        <MysticHeader onBack={() => router.back()} title={t('readingTable.missing.header')} />
         <EmptyMysticState
-          actionLabel="返回记录"
-          description="这条记录可能已被删除，或当前无法读取。"
+          actionLabel={t('readingTable.missing.back')}
+          description={t('readingTable.missing.description')}
           onAction={() => router.back()}
-          title="无法准备牌桌"
+          title={t('readingTable.missing.title')}
         />
       </MysticScreen>
     );
@@ -158,12 +157,12 @@ export default function ReadingTableScreen() {
   if (tableState.cards.length === 0) {
     return (
       <MysticScreen>
-        <MysticHeader onBack={() => router.back()} title="在牌桌上看牌" />
+        <MysticHeader onBack={() => router.back()} title={t('readingTable.empty.header')} />
         <EmptyMysticState
-          actionLabel="返回记录"
-          description="这条记录还没有可显示的牌面。"
+          actionLabel={t('readingTable.missing.back')}
+          description={t('readingTable.empty.description')}
           onAction={() => router.back()}
-          title="暂无牌面"
+          title={t('readingTable.empty.title')}
         />
       </MysticScreen>
     );
@@ -192,7 +191,7 @@ export default function ReadingTableScreen() {
       setInterpretationSaved(true);
     } catch (error) {
       setInterpretationError(
-        error instanceof Error ? error.message : '保存失败，请稍后重试。',
+        error instanceof Error ? error.message : t('readingDetail.errors.save'),
       );
     } finally {
       setSavingInterpretation(false);
@@ -204,7 +203,7 @@ export default function ReadingTableScreen() {
       <View style={styles.screenContent}>
         <View style={styles.header}>
           <Pressable
-            accessibilityLabel="返回记录"
+            accessibilityLabel={t('readingTable.backAccessibility')}
             accessibilityRole="button"
             hitSlop={8}
             onPress={() => router.back()}
@@ -216,9 +215,9 @@ export default function ReadingTableScreen() {
             <Ionicons color={theme.icons.primary} name="arrow-back" size={20} />
           </Pressable>
           <View style={styles.headerText}>
-            <MysticText style={styles.title}>在牌桌上看牌</MysticText>
+            <MysticText style={styles.title}>{t('readingTable.title')}</MysticText>
             <MysticText variant="caption">
-              自由移动或放大牌面，重新观察这次抽牌。
+              {t('readingTable.subtitle')}
             </MysticText>
           </View>
         </View>
@@ -228,10 +227,13 @@ export default function ReadingTableScreen() {
             {detail.question_text}
           </MysticText>
           <MysticText variant="caption">
-            {tableState.cards.length} 张牌 · {reversalModeLabel(tableState.reversalMode)}
+            {t('readingTable.cardCount', {
+              count: tableState.cards.length,
+              reversal: t(`draw.reversalOptions.${tableState.reversalMode}.label`),
+            })}
           </MysticText>
           <MysticText style={styles.temporaryNote} variant="caption">
-            调整仅用于观察，不会修改原记录。
+            {t('readingTable.observationOnly')}
           </MysticText>
         </View>
 
@@ -250,7 +252,10 @@ export default function ReadingTableScreen() {
               if (!placement) return null;
               return (
                 <DraggableTableCard
-                  accessibilityLabel={`${card.positionName}：${card.cardName}，可自由拖动`}
+                  accessibilityLabel={t('readingTable.dragAccessibility', {
+                    position: card.positionName,
+                    card: card.cardName,
+                  })}
                   cardBounds={cardBounds}
                   disabled={tableBounds.width === 0 || tableBounds.height === 0}
                   dragZIndex={highestZIndex}
@@ -283,7 +288,7 @@ export default function ReadingTableScreen() {
           {showHint ? (
             <View pointerEvents="none" style={styles.hint}>
               <Ionicons color={theme.colors.moonlight} name="hand-left-outline" size={18} />
-              <MysticText variant="caption">拖动移动 · 双指缩放 · 双击恢复大小</MysticText>
+              <MysticText variant="caption">{t('readingTable.hint')}</MysticText>
             </View>
           ) : null}
 
@@ -296,7 +301,9 @@ export default function ReadingTableScreen() {
             >
               <View style={styles.reflectionTitle}>
                 <Ionicons color={theme.icons.secondary} name="journal-outline" size={18} />
-                <MysticText style={styles.reflectionLabel}>Reflection</MysticText>
+                <MysticText style={styles.reflectionLabel}>
+                  {t('readingTable.reflection')}
+                </MysticText>
               </View>
               <Ionicons
                 color={theme.icons.secondary}
@@ -311,13 +318,15 @@ export default function ReadingTableScreen() {
                 style={styles.reflectionScroll}
               >
                 <View style={styles.interpretationHeader}>
-                  <MysticText variant="caption">总体解读</MysticText>
+                  <MysticText variant="caption">
+                    {t('readingTable.overallInterpretation')}
+                  </MysticText>
                   <MysticText variant="muted">
                     {interpretationDraft.length}/{RECORD_TEXT_MAX_LENGTH}
                   </MysticText>
                 </View>
                 <TextInput
-                  accessibilityLabel="编辑总体解读"
+                  accessibilityLabel={t('readingTable.editOverallAccessibility')}
                   maxLength={RECORD_TEXT_MAX_LENGTH}
                   multiline
                   onChangeText={(value) => {
@@ -325,7 +334,7 @@ export default function ReadingTableScreen() {
                     setInterpretationError(null);
                     setInterpretationSaved(false);
                   }}
-                  placeholder="写下你对整组牌的理解…"
+                  placeholder={t('readingTable.overallPlaceholder')}
                   placeholderTextColor={theme.colors.textMuted}
                   scrollEnabled
                   style={styles.interpretationInput}
@@ -340,13 +349,13 @@ export default function ReadingTableScreen() {
                       </MysticText>
                     ) : interpretationSaved ? (
                       <MysticText style={styles.interpretationSuccess} variant="caption">
-                        已保存总体解读
+                        {t('readingTable.savedOverall')}
                       </MysticText>
                     ) : null}
                   </View>
                   <MoonButton
                     disabled={!interpretationChanged}
-                    label="保存解读"
+                    label={t('readingTable.saveInterpretation')}
                     loading={savingInterpretation}
                     onPress={() => void saveInterpretation()}
                     style={styles.saveInterpretationButton}
@@ -365,7 +374,9 @@ export default function ReadingTableScreen() {
                 ))}
                 {detail.reading.reality_feedback ? (
                   <>
-                    <MysticText variant="caption">后续反馈</MysticText>
+                    <MysticText variant="caption">
+                      {t('readingTable.laterReflection')}
+                    </MysticText>
                     <MysticText>{detail.reading.reality_feedback}</MysticText>
                   </>
                 ) : null}

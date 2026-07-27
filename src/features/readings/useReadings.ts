@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 
 import type { UUID } from '@/domain/types';
 
@@ -60,6 +61,7 @@ export function useReadingDetail(
   readingId: UUID | undefined,
   repository: ReadingRepository = readingRepository,
 ) {
+  const { t } = useTranslation();
   const [state, setState] = useState<ResourceState<ReadingDetail | null>>({
     data: null,
     is_loading: true,
@@ -68,7 +70,11 @@ export function useReadingDetail(
 
   const reload = useCallback(async () => {
     if (!readingId) {
-      setState({ data: null, is_loading: false, error_message: '缺少记录标识。' });
+      setState({
+        data: null,
+        is_loading: false,
+        error_message: t('readingDetail.loadError.missingId'),
+      });
       return;
     }
 
@@ -81,10 +87,10 @@ export function useReadingDetail(
       setState((current) => ({
         ...current,
         is_loading: false,
-        error_message: errorMessage(error, '暂时无法加载这条记录。'),
+        error_message: errorMessage(error, t('readingDetail.loadError.fallback')),
       }));
     }
-  }, [readingId, repository]);
+  }, [readingId, repository, t]);
 
   useEffect(() => {
     void reload();

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import {
   AccessibilityInfo,
   Animated,
@@ -16,6 +17,7 @@ import {
 } from '@/features/draw/reversalPresentation';
 import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage } from '@/i18n/languagePreference';
 
 import {
   readingReviewArtworkRotation,
@@ -49,8 +51,14 @@ export function ReadingReviewTableCard({
   onToggleFullReversal: () => void;
 }) {
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const styles = createStyles(theme);
-  const orientationLabel = reversalStateLabel(card.orientation, card.reversalVariant);
+  const orientationLabel = reversalStateLabel(
+    card.orientation,
+    card.reversalVariant,
+    language,
+  );
   const [reduceMotion, setReduceMotion] = useState(false);
   const rotation = useState(
     () =>
@@ -111,7 +119,11 @@ export function ReadingReviewTableCard({
     <View style={[styles.container, compact ? styles.containerCompact : null]}>
       <View style={[styles.artwork, compact ? styles.artworkCompact : null]}>
         <CardArtwork
-          accessibilityLabel={`${card.cardName}，${reversalAccessibilityLabel(card.orientation, card.reversalVariant)}`}
+          accessibilityLabel={`${card.cardName}, ${reversalAccessibilityLabel(
+            card.orientation,
+            card.reversalVariant,
+            language,
+          )}`}
           animatedRotation={animatedRotation}
           cardId={card.tarotCardId}
           orientation={card.orientation}
@@ -123,8 +135,13 @@ export function ReadingReviewTableCard({
           <Pressable
             accessibilityLabel={
               fullyReversed
-                ? `将${card.cardName}恢复为${orientationLabel}的倾斜显示`
-                : `将${card.cardName}转为同方向的完全逆位`
+                ? t('readingTable.restoreTiltAccessibility', {
+                    card: card.cardName,
+                    orientation: orientationLabel,
+                  })
+                : t('readingTable.fullReversalAccessibility', {
+                    card: card.cardName,
+                  })
             }
             accessibilityRole="button"
             accessibilityState={{ selected: fullyReversed }}

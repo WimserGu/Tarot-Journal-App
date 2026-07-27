@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, TextInput, View } from 'react-native';
 
 import { MoonButton, MysticText } from '@/components/mystic';
@@ -14,6 +15,7 @@ export function ReadingCardInterpretationEditor({
   onSave(value: string): Promise<string | null>;
 }) {
   const { theme } = useAppTheme();
+  const { t } = useTranslation();
   const styles = createStyles(theme);
   const [draft, setDraft] = useState(interpretation ?? '');
   const [savedValue, setSavedValue] = useState(interpretation ?? '');
@@ -40,7 +42,7 @@ export function ReadingCardInterpretationEditor({
       setSavedValue(normalized);
       setSaved(true);
     } catch (saveError) {
-      setError(saveError instanceof Error ? saveError.message : '保存失败，请稍后重试。');
+      setError(saveError instanceof Error ? saveError.message : t('readingDetail.errors.save'));
     } finally {
       setSaving(false);
     }
@@ -50,14 +52,14 @@ export function ReadingCardInterpretationEditor({
     <View style={styles.container}>
       <View style={styles.header}>
         <MysticText style={styles.label} variant="caption">
-          这张牌的解读
+          {t('readingDetail.cardEditor.title')}
         </MysticText>
         <MysticText variant="muted">
           {draft.length}/{RECORD_TEXT_MAX_LENGTH}
         </MysticText>
       </View>
       <TextInput
-        accessibilityLabel="编辑这张牌的解读"
+        accessibilityLabel={t('readingDetail.cardEditor.accessibilityLabel')}
         maxLength={RECORD_TEXT_MAX_LENGTH}
         multiline
         onChangeText={(value) => {
@@ -65,7 +67,7 @@ export function ReadingCardInterpretationEditor({
           setError(null);
           setSaved(false);
         }}
-        placeholder="写下这张牌在当前问题中的含义…"
+        placeholder={t('readingDetail.cardEditor.placeholder')}
         placeholderTextColor={theme.colors.textMuted}
         style={styles.input}
         textAlignVertical="top"
@@ -79,13 +81,13 @@ export function ReadingCardInterpretationEditor({
             </MysticText>
           ) : saved ? (
             <MysticText style={styles.success} variant="caption">
-              已保存
+              {t('readingDetail.cardEditor.saved')}
             </MysticText>
           ) : null}
         </View>
         <MoonButton
           disabled={!changed}
-          label="保存"
+          label={t('readingDetail.cardEditor.save')}
           loading={saving}
           onPress={() => void save()}
           style={styles.button}

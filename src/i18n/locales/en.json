@@ -412,6 +412,201 @@
       "chooseEveryCard": "Choose a tarot card for every added position."
     }
   },
+  "readingDetail": {
+    "loading": {
+      "title": "Loading Reading…",
+      "description": "Bringing together the question, cards, and journal content."
+    },
+    "loadError": {
+      "header": "Could not open Reading",
+      "title": "Could not load this record",
+      "retry": "Reload",
+      "missingId": "The record identifier is missing.",
+      "fallback": "Could not load this record."
+    },
+    "missing": {
+      "header": "Reading not found",
+      "title": "This record could not be found",
+      "description": "It may have been deleted or may no longer belong to the current user.",
+      "back": "Back to Topics"
+    },
+    "headerTitle": "Saved question",
+    "status": {
+      "draft": "Draft",
+      "saved": "Journal entry"
+    },
+    "actions": {
+      "table": "View on table",
+      "sameQuestionHistory": "View question history",
+      "edit": "Edit",
+      "share": "Share summary",
+      "scheduleFollowUp": "Schedule follow-up",
+      "sourceDraw": "View original draw",
+      "delete": "Delete record"
+    },
+    "cards": {
+      "title": "Cards",
+      "noSpread": "No spread was specified for this record.",
+      "missingTitle": "No card selected",
+      "missingDescription": "A card has not yet been selected for this position.",
+      "emptyDraftTitle": "This draft has no cards yet",
+      "emptyDraftDescription": "Edit the draft to add cards."
+    },
+    "overall": {
+      "title": "Overall interpretation",
+      "description": "Your observation of the spread at the time.",
+      "empty": "No overall interpretation yet."
+    },
+    "realityFeedback": {
+      "title": "Later reflection",
+      "description": "Bring the cards back into the context of real life.",
+      "empty": "No later reflection has been recorded."
+    },
+    "followUps": {
+      "title": "What happened later",
+      "emptyTitle": "No follow-up scheduled",
+      "emptyDescription": "Choose a future date and return to compare it with your earlier observation.",
+      "pending": "Awaiting follow-up",
+      "scheduled": "Scheduled: {{date}}",
+      "view": "View follow-up",
+      "outcomes": {
+        "happened": "A similar situation happened later",
+        "partly_happened": "Partly similar",
+        "did_not_happen": "No similar situation happened later",
+        "still_unclear": "Still unclear"
+      }
+    },
+    "recordActions": {
+      "title": "Record actions",
+      "description": "These actions do not change the original draw record."
+    },
+    "dates": {
+      "created": "Created {{date}}",
+      "updated": "Updated {{date}}"
+    },
+    "deleteConfirm": {
+      "title": "Delete this record?",
+      "message": "This will permanently delete the record, its {{cards}} cards, and {{followUps}} linked follow-ups. This cannot be undone.",
+      "confirm": "Delete record"
+    },
+    "errors": {
+      "delete": "Could not delete this record.",
+      "share": "Could not share this record.",
+      "save": "Could not save. Please try again."
+    },
+    "cardEditor": {
+      "title": "Your interpretation of this card",
+      "accessibilityLabel": "Edit this card’s interpretation",
+      "placeholder": "Write what this card means in the context of the current question…",
+      "saved": "Saved",
+      "save": "Save"
+    },
+    "share": {
+      "question": "Question: {{value}}",
+      "recordedAt": "Recorded: {{value}}",
+      "status": "Status: {{value}}",
+      "cardsHeading": "Cards:",
+      "positionSeparator": ": ",
+      "cardLine": "{{order}}. {{position}}{{name}} · {{orientation}}",
+      "cardInterpretation": "   Card interpretation: {{value}}",
+      "emptyCards": "No cards have been recorded.",
+      "overall": "Overall interpretation: {{value}}",
+      "emptyOverall": "Not provided"
+    }
+  },
+  "readingTable": {
+    "loading": {
+      "title": "Preparing table…",
+      "description": "Loading the original question, card orientations, and table layout."
+    },
+    "loadError": {
+      "header": "Could not open table",
+      "title": "Could not load this record",
+      "retry": "Reload"
+    },
+    "missing": {
+      "header": "Record not found",
+      "title": "Could not prepare table",
+      "description": "This record may have been deleted or is currently unavailable.",
+      "back": "Back to record"
+    },
+    "empty": {
+      "header": "View on table",
+      "title": "No cards to display",
+      "description": "This record does not have any cards to display yet."
+    },
+    "title": "View on table",
+    "subtitle": "Move or enlarge the cards to revisit this draw.",
+    "cardCount": "{{count}} cards · {{reversal}}",
+    "observationOnly": "Adjustments are for observation only and do not change the original record.",
+    "backAccessibility": "Back to record",
+    "dragAccessibility": "{{position}}: {{card}}, draggable",
+    "restoreTiltAccessibility": "Restore {{card}} to the tilted {{orientation}} display",
+    "fullReversalAccessibility": "Show {{card}} as a full reversal in the same direction",
+    "hint": "Drag to move · Pinch to zoom · Double tap to reset size",
+    "reflection": "Reflection",
+    "overallInterpretation": "Overall interpretation",
+    "editOverallAccessibility": "Edit overall interpretation",
+    "overallPlaceholder": "Write your understanding of the spread as a whole…",
+    "savedOverall": "Overall interpretation saved",
+    "saveInterpretation": "Save interpretation",
+    "laterReflection": "Later reflection"
+  },
+  "drawHistory": {
+    "eyebrow": "Draw history",
+    "title": "Draw history",
+    "subtitle": "Each filter shows the 10 most recent draws. Drafts are excluded from Insights and Reviews; saved draws retain their original results.",
+    "loadError": "Could not load draw history.",
+    "sort": {
+      "newest": "Newest first",
+      "oldest": "Oldest first"
+    },
+    "filters": {
+      "all": "All",
+      "draft": "Drafts",
+      "saved": "Saved"
+    },
+    "status": {
+      "draft": "Draft",
+      "saved": "Saved",
+      "discarded": "Discarded"
+    },
+    "unnamedSpread": "Unnamed spread",
+    "summary": "{{date}} · {{count}} cards · {{status}}",
+    "emptyTitle": "No matching draws",
+    "emptyDescription": "After a draw, its original cards and linked Reading will remain here.",
+    "open": "Open details",
+    "continueDraft": "Continue draft",
+    "deleteDraft": "Delete draft",
+    "deleteError": "Could not delete the draft."
+  },
+  "drawSessionDetail": {
+    "eyebrow": "Draw session",
+    "title": "Draw details",
+    "loading": "Loading draw…",
+    "missingId": "The draw identifier is missing.",
+    "loadError": "Could not load this draw.",
+    "notFound": "This draw could not be found.",
+    "back": "Back to draw history",
+    "unnamedSpread": "Unnamed spread",
+    "subtitle": "{{date}} · {{spread}} · {{status}}",
+    "configuration": "Configuration",
+    "configurationSummary": "{{count}} cards · {{reversal}}",
+    "originalCards": "Original cards",
+    "unknownCard": "Unknown card",
+    "source": "Source: {{source}}",
+    "sources": {
+      "drawn": "Drawn in App",
+      "manual": "Added manually"
+    },
+    "created": "Created {{date}}",
+    "missingLinkedReading": "The previously linked Reading no longer exists.",
+    "linkedReadings": "Linked Readings",
+    "noLinkedReading": "No Reading has been created from this draw.",
+    "openReading": "{{date}} · Open Reading",
+    "createReading": "Create Reading",
+    "createAnotherReading": "Create another Reading"
+  },
   "copyReading": {
     "actions": {
       "aiCopy": "Copy for AI",

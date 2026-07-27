@@ -412,6 +412,201 @@
       "chooseEveryCard": "请为每个已添加的牌位选择塔罗牌。"
     }
   },
+  "readingDetail": {
+    "loading": {
+      "title": "正在加载 Reading…",
+      "description": "正在整理问题、牌面与记录内容。"
+    },
+    "loadError": {
+      "header": "无法打开 Reading",
+      "title": "暂时无法读取记录",
+      "retry": "重新加载",
+      "missingId": "缺少记录标识。",
+      "fallback": "暂时无法加载这条记录。"
+    },
+    "missing": {
+      "header": "Reading 不存在",
+      "title": "找不到这条记录",
+      "description": "它可能已经被删除，或不再属于当前用户。",
+      "back": "返回议题列表"
+    },
+    "headerTitle": "已保存的问题",
+    "status": {
+      "draft": "草稿",
+      "saved": "正式记录"
+    },
+    "actions": {
+      "table": "在牌桌上看牌",
+      "sameQuestionHistory": "查看同题历史",
+      "edit": "编辑",
+      "share": "分享摘要",
+      "scheduleFollowUp": "安排回顾",
+      "sourceDraw": "查看原始抽牌",
+      "delete": "删除记录"
+    },
+    "cards": {
+      "title": "牌面",
+      "noSpread": "这次记录没有指定牌阵。",
+      "missingTitle": "暂无牌面",
+      "missingDescription": "这张牌的牌面尚未选择。",
+      "emptyDraftTitle": "这个草稿还没有牌面",
+      "emptyDraftDescription": "可以编辑草稿并加入牌面。"
+    },
+    "overall": {
+      "title": "总体解读",
+      "description": "你当时对整个牌阵的观察。",
+      "empty": "尚未填写总体解读。"
+    },
+    "realityFeedback": {
+      "title": "后续反馈",
+      "description": "把牌面放回真实生活中。",
+      "empty": "暂未记录后续反馈。"
+    },
+    "followUps": {
+      "title": "后来发生了什么",
+      "emptyTitle": "尚未安排回顾",
+      "emptyDescription": "选择未来的日期，再回来对照当时的观察。",
+      "pending": "待回顾",
+      "scheduled": "计划：{{date}}",
+      "view": "查看回顾",
+      "outcomes": {
+        "happened": "后来发生了相近情况",
+        "partly_happened": "部分相近",
+        "did_not_happen": "后来没有发生相近情况",
+        "still_unclear": "目前仍不明确"
+      }
+    },
+    "recordActions": {
+      "title": "记录操作",
+      "description": "这些操作不会改变原始抽牌记录。"
+    },
+    "dates": {
+      "created": "创建于 {{date}}",
+      "updated": "更新于 {{date}}"
+    },
+    "deleteConfirm": {
+      "title": "删除这条记录？",
+      "message": "将永久删除这条记录、{{cards}} 张牌面及 {{followUps}} 条关联回顾。此操作无法恢复。",
+      "confirm": "删除记录"
+    },
+    "errors": {
+      "delete": "暂时无法删除这条记录。",
+      "share": "暂时无法分享这条记录。",
+      "save": "保存失败，请稍后重试。"
+    },
+    "cardEditor": {
+      "title": "这张牌的解读",
+      "accessibilityLabel": "编辑这张牌的解读",
+      "placeholder": "写下这张牌在当前问题中的含义…",
+      "saved": "已保存",
+      "save": "保存"
+    },
+    "share": {
+      "question": "问题：{{value}}",
+      "recordedAt": "记录时间：{{value}}",
+      "status": "状态：{{value}}",
+      "cardsHeading": "牌面：",
+      "positionSeparator": "：",
+      "cardLine": "{{order}}. {{position}}{{name}} · {{orientation}}",
+      "cardInterpretation": "   单牌解读：{{value}}",
+      "emptyCards": "尚未录入牌面。",
+      "overall": "总体解读：{{value}}",
+      "emptyOverall": "尚未填写"
+    }
+  },
+  "readingTable": {
+    "loading": {
+      "title": "正在准备牌桌…",
+      "description": "正在加载原问题、牌面方向和牌桌布局。"
+    },
+    "loadError": {
+      "header": "无法打开牌桌",
+      "title": "暂时无法读取记录",
+      "retry": "重新加载"
+    },
+    "missing": {
+      "header": "找不到这次记录",
+      "title": "无法准备牌桌",
+      "description": "这条记录可能已被删除，或当前无法读取。",
+      "back": "返回记录"
+    },
+    "empty": {
+      "header": "在牌桌上看牌",
+      "title": "暂无牌面",
+      "description": "这条记录还没有可显示的牌面。"
+    },
+    "title": "在牌桌上看牌",
+    "subtitle": "自由移动或放大牌面，重新观察这次抽牌。",
+    "cardCount": "{{count}} 张牌 · {{reversal}}",
+    "observationOnly": "调整仅用于观察，不会修改原记录。",
+    "backAccessibility": "返回记录",
+    "dragAccessibility": "{{position}}：{{card}}，可自由拖动",
+    "restoreTiltAccessibility": "将{{card}}恢复为{{orientation}}的倾斜显示",
+    "fullReversalAccessibility": "将{{card}}转为同方向的完全逆位",
+    "hint": "拖动移动 · 双指缩放 · 双击恢复大小",
+    "reflection": "记录",
+    "overallInterpretation": "总体解读",
+    "editOverallAccessibility": "编辑总体解读",
+    "overallPlaceholder": "写下你对整组牌的理解…",
+    "savedOverall": "已保存总体解读",
+    "saveInterpretation": "保存解读",
+    "laterReflection": "后续反馈"
+  },
+  "drawHistory": {
+    "eyebrow": "抽牌历史",
+    "title": "抽牌历史",
+    "subtitle": "每个筛选仅显示最近 10 次；草稿不会进入统计或复盘，已保存抽牌仍保留原始结果。",
+    "loadError": "无法加载抽牌历史。",
+    "sort": {
+      "newest": "最新优先",
+      "oldest": "最早优先"
+    },
+    "filters": {
+      "all": "全部",
+      "draft": "草稿",
+      "saved": "已保存"
+    },
+    "status": {
+      "draft": "草稿",
+      "saved": "已保存",
+      "discarded": "已放弃"
+    },
+    "unnamedSpread": "未命名牌阵",
+    "summary": "{{date}} · {{count}} 张 · {{status}}",
+    "emptyTitle": "没有符合条件的抽牌",
+    "emptyDescription": "完成一次抽牌后，它会在这里保留原始牌面和关联 Reading。",
+    "open": "打开详情",
+    "continueDraft": "继续草稿",
+    "deleteDraft": "删除草稿",
+    "deleteError": "无法删除草稿。"
+  },
+  "drawSessionDetail": {
+    "eyebrow": "抽牌记录",
+    "title": "抽牌详情",
+    "loading": "正在加载抽牌…",
+    "missingId": "缺少抽牌标识。",
+    "loadError": "无法加载这次抽牌。",
+    "notFound": "找不到这次抽牌。",
+    "back": "返回抽牌历史",
+    "unnamedSpread": "未命名牌阵",
+    "subtitle": "{{date}} · {{spread}} · {{status}}",
+    "configuration": "配置",
+    "configurationSummary": "抽取 {{count}} 张 · {{reversal}}",
+    "originalCards": "原始牌面",
+    "unknownCard": "未知牌面",
+    "source": "来源：{{source}}",
+    "sources": {
+      "drawn": "App 抽取",
+      "manual": "手动补充"
+    },
+    "created": "创建于 {{date}}",
+    "missingLinkedReading": "此前关联的 Reading 已不存在。",
+    "linkedReadings": "关联 Reading",
+    "noLinkedReading": "尚未从此抽牌创建 Reading。",
+    "openReading": "{{date}} · 打开 Reading",
+    "createReading": "创建 Reading",
+    "createAnotherReading": "再创建一个 Reading"
+  },
   "copyReading": {
     "actions": {
       "aiCopy": "AI复制",

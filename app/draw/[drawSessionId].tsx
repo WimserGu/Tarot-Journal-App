@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 
@@ -17,22 +18,27 @@ import { tarotCards } from '@/domain/tarotCards';
 import { CardArtwork } from '@/features/draw/components/CardArtwork';
 import {
   reversalAccessibilityLabel,
-  reversalModeLabel,
   reversalStateLabel,
 } from '@/features/draw/reversalPresentation';
 import type { AppTheme } from '@/theme/types';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage } from '@/i18n/languagePreference';
+import {
+  readingCopyCardName,
+  readingCopyGenericCard,
+  readingCopyGenericPosition,
+  readingCopyPosition,
+  readingCopySpreadName,
+} from '@/features/draw/copyReadingPrompt';
 
 function firstRouteParam(value: string | string[] | undefined): string | undefined {
   return Array.isArray(value) ? value[0] : value;
 }
 
-function orientationLabel(session: DrawSession['cards'][number]): string {
-  return reversalStateLabel(session.orientation, session.reversalVariant);
-}
-
 export default function DrawSessionDetailScreen() {
   const router = useRouter();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const styles = useDrawDetailStyles();
   const params = useLocalSearchParams<{ drawSessionId?: string | string[] }>();
   const id = firstRouteParam(params.drawSessionId);
@@ -43,7 +49,7 @@ export default function DrawSessionDetailScreen() {
   const cardsById = new Map(tarotCards.map((card) => [card.id, card]));
   const load = useCallback(() => {
     if (!id) {
-      setError('缺少抽牌标识。');
+      setError(t('drawSessionDetail.missingId'));
       setLoading(false);
       return;
     }
@@ -54,9 +60,9 @@ export default function DrawSessionDetailScreen() {
         setRelatedReadings(readings);
         setError(null);
       })
-      .catch(() => setError('无法加载这次抽牌。'))
+      .catch(() => setError(t('drawSessionDetail.loadError')))
       .finally(() => setLoading(false));
-  }, [id]);
+  }, [id, t]);
   useEffect(() => {
     load();
     return drawSessionRepository.subscribe(load);
@@ -64,67 +70,110 @@ export default function DrawSessionDetailScreen() {
   if (loading)
     return (
       <Screen>
-        <Text variant="muted">正在加载抽牌…</Text>
+        <Text variant="muted">{t('drawSessionDetail.loading')}</Text>
       </Screen>
     );
   if (error || !session)
     return (
       <Screen>
-        <Text>{error ?? '找不到这次抽牌。'}</Text>
-        <Button label="返回抽牌历史" onPress={() => router.replace('/draw/history' as never)} />
+        <Text>{error ?? t('drawSessionDetail.notFound')}</Text>
+        <Button
+          label={t('drawSessionDetail.back')}
+          onPress={() => router.replace('/draw/history' as never)}
+        />
       </Screen>
     );
   const missingLinkedReading = linkedReadingIsMissing(session, relatedReadings);
+  const spreadName =
+    session.configuration.customSpreadSnapshot?.name ??
+    readingCopySpreadName(session.configuration.spreadId, language) ??
+    t('drawSessionDetail.unnamedSpread');
   return (
     <Screen maxWidth={960} scroll>
       <MysticHeader
-        eyebrow="Draw session"
+        eyebrow={t('drawSessionDetail.eyebrow')}
         onBack={() => router.back()}
-        subtitle={`${new Date(session.createdAt).toLocaleString()} · ${session.spreadId ?? '未命名牌阵'} · ${session.status}`}
-        title="抽牌详情"
+        subtitle={t('drawSessionDetail.subtitle', {
+          date: new Date(session.createdAt).toLocaleString(language),
+          spread: spreadName,
+          status: t(`drawHistory.status.${session.status}`),
+        })}
+        title={t('drawSessionDetail.title')}
       />
       <GlassPanel variant="subtle">
-        <Text variant="subtitle">配置</Text>
+        <Text variant="subtitle">{t('drawSessionDetail.configuration')}</Text>
         <Text>
-          抽取 {session.configuration.cardCount} 张 ·{' '}
-          {reversalModeLabel(session.configuration.reversalMode)}
+          {t('drawSessionDetail.configurationSummary', {
+            count: session.configuration.cardCount,
+            reversal: t(`draw.reversalOptions.${session.configuration.reversalMode}.label`),
+          })}
         </Text>
       </GlassPanel>
       <View style={styles.section}>
-        <Text variant="subtitle">原始牌面</Text>
+        <Text variant="subtitle">{t('drawSessionDetail.originalCards')}</Text>
         {session.cards.map((card) => {
           const tarotCard = cardsById.get(card.tarotCardId);
+          const cardName = tarotCard
+            ? readingCopyCardName(tarotCard, language)
+            : readingCopyGenericCard(card.positionIndex + 1, language);
+          const positionName =
+            readingCopyPosition(
+              session.configuration.customSpreadSnapshot ? '' : card.spreadPositionId,
+              card.positionSnapshot,
+              null,
+              language,
+            ).name ?? readingCopyGenericPosition(card.positionIndex + 1, language);
+          const orientation = reversalStateLabel(
+            card.orientation,
+            card.reversalVariant,
+            language,
+          );
           return (
             <GlassPanel key={card.id} style={styles.card}>
               <CardArtwork
-                accessibilityLabel={`${tarotCard?.name_zh ?? '未知牌面'}，${reversalAccessibilityLabel(card.orientation, card.reversalVariant)}`}
+                accessibilityLabel={`${cardName}, ${reversalAccessibilityLabel(
+                  card.orientation,
+                  card.reversalVariant,
+                  language,
+                )}`}
                 cardId={card.tarotCardId}
                 orientation={card.orientation}
                 reversalVariant={card.reversalVariant}
                 size="table"
               />
               <Text variant="subtitle">
-                {card.positionSnapshot ?? `第 ${card.positionIndex + 1} 张`}
+                {positionName}
               </Text>
-              <Text>{tarotCard?.name_zh ?? '未知牌面'}</Text>
-              <Text variant="muted">{tarotCard?.name_en}</Text>
-              <Text>{orientationLabel(card)}</Text>
-              <Text variant="muted">来源：{card.source === 'drawn' ? 'App 抽取' : '手动补充'}</Text>
-              <Text variant="muted">创建于 {new Date(session.createdAt).toLocaleString()}</Text>
+              <Text>{cardName}</Text>
+              <Text>{orientation}</Text>
+              <Text variant="muted">
+                {t('drawSessionDetail.source', {
+                  source: t(`drawSessionDetail.sources.${card.source}`),
+                })}
+              </Text>
+              <Text variant="muted">
+                {t('drawSessionDetail.created', {
+                  date: new Date(session.createdAt).toLocaleString(language),
+                })}
+              </Text>
             </GlassPanel>
           );
         })}
       </View>
-      {missingLinkedReading ? <Text variant="muted">此前关联的 Reading 已不存在。</Text> : null}
+      {missingLinkedReading ? (
+        <Text variant="muted">{t('drawSessionDetail.missingLinkedReading')}</Text>
+      ) : null}
       <GlassPanel>
-        <Text variant="subtitle">关联 Reading</Text>
+        <Text variant="subtitle">{t('drawSessionDetail.linkedReadings')}</Text>
         {relatedReadings.length === 0 ? (
-          <Text variant="muted">尚未从此抽牌创建 Reading。</Text>
+          <Text variant="muted">{t('drawSessionDetail.noLinkedReading')}</Text>
         ) : (
           relatedReadings.map((reading) => (
             <Button
               key={reading.id}
-              label={`${new Date(reading.reading_at).toLocaleDateString()} · 打开 Reading`}
+              label={t('drawSessionDetail.openReading', {
+                date: new Date(reading.reading_at).toLocaleDateString(language),
+              })}
               onPress={() =>
                 router.push({
                   pathname: '/readings/[readingId]',
@@ -136,7 +185,11 @@ export default function DrawSessionDetailScreen() {
           ))
         )}
         <Button
-          label={relatedReadings.length > 0 ? '再创建一个 Reading' : '创建 Reading'}
+          label={t(
+            relatedReadings.length > 0
+              ? 'drawSessionDetail.createAnotherReading'
+              : 'drawSessionDetail.createReading',
+          )}
           onPress={() =>
             router.push({ pathname: '/readings/new', params: { drawSessionId: session.id } })
           }

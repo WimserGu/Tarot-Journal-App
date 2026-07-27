@@ -21,11 +21,13 @@ import {
   copyReadingText,
   readingCopyCardName,
   readingCopyGenericCard,
+  readingCopyGenericPosition,
   readingCopyFeedback,
+  readingCopyPosition,
+  readingCopySpreadName,
 } from '@/features/draw/copyReadingPrompt';
 import type { DrawSession } from '@/features/draw/drawTypes';
 import { formatFollowUpDate } from '@/features/followups/followUpDate';
-import { outcomeLabels } from '@/features/followups/followUpPresentation';
 import { useReadingFollowUps } from '@/features/followups/useFollowUps';
 import {
   buildReadingShareText,
@@ -47,8 +49,8 @@ function firstRouteParam(value: string | string[] | undefined): string | undefin
   return Array.isArray(value) ? value[0] : value;
 }
 
-function formatReadingDateTime(value: string, timeZone: string): string {
-  return new Intl.DateTimeFormat('zh-CN', {
+function formatReadingDateTime(value: string, timeZone: string, language: string): string {
+  return new Intl.DateTimeFormat(language, {
     timeZone,
     year: 'numeric',
     month: 'short',
@@ -130,7 +132,7 @@ export default function ReadingDetailScreen() {
       await deleteReadingAfterConfirmation(readingRepository, detail.reading.id, true);
       router.replace({ pathname: '/topics/[topicId]', params: { topicId: detail.topic.id } });
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : '暂时无法删除这条记录。');
+      setActionError(error instanceof Error ? error.message : t('readingDetail.errors.delete'));
     } finally {
       setIsActing(false);
     }
@@ -139,11 +141,18 @@ export default function ReadingDetailScreen() {
   const confirmDelete = () => {
     if (!detail) return;
     Alert.alert(
-      '删除这条记录？',
-      `将永久删除这条记录、${detail.cards.length} 张牌面及 ${followUps.length} 条关联回顾。此操作无法恢复。`,
+      t('readingDetail.deleteConfirm.title'),
+      t('readingDetail.deleteConfirm.message', {
+        cards: detail.cards.length,
+        followUps: followUps.length,
+      }),
       [
-        { text: '取消', style: 'cancel' },
-        { text: '删除记录', style: 'destructive', onPress: () => void deleteReading() },
+        { text: t('common.cancel'), style: 'cancel' },
+        {
+          text: t('readingDetail.deleteConfirm.confirm'),
+          style: 'destructive',
+          onPress: () => void deleteReading(),
+        },
       ],
     );
   };
@@ -152,9 +161,9 @@ export default function ReadingDetailScreen() {
     if (!detail || isActing) return;
     setActionError(null);
     try {
-      await Share.share({ message: buildReadingShareText(detail) });
+      await Share.share({ message: buildReadingShareText(detail, language) });
     } catch (error) {
-      setActionError(error instanceof Error ? error.message : '暂时无法分享这条记录。');
+      setActionError(error instanceof Error ? error.message : t('readingDetail.errors.share'));
     }
   };
 
@@ -186,7 +195,10 @@ export default function ReadingDetailScreen() {
   if (isLoading && detail === null) {
     return (
       <MysticScreen>
-        <EmptyMysticState description="正在整理问题、牌面与记录内容。" title="正在加载 Reading…" />
+        <EmptyMysticState
+          description={t('readingDetail.loading.description')}
+          title={t('readingDetail.loading.title')}
+        />
       </MysticScreen>
     );
   }
@@ -194,12 +206,12 @@ export default function ReadingDetailScreen() {
   if (errorMessage) {
     return (
       <MysticScreen>
-        <MysticHeader onBack={() => router.back()} title="无法打开 Reading" />
+        <MysticHeader onBack={() => router.back()} title={t('readingDetail.loadError.header')} />
         <EmptyMysticState
-          actionLabel="重新加载"
+          actionLabel={t('readingDetail.loadError.retry')}
           description={errorMessage}
           onAction={() => void reload()}
-          title="暂时无法读取记录"
+          title={t('readingDetail.loadError.title')}
         />
       </MysticScreen>
     );
@@ -208,12 +220,12 @@ export default function ReadingDetailScreen() {
   if (!detail) {
     return (
       <MysticScreen>
-        <MysticHeader onBack={() => router.back()} title="Reading 不存在" />
+        <MysticHeader onBack={() => router.back()} title={t('readingDetail.missing.header')} />
         <EmptyMysticState
-          actionLabel="返回议题列表"
-          description="它可能已经被删除，或不再属于当前用户。"
+          actionLabel={t('readingDetail.missing.back')}
+          description={t('readingDetail.missing.description')}
           onAction={() => router.replace('/topics')}
-          title="找不到这条记录"
+          title={t('readingDetail.missing.title')}
         />
       </MysticScreen>
     );
@@ -235,8 +247,12 @@ export default function ReadingDetailScreen() {
     <MysticScreen maxWidth={980} scroll>
       <MysticHeader
         onBack={() => router.back()}
-        subtitle={formatReadingDateTime(detail.reading.reading_at, detail.reading.reading_timezone)}
-        title="已保存的问题"
+        subtitle={formatReadingDateTime(
+          detail.reading.reading_at,
+          detail.reading.reading_timezone,
+          language,
+        )}
+        title={t('readingDetail.headerTitle')}
       />
 
       <GlassPanel variant="elevated">
@@ -252,7 +268,7 @@ export default function ReadingDetailScreen() {
             }}
             variant="caption"
           >
-            {detail.reading.status === 'draft' ? '草稿' : '正式记录'}
+            {t(`readingDetail.status.${detail.reading.status === 'draft' ? 'draft' : 'saved'}`)}
           </MysticText>
           {detail.question_tag ? (
             <MysticText style={{ color: theme.colors.warm }} variant="caption">
@@ -289,7 +305,7 @@ export default function ReadingDetailScreen() {
             variant="secondary"
           />
           <MoonButton
-            label="在牌桌上看牌"
+            label={t('readingDetail.actions.table')}
             onPress={() =>
               router.push({
                 pathname: '/readings/[readingId]/table',
@@ -314,7 +330,7 @@ export default function ReadingDetailScreen() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
           {detail.question_template ? (
             <MoonButton
-              label="查看同题历史"
+              label={t('readingDetail.actions.sameQuestionHistory')}
               onPress={() =>
                 router.push({
                   pathname: '/questions/history',
@@ -333,8 +349,14 @@ export default function ReadingDetailScreen() {
 
       <View style={{ gap: theme.spacing.md }}>
         <SectionLabel
-          description={customSpreadSnapshot?.name ?? spread?.name ?? '这次记录没有指定牌阵。'}
-          title="牌面"
+          description={
+            customSpreadSnapshot?.name ??
+            (detail.reading.spread_id
+              ? readingCopySpreadName(detail.reading.spread_id, language)
+              : null) ??
+            t('readingDetail.cards.noSpread')
+          }
+          title={t('readingDetail.cards.title')}
         />
         {detail.cards.length > 0 ? (
           <View
@@ -357,6 +379,15 @@ export default function ReadingDetailScreen() {
                 customSpreadSnapshot?.positions.find(
                   (position) => position.positionIndex === readingCard.position_order,
                 );
+              const localizedPosition = readingCopyPosition(
+                customSpreadSnapshot ? '' : readingCard.spreadPositionId ?? '',
+                customPosition?.title ??
+                  readingCard.position_name ??
+                  spreadPosition?.title ??
+                  readingCopyGenericPosition(readingCard.position_order, language),
+                customPosition?.description ?? spreadPosition?.description,
+                language,
+              );
               return (
                 <GlassPanel
                   key={readingCard.id}
@@ -376,18 +407,19 @@ export default function ReadingDetailScreen() {
                       size="standard"
                     />
                   ) : (
-                    <EmptyMysticState description="这张牌的牌面尚未选择。" title="暂无牌面" />
+                    <EmptyMysticState
+                      description={t('readingDetail.cards.missingDescription')}
+                      title={t('readingDetail.cards.missingTitle')}
+                    />
                   )}
                   <View style={{ gap: theme.spacing.xs }}>
                     <MysticText style={{ color: theme.colors.warm }} variant="caption">
-                      {customPosition?.title ??
-                        spreadPosition?.title ??
-                        readingCard.position_name ??
-                        `第 ${readingCard.position_order} 张牌`}
+                      {localizedPosition.name ??
+                        readingCopyGenericPosition(readingCard.position_order, language)}
                     </MysticText>
-                    {customPosition?.description ?? spreadPosition?.description ? (
+                    {localizedPosition.description ? (
                       <MysticText variant="caption">
-                        {customPosition?.description ?? spreadPosition?.description}
+                        {localizedPosition.description}
                       </MysticText>
                     ) : null}
                   </View>
@@ -406,50 +438,67 @@ export default function ReadingDetailScreen() {
             })}
           </View>
         ) : (
-          <EmptyMysticState description="可以编辑草稿并加入牌面。" title="这个草稿还没有牌面" />
+          <EmptyMysticState
+            description={t('readingDetail.cards.emptyDraftDescription')}
+            title={t('readingDetail.cards.emptyDraftTitle')}
+          />
         )}
       </View>
 
       <View style={{ gap: theme.spacing.md }}>
-        <SectionLabel description="你当时对整个牌阵的观察。" title="总体解读" />
+        <SectionLabel
+          description={t('readingDetail.overall.description')}
+          title={t('readingDetail.overall.title')}
+        />
         <GlassPanel variant="elevated">
           <MysticText variant={detail.reading.interpretation ? 'body' : 'muted'}>
-            {detail.reading.interpretation ?? '尚未填写总体解读。'}
+            {detail.reading.interpretation ?? t('readingDetail.overall.empty')}
           </MysticText>
         </GlassPanel>
       </View>
 
       <View style={{ gap: theme.spacing.md }}>
-        <SectionLabel description="把牌面放回真实生活中。" title="后续反馈" />
+        <SectionLabel
+          description={t('readingDetail.realityFeedback.description')}
+          title={t('readingDetail.realityFeedback.title')}
+        />
         <GlassPanel variant="subtle">
           <MysticText variant={detail.reading.reality_feedback ? 'body' : 'muted'}>
-            {detail.reading.reality_feedback ?? '暂未记录后续反馈。'}
+            {detail.reading.reality_feedback ?? t('readingDetail.realityFeedback.empty')}
           </MysticText>
         </GlassPanel>
       </View>
 
       <View style={{ gap: theme.spacing.md }}>
-        <SectionLabel title="后来发生了什么" />
+        <SectionLabel title={t('readingDetail.followUps.title')} />
         {followUps.length === 0 ? (
           <EmptyMysticState
-            actionLabel="安排回顾"
-            description="选择未来的日期，再回来对照当时的观察。"
+            actionLabel={t('readingDetail.actions.scheduleFollowUp')}
+            description={t('readingDetail.followUps.emptyDescription')}
             onAction={() =>
               router.push({ pathname: '/followups/new', params: { readingId: detail.reading.id } })
             }
-            title="尚未安排回顾"
+            title={t('readingDetail.followUps.emptyTitle')}
           />
         ) : (
           followUps.map((followUp) => (
             <GlassPanel key={followUp.id} variant="subtle">
               <MysticText variant="cardTitle">
-                {followUp.outcome ? outcomeLabels[followUp.outcome] : '待回顾'}
+                {followUp.outcome
+                  ? t(`readingDetail.followUps.outcomes.${followUp.outcome}`)
+                  : t('readingDetail.followUps.pending')}
               </MysticText>
               <MysticText variant="caption">
-                计划：{formatFollowUpDate(followUp.scheduledFor, detail.reading.reading_timezone)}
+                {t('readingDetail.followUps.scheduled', {
+                  date: formatFollowUpDate(
+                    followUp.scheduledFor,
+                    detail.reading.reading_timezone,
+                    language,
+                  ),
+                })}
               </MysticText>
               <MoonButton
-                label="查看回顾"
+                label={t('readingDetail.followUps.view')}
                 onPress={() =>
                   router.push({
                     pathname: '/followups/[followUpId]',
@@ -464,18 +513,25 @@ export default function ReadingDetailScreen() {
       </View>
 
       <GlassPanel variant="subtle">
-        <SectionLabel description="这些操作不会改变原始抽牌记录。" title="记录操作" />
+        <SectionLabel
+          description={t('readingDetail.recordActions.description')}
+          title={t('readingDetail.recordActions.title')}
+        />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
           <MoonButton
-            label="编辑"
+            label={t('readingDetail.actions.edit')}
             onPress={() =>
               router.push({ pathname: '/readings/edit', params: { readingId: detail.reading.id } })
             }
             variant="secondary"
           />
-          <MoonButton label="分享摘要" onPress={() => void shareReading()} variant="ghost" />
           <MoonButton
-            label="安排回顾"
+            label={t('readingDetail.actions.share')}
+            onPress={() => void shareReading()}
+            variant="ghost"
+          />
+          <MoonButton
+            label={t('readingDetail.actions.scheduleFollowUp')}
             onPress={() =>
               router.push({ pathname: '/followups/new', params: { readingId: detail.reading.id } })
             }
@@ -483,12 +539,16 @@ export default function ReadingDetailScreen() {
           />
           {sourceDrawSessionId ? (
             <MoonButton
-              label="查看原始抽牌"
+              label={t('readingDetail.actions.sourceDraw')}
               onPress={() => router.push(`/draw/${sourceDrawSessionId}` as never)}
               variant="ghost"
             />
           ) : null}
-          <MoonButton label="删除记录" onPress={confirmDelete} variant="destructive" />
+          <MoonButton
+            label={t('readingDetail.actions.delete')}
+            onPress={confirmDelete}
+            variant="destructive"
+          />
         </View>
         <View
           style={{
@@ -499,12 +559,22 @@ export default function ReadingDetailScreen() {
           }}
         >
           <MysticText variant="caption">
-            创建于{' '}
-            {formatReadingDateTime(detail.reading.created_at, detail.reading.reading_timezone)}
+            {t('readingDetail.dates.created', {
+              date: formatReadingDateTime(
+                detail.reading.created_at,
+                detail.reading.reading_timezone,
+                language,
+              ),
+            })}
           </MysticText>
           <MysticText variant="caption">
-            更新于{' '}
-            {formatReadingDateTime(detail.reading.updated_at, detail.reading.reading_timezone)}
+            {t('readingDetail.dates.updated', {
+              date: formatReadingDateTime(
+                detail.reading.updated_at,
+                detail.reading.reading_timezone,
+                language,
+              ),
+            })}
           </MysticText>
         </View>
       </GlassPanel>

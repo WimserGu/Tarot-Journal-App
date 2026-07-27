@@ -1,10 +1,40 @@
 import type { UUID } from '../../domain/types';
+import type { AppLanguage } from '../../i18n/languagePreference';
+import en from '../../i18n/locales/en.json';
+import zhCN from '../../i18n/locales/zh-CN.json';
 
 import type { ReadingDetail, ReadingRepository } from './readingRepository';
 import { reversalStateLabel } from '../draw/reversalPresentation';
+import {
+  readingCopyCardName,
+  readingCopyGenericCard,
+  readingCopyPosition,
+} from '../draw/copyReadingPrompt';
 
-export function buildReadingShareText(detail: ReadingDetail): string {
-  const dateTime = new Intl.DateTimeFormat('zh-CN', {
+type ReadingShareTranslations = typeof en.readingDetail.share;
+
+const shareTranslations: Record<AppLanguage, ReadingShareTranslations> = {
+  'zh-CN': zhCN.readingDetail.share,
+  en: en.readingDetail.share,
+};
+const statusTranslations: Record<AppLanguage, typeof en.readingDetail.status> = {
+  'zh-CN': zhCN.readingDetail.status,
+  en: en.readingDetail.status,
+};
+
+function formatTemplate(template: string, values: Record<string, string | number>): string {
+  return Object.entries(values).reduce(
+    (result, [key, value]) => result.replaceAll(`{{${key}}}`, String(value)),
+    template,
+  );
+}
+
+export function buildReadingShareText(
+  detail: ReadingDetail,
+  language: AppLanguage = 'zh-CN',
+): string {
+  const translations = shareTranslations[language];
+  const dateTime = new Intl.DateTimeFormat(language, {
     timeZone: detail.reading.reading_timezone,
     year: 'numeric',
     month: 'long',
@@ -15,24 +45,51 @@ export function buildReadingShareText(detail: ReadingDetail): string {
   const cards = detail.cards.length
     ? detail.cards
         .map(({ reading_card: card, tarot_card: tarotCard }) => {
-          const position = card.position_name ? `${card.position_name}：` : '';
-          const name = tarotCard?.name_zh ?? '未选择牌面';
-          const orientation = reversalStateLabel(card.orientation, card.reversalVariant);
+          const localizedPosition = readingCopyPosition(
+            detail.reading.custom_spread_snapshot ? '' : card.spreadPositionId ?? '',
+            card.position_name,
+            null,
+            language,
+          ).name;
+          const position = localizedPosition
+            ? `${localizedPosition}${translations.positionSeparator}`
+            : '';
+          const name = tarotCard
+            ? readingCopyCardName(tarotCard, language)
+            : readingCopyGenericCard(card.position_order, language);
+          const orientation = reversalStateLabel(
+            card.orientation,
+            card.reversalVariant,
+            language,
+          );
 
-          const interpretation = card.interpretation ? `\n   单牌解读：${card.interpretation}` : '';
-          return `${card.position_order}. ${position}${name} · ${orientation}${interpretation}`;
+          const interpretation = card.interpretation
+            ? `\n${formatTemplate(translations.cardInterpretation, {
+                value: card.interpretation,
+              })}`
+            : '';
+          return `${formatTemplate(translations.cardLine, {
+            order: card.position_order,
+            position,
+            name,
+            orientation,
+          })}${interpretation}`;
         })
         .join('\n')
-    : '尚未录入牌面。';
+    : translations.emptyCards;
+  const status =
+    statusTranslations[language][detail.reading.status === 'draft' ? 'draft' : 'saved'];
 
   return [
     detail.topic.title,
-    `问题：${detail.question_text}`,
-    `记录时间：${dateTime}`,
-    `状态：${detail.reading.status === 'draft' ? '草稿' : '正式记录'}`,
-    '牌面：',
+    formatTemplate(translations.question, { value: detail.question_text }),
+    formatTemplate(translations.recordedAt, { value: dateTime }),
+    formatTemplate(translations.status, { value: status }),
+    translations.cardsHeading,
     cards,
-    `总体解读：${detail.reading.interpretation ?? '尚未填写'}`,
+    formatTemplate(translations.overall, {
+      value: detail.reading.interpretation ?? translations.emptyOverall,
+    }),
   ].join('\n');
 }
 

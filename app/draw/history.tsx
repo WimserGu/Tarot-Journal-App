@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 
@@ -19,10 +20,14 @@ import {
 import { drawSessionRepository } from '@/repositories/repositoryFactory';
 import { drawRouteForSession } from '@/features/draw/drawModeRoutes';
 import { useAppTheme } from '@/theme/useAppTheme';
+import { normalizeLanguage } from '@/i18n/languagePreference';
+import { readingCopySpreadName } from '@/features/draw/copyReadingPrompt';
 
 export default function DrawHistoryScreen() {
   const router = useRouter();
   const { theme } = useAppTheme();
+  const { i18n, t } = useTranslation();
+  const language = normalizeLanguage(i18n.resolvedLanguage) ?? 'en';
   const [sessions, setSessions] = useState<DrawSession[]>([]);
   const [filter, setFilter] = useState<DrawHistoryStatusFilter>('all');
   const [sort, setSort] = useState<DrawHistorySort>('newest');
@@ -31,8 +36,8 @@ export default function DrawHistoryScreen() {
     void drawSessionRepository
       .list()
       .then(setSessions)
-      .catch(() => setError('无法加载抽牌历史。'));
-  }, []);
+      .catch(() => setError(t('drawHistory.loadError')));
+  }, [t]);
   useEffect(() => {
     load();
     return drawSessionRepository.subscribe(load);
@@ -41,21 +46,21 @@ export default function DrawHistoryScreen() {
   return (
     <Screen maxWidth={900} scroll>
       <MysticHeader
-        eyebrow="Draw history"
+        eyebrow={t('drawHistory.eyebrow')}
         onBack={() => router.back()}
-        subtitle="每个筛选仅显示最近 10 次；草稿不会进入统计或复盘，已保存抽牌仍保留原始结果。"
-        title="抽牌历史"
+        subtitle={t('drawHistory.subtitle')}
+        title={t('drawHistory.title')}
       />
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
         <Button
-          label={sort === 'newest' ? '最新优先' : '最早优先'}
+          label={t(`drawHistory.sort.${sort}`)}
           onPress={() => setSort((current) => (current === 'newest' ? 'oldest' : 'newest'))}
           variant="secondary"
         />
         {(['all', 'draft', 'saved'] as const).map((status) => (
           <Button
             key={status}
-            label={status === 'all' ? '全部' : status === 'draft' ? '草稿' : '已保存'}
+            label={t(`drawHistory.filters.${status}`)}
             onPress={() => setFilter(status)}
             variant={filter === status ? 'primary' : 'secondary'}
           />
@@ -64,32 +69,42 @@ export default function DrawHistoryScreen() {
       {error ? <Text accessibilityLiveRegion="polite">{error}</Text> : null}
       {visibleSessions.length === 0 ? (
         <EmptyMysticState
-          description="完成一次抽牌后，它会在这里保留原始牌面和关联 Reading。"
-          title="没有符合条件的抽牌"
+          description={t('drawHistory.emptyDescription')}
+          title={t('drawHistory.emptyTitle')}
         />
       ) : null}
       {visibleSessions.map((session) => (
         <GlassPanel key={session.id}>
-          <Text variant="subtitle">{session.spreadId ?? '未命名牌阵'}</Text>
+          <Text variant="subtitle">
+            {session.configuration.customSpreadSnapshot?.name ??
+              readingCopySpreadName(session.configuration.spreadId, language) ??
+              t('drawHistory.unnamedSpread')}
+          </Text>
           <Text variant="muted">
-            {new Date(session.createdAt).toLocaleString()} · {session.cards.length} 张 ·{' '}
-            {session.status}
+            {t('drawHistory.summary', {
+              date: new Date(session.createdAt).toLocaleString(language),
+              count: session.cards.length,
+              status: t(`drawHistory.status.${session.status}`),
+            })}
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: theme.spacing.sm }}>
-            <Button label="打开详情" onPress={() => router.push(`/draw/${session.id}` as never)} />
+            <Button
+              label={t('drawHistory.open')}
+              onPress={() => router.push(`/draw/${session.id}` as never)}
+            />
             {session.status === 'draft' ? (
               <>
                 <Button
-                  label="继续草稿"
+                  label={t('drawHistory.continueDraft')}
                   onPress={() => router.replace(drawRouteForSession(session))}
                   variant="secondary"
                 />
                 <Button
-                  label="删除草稿"
+                  label={t('drawHistory.deleteDraft')}
                   onPress={() =>
                     void drawSessionRepository
                       .delete(session.id)
-                      .catch(() => setError('无法删除草稿。'))
+                      .catch(() => setError(t('drawHistory.deleteError')))
                   }
                   variant="destructive"
                 />

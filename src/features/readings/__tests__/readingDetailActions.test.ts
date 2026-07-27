@@ -219,6 +219,23 @@ describe('reading detail actions', () => {
     expect(summary).not.toContain('repository');
   });
 
+  it('localizes share scaffolding while preserving the user-authored text', async () => {
+    const repository = new MockReadingRepository(createStore());
+    const detail = await repository.getReadingDetail(existingReadingId);
+
+    expect(detail).not.toBeNull();
+
+    const chinese = buildReadingShareText(detail!, 'zh-CN');
+    const english = buildReadingShareText(detail!, 'en');
+
+    expect(chinese).toContain(`问题：${detail!.question_text}`);
+    expect(english).toContain(`Question: ${detail!.question_text}`);
+    expect(chinese).toContain('总体解读：');
+    expect(english).toContain('Overall interpretation:');
+    expect(english).toContain(detail!.topic.title);
+    expect(english).toContain(detail!.reading.interpretation!);
+  });
+
   it('returns a friendly missing result and rejects an unavailable update', async () => {
     const repository = new MockReadingRepository(createStore());
 
