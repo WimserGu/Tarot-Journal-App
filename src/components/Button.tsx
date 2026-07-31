@@ -1,7 +1,7 @@
 import { Pressable, StyleSheet } from 'react-native';
 
 import { Text } from '@/components/Text';
-import { borderRadii, colors, spacing } from '@/theme/tokens';
+import { useAppTheme } from '@/theme/useAppTheme';
 
 type ButtonProps = {
   label: string;
@@ -10,6 +10,7 @@ type ButtonProps = {
 };
 
 export function Button({ label, onPress, disabled = false }: ButtonProps) {
+  const { theme } = useAppTheme();
   return (
     <Pressable
       accessibilityRole="button"
@@ -17,11 +18,25 @@ export function Button({ label, onPress, disabled = false }: ButtonProps) {
       onPress={onPress}
       style={({ pressed }) => [
         styles.button,
+        {
+          backgroundColor: disabled
+            ? theme.colors.buttonDisabledBackground
+            : theme.colors.buttonPrimaryBackground,
+          borderRadius: theme.radii.md,
+          paddingHorizontal: theme.spacing.lg,
+          paddingVertical: theme.spacing.sm,
+        },
         pressed && !disabled ? styles.pressed : null,
-        disabled ? styles.disabled : null,
       ]}
     >
-      <Text style={styles.label}>{label}</Text>
+      <Text
+        style={[
+          styles.label,
+          { color: disabled ? theme.colors.buttonDisabledText : theme.colors.buttonPrimaryText },
+        ]}
+      >
+        {label}
+      </Text>
     </Pressable>
   );
 }
@@ -30,18 +45,10 @@ const styles = StyleSheet.create({
   button: {
     alignItems: 'center',
     alignSelf: 'flex-start',
-    backgroundColor: colors.text,
-    borderRadius: borderRadii.md,
-    minHeight: 44,
     justifyContent: 'center',
-    paddingHorizontal: spacing.lg,
-    paddingVertical: spacing.sm,
-  },
-  disabled: {
-    backgroundColor: colors.border,
+    minHeight: 44,
   },
   label: {
-    color: colors.surface,
     fontWeight: '700',
   },
   pressed: {

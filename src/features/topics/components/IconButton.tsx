@@ -17,7 +17,7 @@ export function IconButton({
   tone = 'default',
 }: IconButtonProps) {
   const { theme } = useAppTheme();
-  const iconColor = tone === 'danger' ? theme.colors.danger : theme.icons.primary;
+  const iconColor = tone === 'danger' ? theme.colors.error : theme.colors.icon;
 
   return (
     <Pressable
@@ -28,8 +28,8 @@ export function IconButton({
       style={({ pressed }) => [
         styles.button,
         {
-          backgroundColor: theme.colors.glass,
-          borderColor: theme.colors.glassBorder,
+          backgroundColor: theme.colors.buttonSecondaryBackground,
+          borderColor: theme.colors.border,
           borderRadius: theme.radii.pill,
           opacity: pressed ? theme.opacity.pressed : 1,
         },

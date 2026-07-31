@@ -20,7 +20,7 @@ export function EmptyMysticState({
   const { theme } = useAppTheme();
   return (
     <GlassPanel style={{ alignItems: 'center' }} variant="subtle">
-      <Ionicons color={theme.icons.secondary} name="moon-outline" size={28} />
+      <Ionicons color={theme.colors.icon} name="moon-outline" size={28} />
       <View style={{ alignItems: 'center', gap: theme.spacing.xs }}>
         <MysticText variant="cardTitle">{title}</MysticText>
         <MysticText style={{ textAlign: 'center' }} variant="caption">

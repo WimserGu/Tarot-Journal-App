@@ -29,8 +29,8 @@ export function MysticHeader({
             onPress={onBack}
             style={({ pressed }) => ({
               alignItems: 'center',
-              backgroundColor: theme.colors.glass,
-              borderColor: theme.colors.glassBorder,
+              backgroundColor: theme.colors.buttonSecondaryBackground,
+              borderColor: theme.colors.border,
               borderRadius: theme.radii.pill,
               borderWidth: 1,
               height: 46,
@@ -39,7 +39,7 @@ export function MysticHeader({
               width: 46,
             })}
           >
-            <Ionicons color={theme.icons.primary} name="arrow-back" size={22} />
+            <Ionicons color={theme.colors.icon} name="arrow-back" size={22} />
           </Pressable>
         ) : null}
         <View style={{ flex: 1, gap: theme.spacing.xs }}>

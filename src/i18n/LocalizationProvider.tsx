@@ -33,8 +33,8 @@ export function LocalizationProvider({ children }: PropsWithChildren) {
 
   if (!ready) {
     return (
-      <View style={[styles.loading, { backgroundColor: theme.colors.backgroundDeep }]}>
-        <ActivityIndicator color={theme.colors.moonlight} />
+      <View style={[styles.loading, { backgroundColor: theme.colors.appBackground }]}>
+        <ActivityIndicator color={theme.colors.accent} />
       </View>
     );
   }

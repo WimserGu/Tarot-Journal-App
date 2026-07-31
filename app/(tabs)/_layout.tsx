@@ -21,15 +21,15 @@ export default function TabsLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: theme.colors.moonlight,
-        tabBarInactiveTintColor: theme.colors.textMuted,
+        tabBarActiveTintColor: theme.colors.navigationActive,
+        tabBarInactiveTintColor: theme.colors.navigationInactive,
         tabBarLabelStyle: {
           fontSize: theme.typography.caption,
           fontWeight: '600',
         },
         tabBarStyle: {
-          backgroundColor: theme.colors.backgroundDeep,
-          borderTopColor: theme.colors.glassBorder,
+          backgroundColor: theme.colors.navigationBackground,
+          borderTopColor: theme.decorativeStyle.tabBarBorder,
           height: 68,
           paddingBottom: theme.spacing.sm,
           paddingTop: theme.spacing.xs,

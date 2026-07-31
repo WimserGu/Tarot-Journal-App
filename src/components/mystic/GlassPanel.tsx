@@ -17,9 +17,9 @@ export function GlassPanel({
 }>) {
   const { theme } = useAppTheme();
   const backgrounds = {
-    default: theme.colors.glass,
-    elevated: theme.colors.glassElevated,
-    subtle: theme.colors.glassSubtle,
+    default: theme.colors.surface,
+    elevated: theme.colors.surfaceElevated,
+    subtle: theme.colors.card,
   };
   const shadow = theme.shadows.panel;
   return (
@@ -27,7 +27,7 @@ export function GlassPanel({
       style={[
         {
           backgroundColor: backgrounds[variant],
-          borderColor: theme.colors.glassBorder,
+          borderColor: theme.colors.border,
           borderRadius: theme.radii.lg,
           borderWidth: theme.borders.hairline,
           gap: theme.spacing.md,

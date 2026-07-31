@@ -27,16 +27,16 @@ export function MoonButton({
   const { theme } = useAppTheme();
   const inactive = disabled || loading;
   const backgrounds = {
-    primary: theme.colors.primary,
-    secondary: theme.colors.glassElevated,
+    primary: theme.colors.buttonPrimaryBackground,
+    secondary: theme.colors.buttonSecondaryBackground,
     ghost: 'transparent',
-    destructive: 'rgba(255, 170, 169, 0.13)',
+    destructive: theme.colors.surfaceMuted,
   };
   const colors = {
-    primary: theme.colors.textPrimary,
-    secondary: theme.colors.textPrimary,
-    ghost: theme.colors.primarySoft,
-    destructive: theme.colors.danger,
+    primary: theme.colors.buttonPrimaryText,
+    secondary: theme.colors.buttonSecondaryText,
+    ghost: theme.colors.accent,
+    destructive: theme.colors.error,
   };
   return (
     <Pressable
@@ -48,8 +48,12 @@ export function MoonButton({
       style={({ pressed }) => [
         {
           alignItems: 'center',
-          backgroundColor: backgrounds[variant],
-          borderColor: variant === 'primary' ? theme.colors.primarySoft : theme.colors.glassBorder,
+          backgroundColor: inactive
+            ? theme.colors.buttonDisabledBackground
+            : selected
+              ? theme.colors.cardSelected
+              : backgrounds[variant],
+          borderColor: selected ? theme.colors.accent : theme.colors.border,
           borderRadius: theme.radii.pill,
           borderWidth: theme.borders.hairline,
           justifyContent: 'center',
@@ -67,7 +71,14 @@ export function MoonButton({
         <ActivityIndicator color={colors[variant]} />
       ) : (
         <View pointerEvents="none">
-          <MysticText style={{ color: colors[variant], fontWeight: '700' }}>{label}</MysticText>
+          <MysticText
+            style={{
+              color: inactive ? theme.colors.buttonDisabledText : colors[variant],
+              fontWeight: '700',
+            }}
+          >
+            {label}
+          </MysticText>
         </View>
       )}
     </Pressable>

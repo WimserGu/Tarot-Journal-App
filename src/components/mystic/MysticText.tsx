@@ -82,10 +82,10 @@ export function MysticText({ children, variant = 'body', style, ...props }: Myst
       lineHeight: 24,
     },
     eyebrow: {
-      color: theme.colors.primarySoft,
+      color: theme.colors.accent,
       fontSize: sizes.caption,
       fontWeight: '700',
-      letterSpacing: 1.1,
+      letterSpacing: sizes.headingLetterSpacing,
       lineHeight: 19,
       textTransform: 'uppercase',
     },

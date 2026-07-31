@@ -21,25 +21,25 @@ function Navigator() {
       <View
         accessibilityLabel={t('auth.session.loadingAccessibilityLabel')}
         accessibilityRole="progressbar"
-        style={[styles.loading, { backgroundColor: theme.colors.backgroundDeep }]}
+        style={[styles.loading, { backgroundColor: theme.colors.appBackground }]}
       >
-        <ActivityIndicator color={theme.colors.moonlight} />
+        <ActivityIndicator color={theme.colors.accent} />
         <MysticText>{t('auth.session.restoring')}</MysticText>
       </View>
     );
   const access = getRouteAccess(status, onboardingCompleted);
   return (
-    <View style={[styles.root, { backgroundColor: theme.colors.backgroundDeep }]}>
+    <View style={[styles.root, { backgroundColor: theme.colors.appBackground }]}>
       {mode === 'local' && status === 'localDevelopment' ? (
         <View style={[styles.banner, { backgroundColor: theme.colors.warning }]}>
-          <MysticText style={{ color: theme.colors.backgroundDeep }}>
+          <MysticText style={{ color: theme.colors.buttonPrimaryText }}>
             {t('auth.localDevelopmentBanner')}
           </MysticText>
         </View>
       ) : null}
       <Stack
         screenOptions={{
-          contentStyle: { backgroundColor: theme.colors.backgroundDeep },
+          contentStyle: { backgroundColor: theme.colors.appBackground },
           headerShown: false,
         }}
       >
@@ -62,7 +62,7 @@ function Navigator() {
         </Stack.Protected>
         <Stack.Screen name="artwork" />
       </Stack>
-      <StatusBar style="light" />
+      <StatusBar style={theme.statusBarStyle} />
     </View>
   );
 }

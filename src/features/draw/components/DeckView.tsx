@@ -1,26 +1,37 @@
 import { StyleSheet, View } from 'react-native';
+
 import { Text } from '@/components/Text';
-import { borderRadii, colors, spacing } from '@/theme/tokens';
+import { useAppTheme } from '@/theme/useAppTheme';
 
 export function DeckView({ remaining }: { remaining: number }) {
+  const { theme } = useAppTheme();
+
   return (
-    <View accessibilityLabel={`牌堆，剩余 ${remaining} 张`} style={styles.deck}>
-      <Text style={styles.pattern}>✦</Text>
+    <View
+      accessibilityLabel={`牌堆，剩余 ${remaining} 张`}
+      style={[
+        styles.deck,
+        {
+          backgroundColor: theme.colors.card,
+          borderColor: theme.colors.borderStrong,
+          borderRadius: theme.radii.md,
+          marginVertical: theme.spacing.lg,
+        },
+      ]}
+    >
+      <Text style={[styles.pattern, { color: theme.colors.accent }]}>✦</Text>
     </View>
   );
 }
+
 const styles = StyleSheet.create({
   deck: {
     alignItems: 'center',
     alignSelf: 'center',
-    backgroundColor: colors.text,
-    borderColor: colors.accent,
-    borderRadius: borderRadii.md,
     borderWidth: 2,
     height: 150,
     justifyContent: 'center',
-    marginVertical: spacing.lg,
     width: 96,
   },
-  pattern: { color: colors.accent, fontSize: 28 },
+  pattern: { fontSize: 28 },
 });

@@ -9,15 +9,15 @@ export function AuthField({ label, error, ...props }: Props) {
   const styles = StyleSheet.create({
     field: { gap: theme.spacing.xs },
     input: {
-      backgroundColor: theme.colors.glassSubtle,
-      borderColor: theme.colors.glassBorder,
+      backgroundColor: theme.colors.inputBackground,
+      borderColor: theme.colors.border,
       borderRadius: theme.radii.md,
       borderWidth: theme.borders.hairline,
       color: theme.colors.textPrimary,
       minHeight: 50,
       paddingHorizontal: theme.spacing.md,
     },
-    error: { color: theme.colors.danger },
+    error: { color: theme.colors.error },
   });
   return (
     <View style={styles.field}>
