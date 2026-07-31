@@ -20,6 +20,34 @@
     "eyebrow": "应用偏好",
     "importHistory": "导入历史记录",
     "journalAndReview": "记录与回顾",
+    "theme": {
+      "description": "选择最适合你记录节奏与情绪氛围的视觉主题。",
+      "options": {
+        "celestial-minimal": {
+          "description": "暖白极简纸感与柔和蓝灰层次。",
+          "name": "Celestial Minimal"
+        },
+        "cosmic-oracle": {
+          "description": "深邃宇宙靛紫与克制的神秘光感。",
+          "name": "Cosmic Oracle"
+        },
+        "lunar-mystic": {
+          "description": "柔和月光薰衣草色与安静层叠辉光。",
+          "name": "Lunar Mystic"
+        },
+        "nature-wisdom": {
+          "description": "羊皮纸与鼠尾草色调，带轻微植物气息。",
+          "name": "Nature Wisdom"
+        },
+        "neon-arcana": {
+          "description": "近黑底色，搭配青蓝与洋红霓虹点缀。",
+          "name": "Neon Arcana"
+        }
+      },
+      "previewLabel": "预览",
+      "previewTitle": "日记面板",
+      "title": "主题"
+    },
     "language": {
       "english": "English",
       "persistenceWarning": "语言已切换，但可能无法在重启后保留。",
@@ -874,11 +902,21 @@
       "arcana": "大 / 小阿卡那",
       "major": "大阿卡那",
       "minor": "小阿卡那",
+      "courtCards": "宫廷牌 / 数字牌",
+      "courtCardsDescription": "只统计小阿卡那；大阿卡那不参与这一分布。",
+      "court": "宫廷牌",
+      "pip": "数字牌（Ace–10）",
       "suits": "花色分布",
       "wands": "权杖",
       "cups": "圣杯",
       "swords": "宝剑",
-      "pentacles": "星币"
+      "pentacles": "星币",
+      "breakdownTitle": "{{category}}牌面明细",
+      "breakdownDescription": "按当前筛选范围内的出现次数排序。",
+      "breakdownCount": "{{count}} 次",
+      "breakdownEmpty": "当前筛选范围内没有符合这一分类的牌。",
+      "expandHint": "展开查看每张牌的出现次数",
+      "collapseHint": "收起牌面明细"
     },
     "cards": {
       "title": "单牌解读汇总",

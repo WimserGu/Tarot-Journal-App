@@ -20,6 +20,34 @@
     "eyebrow": "App preferences",
     "importHistory": "Import reading history",
     "journalAndReview": "Journal and review",
+    "theme": {
+      "description": "Choose the visual atmosphere that best fits your journal sessions.",
+      "options": {
+        "celestial-minimal": {
+          "description": "Warm minimal paper and soft blue-gray restraint.",
+          "name": "Celestial Minimal"
+        },
+        "cosmic-oracle": {
+          "description": "Deep cosmic indigo with elegant violet atmosphere.",
+          "name": "Cosmic Oracle"
+        },
+        "lunar-mystic": {
+          "description": "Soft lunar lavender with calm layered glow.",
+          "name": "Lunar Mystic"
+        },
+        "nature-wisdom": {
+          "description": "Grounded parchment and sage with gentle botanical warmth.",
+          "name": "Nature Wisdom"
+        },
+        "neon-arcana": {
+          "description": "Near-black neon contrast with cyan and magenta accents.",
+          "name": "Neon Arcana"
+        }
+      },
+      "previewLabel": "Preview",
+      "previewTitle": "Journal surface",
+      "title": "Theme"
+    },
     "language": {
       "english": "English",
       "persistenceWarning": "Language changed, but it may not persist after restart.",
@@ -874,11 +902,21 @@
       "arcana": "Major / Minor Arcana",
       "major": "Major Arcana",
       "minor": "Minor Arcana",
+      "courtCards": "Court / Pip Cards",
+      "courtCardsDescription": "Counts Minor Arcana only; Major Arcana are excluded from this distribution.",
+      "court": "Court Cards",
+      "pip": "Pip Cards (Ace–10)",
       "suits": "Suit distribution",
       "wands": "Wands",
       "cups": "Cups",
       "swords": "Swords",
-      "pentacles": "Pentacles"
+      "pentacles": "Pentacles",
+      "breakdownTitle": "{{category}} card breakdown",
+      "breakdownDescription": "Sorted by appearances within the current filters.",
+      "breakdownCount": "{{count}} times",
+      "breakdownEmpty": "No cards match this category within the current filters.",
+      "expandHint": "Expand to see how often each card appeared",
+      "collapseHint": "Collapse card breakdown"
     },
     "cards": {
       "title": "Card interpretation summary",
