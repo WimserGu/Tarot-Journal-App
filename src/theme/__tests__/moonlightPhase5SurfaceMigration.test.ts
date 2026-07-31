@@ -31,12 +31,12 @@ describe('Moonlight Phase 5 surface migration', () => {
     expect(source('app/artwork.tsx')).toContain('rwsArtworkManifest');
   });
 
-  it('uses the active Moonlight theme for the root navigation shell', () => {
+  it('uses the active app theme for the root navigation shell', () => {
     const rootLayout = source('app/_layout.tsx');
 
     expect(rootLayout).toContain('useAppTheme');
-    expect(rootLayout).toContain('theme.colors.backgroundDeep');
-    expect(rootLayout).toContain('<StatusBar style="light" />');
+    expect(rootLayout).toContain('theme.colors.appBackground');
+    expect(rootLayout).toContain('<StatusBar style={theme.statusBarStyle} />');
     expect(rootLayout).not.toContain("from '@/components/Text'");
     expect(rootLayout).not.toContain("from '@/theme/tokens'");
   });

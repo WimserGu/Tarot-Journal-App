@@ -1,40 +1,45 @@
 import { createContext, type PropsWithChildren, useEffect, useMemo, useState } from 'react';
 
-import { DEFAULT_APP_THEME_ID, resolveAppTheme } from './themeRegistry';
+import { DEFAULT_APP_THEME_PREFERENCE, resolveThemePreference } from './themeRegistry';
 import { themePreferenceStore } from './themePreference';
-import type { AppTheme, AppThemeId } from './types';
+import type { AppTheme, AppThemeId, AppThemePreference } from './types';
 
 type ThemeContextValue = {
   theme: AppTheme;
   themeId: AppThemeId;
-  setThemeId(themeId: AppThemeId): Promise<void>;
+  themePreference: AppThemePreference;
+  setThemePreference(themePreference: AppThemePreference): Promise<void>;
 };
 
 export const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 export function ThemeProvider({ children }: PropsWithChildren) {
-  const [themeId, setThemeIdState] = useState<AppThemeId>(DEFAULT_APP_THEME_ID);
+  const [themePreference, setThemePreferenceState] =
+    useState<AppThemePreference>(DEFAULT_APP_THEME_PREFERENCE);
 
   useEffect(() => {
     let active = true;
     void themePreferenceStore.load().then((stored) => {
-      if (active) setThemeIdState(stored);
+      if (active) setThemePreferenceState(stored);
     });
     return () => {
       active = false;
     };
   }, []);
 
+  const theme = useMemo(() => resolveThemePreference(themePreference), [themePreference]);
+
   const value = useMemo<ThemeContextValue>(
     () => ({
-      theme: resolveAppTheme(themeId),
-      themeId,
-      async setThemeId(nextThemeId) {
-        setThemeIdState(nextThemeId);
-        await themePreferenceStore.save(nextThemeId);
+      theme,
+      themeId: theme.id,
+      themePreference,
+      async setThemePreference(nextThemePreference) {
+        setThemePreferenceState(nextThemePreference);
+        await themePreferenceStore.save(nextThemePreference);
       },
     }),
-    [themeId],
+    [theme, themePreference],
   );
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
