@@ -49,7 +49,8 @@ select lives_ok(
     select public.create_reading_with_cards_multi_tag(
       '11000000-0000-4000-8000-000000000401', null,
       array['21000000-0000-4000-8000-000000000401'::uuid, '21000000-0000-4000-8000-000000000402'::uuid],
-      'A question', now(), 'UTC', null, 'draft', null, null, null, '[]'::jsonb
+      'A question', now(), 'UTC', null, 'draft', 'single-card', null, null,
+      '[{"tarot_card_id":0,"position_order":1,"position_name":"Reflection","orientation":"upright","source":"manual","draw_session_id":null,"reversal_expression":null,"spread_position_id":"single-card.reflection","interpretation":null}]'::jsonb
     )
   $$,
   'one Reading can be created with two tags'
@@ -72,7 +73,8 @@ select throws_ok(
     select public.create_reading_with_cards_multi_tag(
       '11000000-0000-4000-8000-000000000401', null,
       array['21000000-0000-4000-8000-000000000403'::uuid],
-      'Invalid tag', now(), 'UTC', null, 'draft', null, null, null, '[]'::jsonb
+      'Invalid tag', now(), 'UTC', null, 'draft', 'single-card', null, null,
+      '[{"tarot_card_id":0,"position_order":1,"position_name":"Reflection","orientation":"upright","source":"manual","draw_session_id":null,"reversal_expression":null,"spread_position_id":"single-card.reflection","interpretation":null}]'::jsonb
     )
   $$,
   '42501',
@@ -86,7 +88,8 @@ select lives_ok(
       (select id from public.readings limit 1),
       '11000000-0000-4000-8000-000000000401', null,
       array['21000000-0000-4000-8000-000000000402'::uuid],
-      'A question', now(), 'UTC', null, 'draft', null, null, null, '[]'::jsonb
+      'A question', now(), 'UTC', null, 'draft', 'single-card', null, null,
+      '[{"tarot_card_id":0,"position_order":1,"position_name":"Reflection","orientation":"upright","source":"manual","draw_session_id":null,"reversal_expression":null,"spread_position_id":"single-card.reflection","interpretation":null}]'::jsonb
     )
   $$,
   'updating a Reading atomically replaces its complete tag set'
@@ -104,7 +107,8 @@ select lives_ok(
       (select id from public.readings limit 1),
       '11000000-0000-4000-8000-000000000401', null,
       '21000000-0000-4000-8000-000000000401',
-      'Legacy client update', now(), 'UTC', null, 'draft', null, null, null, '[]'::jsonb
+      'Legacy client update', now(), 'UTC', null, 'draft', 'single-card', null, null,
+      '[{"tarot_card_id":0,"position_order":1,"position_name":"Reflection","orientation":"upright","source":"manual","draw_session_id":null,"reversal_expression":null,"spread_position_id":"single-card.reflection","interpretation":null}]'::jsonb
     )
   $$,
   'the legacy single-tag update RPC remains supported'

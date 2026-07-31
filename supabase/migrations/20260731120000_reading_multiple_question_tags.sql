@@ -4,13 +4,20 @@
 alter table public.readings
   add constraint readings_id_topic_user_key unique (id, topic_id, user_id);
 
+alter table public.readings
+  alter constraint readings_question_tag_topic_user_fkey
+  deferrable initially deferred;
+
 create table public.reading_question_tags (
   reading_id uuid not null,
   question_tag_id uuid not null,
   topic_id uuid not null,
   user_id uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  tag_order integer not null,
   created_at timestamptz not null default now(),
   primary key (reading_id, question_tag_id),
+  constraint reading_question_tags_order_check check (tag_order >= 1),
+  constraint reading_question_tags_reading_order_key unique (reading_id, tag_order),
   constraint reading_question_tags_reading_owner_fkey
     foreign key (reading_id, topic_id, user_id)
     references public.readings(id, topic_id, user_id)
@@ -20,6 +27,7 @@ create table public.reading_question_tags (
     foreign key (question_tag_id, topic_id, user_id)
     references public.question_tags(id, topic_id, user_id)
     on delete cascade
+    deferrable initially deferred
 );
 
 create index reading_question_tags_user_topic_tag_reading_idx
@@ -45,8 +53,8 @@ create policy reading_question_tags_delete_own on public.reading_question_tags
 grant select, insert, delete on public.reading_question_tags to authenticated;
 revoke all on public.reading_question_tags from anon;
 
-insert into public.reading_question_tags(reading_id, question_tag_id, topic_id, user_id)
-select id, question_tag_id, topic_id, user_id
+insert into public.reading_question_tags(reading_id, question_tag_id, topic_id, user_id, tag_order)
+select id, question_tag_id, topic_id, user_id, 1
 from public.readings
 where question_tag_id is not null and topic_id is not null
 on conflict (reading_id, question_tag_id) do nothing;
@@ -69,8 +77,8 @@ begin
 
   if tg_op = 'INSERT' then
     if new.question_tag_id is not null then
-      insert into public.reading_question_tags(reading_id, question_tag_id, topic_id, user_id)
-      values (new.id, new.question_tag_id, new.topic_id, new.user_id)
+      insert into public.reading_question_tags(reading_id, question_tag_id, topic_id, user_id, tag_order)
+      values (new.id, new.question_tag_id, new.topic_id, new.user_id, 1)
       on conflict (reading_id, question_tag_id) do nothing;
     end if;
     return new;
@@ -95,7 +103,7 @@ begin
      and tag.user_id = association.user_id
     where association.reading_id = new.id
       and association.question_tag_id <> old.question_tag_id
-    order by association.created_at, association.question_tag_id
+    order by association.tag_order, association.question_tag_id
     limit 1;
 
     if v_next_tag_id is not null then
@@ -112,8 +120,8 @@ begin
   where reading_id = new.id and user_id = new.user_id;
 
   if new.question_tag_id is not null then
-    insert into public.reading_question_tags(reading_id, question_tag_id, topic_id, user_id)
-    values (new.id, new.question_tag_id, new.topic_id, new.user_id)
+    insert into public.reading_question_tags(reading_id, question_tag_id, topic_id, user_id, tag_order)
+    values (new.id, new.question_tag_id, new.topic_id, new.user_id, 1)
     on conflict (reading_id, question_tag_id) do nothing;
   end if;
 
@@ -200,9 +208,11 @@ begin
   );
   perform set_config('app.multi_tag_write', 'off', true);
 
-  insert into public.reading_question_tags(reading_id, question_tag_id, topic_id, user_id)
-  select v_reading_id, requested.tag_id, p_topic_id, v_user
-  from unnest(v_tag_ids) as requested(tag_id);
+  insert into public.reading_question_tags(
+    reading_id, question_tag_id, topic_id, user_id, tag_order
+  )
+  select v_reading_id, requested.tag_id, p_topic_id, v_user, requested.ordinality::integer
+  from unnest(v_tag_ids) with ordinality as requested(tag_id, ordinality);
 
   return v_reading_id;
 end;
@@ -289,9 +299,11 @@ begin
   );
   perform set_config('app.multi_tag_write', 'off', true);
 
-  insert into public.reading_question_tags(reading_id, question_tag_id, topic_id, user_id)
-  select p_reading_id, requested.tag_id, p_topic_id, v_user
-  from unnest(v_tag_ids) as requested(tag_id);
+  insert into public.reading_question_tags(
+    reading_id, question_tag_id, topic_id, user_id, tag_order
+  )
+  select p_reading_id, requested.tag_id, p_topic_id, v_user, requested.ordinality::integer
+  from unnest(v_tag_ids) with ordinality as requested(tag_id, ordinality);
 
   return p_reading_id;
 end;
@@ -346,10 +358,39 @@ begin
     raise exception 'reading unavailable' using errcode = '42501';
   end if;
 
-  insert into public.reading_question_tags(reading_id, question_tag_id, topic_id, user_id)
-  select requested_reading.reading_id, requested_tag.tag_id, p_topic_id, v_user
+  -- Serialize append operations per Reading so concurrent clients cannot assign
+  -- the same next tag_order value.
+  perform 1
+  from public.readings
+  where id = any(v_reading_ids) and user_id = v_user
+  order by id
+  for update;
+
+  insert into public.reading_question_tags(
+    reading_id, question_tag_id, topic_id, user_id, tag_order
+  )
+  select
+    requested_reading.reading_id,
+    requested_tag.tag_id,
+    p_topic_id,
+    v_user,
+    existing_order.maximum + row_number() over (
+      partition by requested_reading.reading_id
+      order by requested_tag.ordinality
+    )::integer
   from unnest(v_reading_ids) as requested_reading(reading_id)
-  cross join unnest(v_tag_ids) as requested_tag(tag_id)
+  cross join unnest(v_tag_ids) with ordinality as requested_tag(tag_id, ordinality)
+  cross join lateral (
+    select coalesce(max(association.tag_order), 0) as maximum
+    from public.reading_question_tags association
+    where association.reading_id = requested_reading.reading_id
+  ) existing_order
+  where not exists (
+    select 1
+    from public.reading_question_tags association
+    where association.reading_id = requested_reading.reading_id
+      and association.question_tag_id = requested_tag.tag_id
+  )
   on conflict (reading_id, question_tag_id) do nothing;
 
   perform set_config('app.multi_tag_write', 'on', true);
