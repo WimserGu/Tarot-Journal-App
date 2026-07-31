@@ -68,6 +68,8 @@ function client(
     topics: [topic],
     question_templates: [],
     question_template_positions: [],
+    question_tags: [],
+    reading_question_tags: [],
     readings: [reading],
     reading_cards: [card],
   };
@@ -93,49 +95,22 @@ function client(
 }
 
 describe('mocked Supabase repositories', () => {
-  it('assigns one question tag to a validated set of Topic readings', async () => {
-    let updatingReadings = false;
-    const readingsBuilder = {
-      select: vi.fn(),
-      eq: vi.fn(),
-      in: vi.fn(),
-      update: vi.fn(),
-      then: vi.fn(),
-    };
-    readingsBuilder.select.mockReturnValue(readingsBuilder);
-    readingsBuilder.eq.mockReturnValue(readingsBuilder);
-    readingsBuilder.in.mockReturnValue(readingsBuilder);
-    readingsBuilder.update.mockImplementation(() => {
-      updatingReadings = true;
-      return readingsBuilder;
-    });
-    readingsBuilder.then.mockImplementation((resolve: (value: unknown) => unknown) =>
-      resolve({
-        data: updatingReadings ? [{ ...reading, question_tag_id: 'tag' }] : [{ id: reading.id }],
-        error: null,
-      }),
-    );
-    const tagBuilder = {
-      select: vi.fn().mockReturnThis(),
-      eq: vi.fn().mockReturnThis(),
-      maybeSingle: vi.fn(async () => ({ data: { id: 'tag' }, error: null })),
-    };
-    const fake = {
-      auth: {
-        getUser: vi.fn(async () => ({ data: { user: { id: 'user' } }, error: null })),
-      },
-      from: vi.fn((table: string) => (table === 'question_tags' ? tagBuilder : readingsBuilder)),
-    } as unknown as SupabaseClient;
+  it('assigns question tags through the atomic multi-tag RPC', async () => {
+    const fake = client({ rpcData: ['reading'] });
 
     const result = await new SupabaseReadingRepository(fake).assignQuestionTag({
       topic_id: 'topic',
-      question_tag_id: 'tag',
+      question_tag_ids: ['tag'],
       reading_ids: ['reading'],
     });
 
-    expect(result[0]?.question_tag_id).toBe('tag');
-    expect(readingsBuilder.update).toHaveBeenCalledWith(
-      expect.objectContaining({ question_tag_id: 'tag' }),
+    expect(result).toHaveLength(1);
+    expect(fake.rpc).toHaveBeenCalledWith(
+      'add_question_tags_to_readings',
+      expect.objectContaining({
+        p_question_tag_ids: ['tag'],
+        p_reading_ids: ['reading'],
+      }),
     );
   });
 
@@ -229,9 +204,9 @@ describe('mocked Supabase repositories', () => {
       ],
     });
     expect(result.id).toBe('reading');
-    expect(fake.rpc).toHaveBeenCalledWith('create_reading_with_cards', expect.any(Object));
+    expect(fake.rpc).toHaveBeenCalledWith('create_reading_with_cards_multi_tag', expect.any(Object));
     expect(fake.rpc).toHaveBeenCalledWith(
-      'create_reading_with_cards',
+      'create_reading_with_cards_multi_tag',
       expect.objectContaining({
         p_cards: [
           expect.objectContaining({
@@ -354,13 +329,13 @@ describe('mocked Supabase repositories', () => {
 
     expect(fake.rpc).toHaveBeenNthCalledWith(
       1,
-      'create_reading_with_cards',
-      expect.objectContaining({ p_question_tag_id: null }),
+      'create_reading_with_cards_multi_tag',
+      expect.objectContaining({ p_question_tag_ids: [] }),
     );
     expect(fake.rpc).toHaveBeenNthCalledWith(
       2,
       'create_reading_with_cards',
-      expect.not.objectContaining({ p_question_tag_id: expect.anything() }),
+      expect.objectContaining({ p_question_tag_id: null }),
     );
   });
   it('deletes a question tag through the authenticated repository and notifies listeners', async () => {

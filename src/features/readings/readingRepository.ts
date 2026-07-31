@@ -47,6 +47,8 @@ export type NormalizedReadingCardInput = ReadingCardInput & {
 export type CreateReadingInput = {
   topic_id: UUID;
   question_template_id: UUID | null;
+  question_tag_ids?: UUID[];
+  /** @deprecated Compatibility input for imports and older callers. */
   question_tag_id?: UUID | null;
   temporary_question: string | null;
   spread_id?: string | null;
@@ -63,7 +65,7 @@ export type UpdateReadingInput = CreateReadingInput;
 
 export type BatchAssignQuestionTagInput = {
   topic_id: UUID;
-  question_tag_id: UUID;
+  question_tag_ids: UUID[];
   reading_ids: UUID[];
 };
 
@@ -84,6 +86,8 @@ export type ReadingDetail = {
   reading: Reading;
   topic: Topic;
   question_template: QuestionTemplate | null;
+  question_tags: QuestionTag[];
+  /** @deprecated First tag retained while older UI callers migrate. */
   question_tag: QuestionTag | null;
   question_text: string;
   cards: ReadingDetailCard[];
@@ -126,6 +130,8 @@ export type ReadingTimelineCard = {
 
 export type ReadingTimelineItem = {
   cards: ReadingTimelineCard[];
+  question_tags: QuestionTag[];
+  /** @deprecated First tag retained while older UI callers migrate. */
   question_tag?: QuestionTag | null;
   question_template: QuestionTemplate | null;
   question_text: string;
@@ -412,8 +418,14 @@ export function validateReadingCreateInput(
     throw new ReadingValidationError('请选择一个可用的长期议题。');
   }
 
-  const questionTagId = input.question_tag_id ?? null;
-  if (questionTagId !== null) {
+  const questionTagIds = [
+    ...new Set(
+      (input.question_tag_ids ?? (input.question_tag_id ? [input.question_tag_id] : [])).filter(
+        (id) => id.trim().length > 0,
+      ),
+    ),
+  ];
+  for (const questionTagId of questionTagIds) {
     const tag = findOwnedQuestionTag(data, userId, questionTagId);
     if (!tag || tag.topic_id !== topic.id) {
       throw new ReadingValidationError('选择的问题标签不属于当前 Topic。');
@@ -482,7 +494,8 @@ export function validateReadingCreateInput(
   return {
     topic_id: topic.id,
     question_template_id: input.question_template_id,
-    question_tag_id: questionTagId,
+    question_tag_ids: questionTagIds,
+    question_tag_id: questionTagIds[0] ?? null,
     question_text_snapshot: questionText,
     spread_id: spreadId,
     custom_spread_id: customSpreadId,
@@ -555,9 +568,12 @@ export function buildReadingDetail(
   const questionTemplate = reading.question_template_id
     ? (findOwnedTemplate(data, userId, reading.question_template_id) ?? null)
     : null;
-  const questionTag = reading.question_tag_id
-    ? (findOwnedQuestionTag(data, userId, reading.question_tag_id) ?? null)
-    : null;
+  const questionTagIds = reading.question_tag_ids ??
+    (reading.question_tag_id ? [reading.question_tag_id] : []);
+  const questionTags = questionTagIds.flatMap((tagId) => {
+    const tag = findOwnedQuestionTag(data, userId, tagId);
+    return tag ? [tag] : [];
+  });
   const tarotCardById = new Map(data.tarot_cards.map((card) => [card.id, card]));
   const cards = data.reading_cards
     .filter((card) => card.user_id === userId && card.reading_id === reading.id)
@@ -574,7 +590,8 @@ export function buildReadingDetail(
     reading,
     topic,
     question_template: questionTemplate,
-    question_tag: questionTag,
+    question_tags: questionTags,
+    question_tag: questionTags[0] ?? null,
     question_text:
       reading.question_text_snapshot ?? questionTemplate?.question_text ?? '未命名问题',
     cards,
@@ -599,7 +616,8 @@ function buildTimelineItem(
   return {
     reading: detail.reading,
     question_template: detail.question_template,
-    ...(detail.question_tag ? { question_tag: detail.question_tag } : {}),
+    question_tags: detail.question_tags,
+    ...(detail.question_tags[0] ? { question_tag: detail.question_tags[0] } : {}),
     question_text: detail.question_text,
     cards: detail.cards.map(({ reading_card: card, tarot_card: tarotCard }) => ({
       orientation: card.orientation,

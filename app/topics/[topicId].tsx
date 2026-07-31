@@ -235,7 +235,7 @@ export default function TopicDetailScreen() {
     try {
       await assignQuestionTagToReadings(readingRepository, {
         topic_id: detail.topic.id,
-        question_tag_id: batchQuestionTagId,
+        question_tag_ids: [batchQuestionTagId],
         reading_ids: [...selectedReadingIds],
       });
       await Promise.all([loadTopicReadings(), reload()]);
@@ -667,29 +667,28 @@ export default function TopicDetailScreen() {
                 </View>
               </View>
               <Text>{reading.question_text}</Text>
-              <View
-                style={[
-                  styles.recordTag,
-                  reading.question_tag ? styles.recordTagAssigned : styles.recordTagEmpty,
-                ]}
-              >
-                <Ionicons
-                  color={
-                    reading.question_tag ? theme.colors.primarySoft : theme.colors.textMuted
-                  }
-                  name="pricetag-outline"
-                  size={14}
-                />
-                <Text
-                  style={
-                    reading.question_tag
-                      ? styles.recordTagTextAssigned
-                      : styles.recordTagTextEmpty
-                  }
-                  variant="caption"
-                >
-                  {reading.question_tag ? reading.question_tag.name : t('topics.detail.noTag')}
-                </Text>
+              <View style={styles.tagWrap}>
+                {(reading.question_tags.length > 0 ? reading.question_tags : [null]).map((tag) => (
+                  <View
+                    key={tag?.id ?? 'unclassified'}
+                    style={[
+                      styles.recordTag,
+                      tag ? styles.recordTagAssigned : styles.recordTagEmpty,
+                    ]}
+                  >
+                    <Ionicons
+                      color={tag ? theme.colors.primarySoft : theme.colors.textMuted}
+                      name="pricetag-outline"
+                      size={14}
+                    />
+                    <Text
+                      style={tag ? styles.recordTagTextAssigned : styles.recordTagTextEmpty}
+                      variant="caption"
+                    >
+                      {tag?.name ?? t('topics.detail.noTag')}
+                    </Text>
+                  </View>
+                ))}
               </View>
               <Text variant="muted">{readingCardLabel(reading)}</Text>
             </Pressable>

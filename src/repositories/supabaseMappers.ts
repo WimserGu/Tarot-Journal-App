@@ -34,6 +34,12 @@ function nullableString(row: Row, key: string): string | null {
 function optionalNullableString(row: Row, key: string): string | null {
   return row[key] === undefined || row[key] === null ? null : string(row, key);
 }
+function optionalStringArray(row: Row, key: string): string[] | undefined {
+  const value = row[key];
+  if (value === undefined) return undefined;
+  if (!Array.isArray(value) || value.some((item) => typeof item !== 'string')) return fail(key);
+  return [...new Set(value)];
+}
 function boolean(row: Row, key: string): boolean {
   return typeof row[key] === 'boolean' ? row[key] : fail(key);
 }
@@ -127,6 +133,7 @@ export function mapReadingRow(row: Row): Reading {
     topic_id: nullableString(row, 'topic_id'),
     question_template_id: nullableString(row, 'question_template_id'),
     question_tag_id: optionalNullableString(row, 'question_tag_id'),
+    question_tag_ids: optionalStringArray(row, 'question_tag_ids'),
     question_text_snapshot: nullableString(row, 'question_text_snapshot'),
     spread_id: optionalNullableString(row, 'spread_id'),
     custom_spread_id: optionalNullableString(row, 'custom_spread_id'),

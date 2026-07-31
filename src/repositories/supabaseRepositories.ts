@@ -84,6 +84,25 @@ function isQuestionTagsUnavailable(error: DbError): boolean {
   );
 }
 
+function isReadingQuestionTagsUnavailable(error: DbError): boolean {
+  if (!error) return false;
+  return (
+    error.code === '42P01' ||
+    error.code === 'PGRST205' ||
+    /reading_question_tags.*(?:does not exist|schema cache)/i.test(error.message ?? '')
+  );
+}
+
+function isMultiTagRpcUnavailable(error: DbError): boolean {
+  return Boolean(
+    error &&
+      (error.code === 'PGRST202' ||
+        /(?:could not find|schema cache|does not exist).*(?:(?:create|update)_reading_with_cards_multi_tag|add_question_tags_to_readings)/i.test(
+          error.message ?? '',
+        )),
+  );
+}
+
 function isLegacyReadingRpcSignature(error: DbError): boolean {
   if (!error) return false;
   return (
@@ -134,11 +153,12 @@ abstract class SupabaseRepositoryBase {
   }
   protected async loadData(): Promise<JournalData> {
     await this.requireUser();
-    const [topics, templates, positions, tags, readings, cards] = await Promise.all([
+    const [topics, templates, positions, tags, readingTags, readings, cards] = await Promise.all([
       this.client.from('topics').select('*'),
       this.client.from('question_templates').select('*'),
       this.client.from('question_template_positions').select('*'),
       this.client.from('question_tags').select('*'),
+      this.client.from('reading_question_tags').select('reading_id,question_tag_id'),
       this.client.from('readings').select('*'),
       this.client.from('reading_cards').select('*'),
     ]);
@@ -146,12 +166,32 @@ abstract class SupabaseRepositoryBase {
       this.check(result.error, 'loadData'),
     );
     if (!isQuestionTagsUnavailable(tags.error)) this.check(tags.error, 'loadData.questionTags');
+    if (!isReadingQuestionTagsUnavailable(readingTags.error))
+      this.check(readingTags.error, 'loadData.readingQuestionTags');
+    const tagIdsByReading = new Map<string, string[]>();
+    if (!readingTags.error) {
+      (readingTags.data ?? []).forEach((row) => {
+        const readingId = String(row.reading_id);
+        const current = tagIdsByReading.get(readingId) ?? [];
+        current.push(String(row.question_tag_id));
+        tagIdsByReading.set(readingId, current);
+      });
+    }
     return {
       topics: (topics.data ?? []).map(mapTopicRow),
       question_templates: (templates.data ?? []).map(mapQuestionTemplateRow),
       question_template_positions: (positions.data ?? []).map(mapQuestionTemplatePositionRow),
       question_tags: tags.error ? [] : (tags.data ?? []).map(mapQuestionTagRow),
-      readings: (readings.data ?? []).map(mapReadingRow),
+      readings: (readings.data ?? []).map((row) => {
+        const legacyTagId = row.question_tag_id == null ? null : String(row.question_tag_id);
+        const questionTagIds = [
+          ...new Set([
+            ...(tagIdsByReading.get(String(row.id)) ?? []),
+            ...(legacyTagId ? [legacyTagId] : []),
+          ]),
+        ];
+        return mapReadingRow({ ...row, question_tag_ids: questionTagIds });
+      }),
       reading_cards: (cards.data ?? []).map(mapReadingCardRow),
       reading_follow_ups: [],
       draw_sessions: [],
@@ -432,9 +472,29 @@ export class SupabaseReadingRepository extends SupabaseRepositoryBase implements
       })),
     };
   }
+  private multiTagRpcInput(input: CreateReadingInput) {
+    const { p_question_tag_id: _legacyQuestionTagId, ...base } = this.rpcInput(input);
+    return {
+      ...base,
+      p_question_tag_ids: input.question_tag_ids ??
+        (input.question_tag_id ? [input.question_tag_id] : []),
+    };
+  }
   async createReading(input: CreateReadingInput): Promise<Reading> {
     await this.requireUser();
-    let response = await this.client.rpc('create_reading_with_cards', this.rpcInput(input));
+    let response = await this.client.rpc(
+      'create_reading_with_cards_multi_tag',
+      this.multiTagRpcInput(input),
+    );
+    const tagIds = input.question_tag_ids ?? (input.question_tag_id ? [input.question_tag_id] : []);
+    if (isMultiTagRpcUnavailable(response.error as DbError)) {
+      if (tagIds.length > 1)
+        throw new ReadingValidationError('多标签数据库更新尚未部署，请稍后重试。');
+      response = await this.client.rpc('create_reading_with_cards', this.rpcInput({
+        ...input,
+        question_tag_id: tagIds[0] ?? null,
+      }));
+    }
     if (
       !input.custom_spread_snapshot &&
       isLegacyReadingRpcSignature(response.error as DbError)
@@ -444,7 +504,7 @@ export class SupabaseReadingRepository extends SupabaseRepositoryBase implements
         this.rpcInput(input, { includeCustomSpread: false }),
       );
     }
-    if (input.question_tag_id == null && isLegacyReadingRpcSignature(response.error as DbError)) {
+    if (tagIds.length === 0 && isLegacyReadingRpcSignature(response.error as DbError)) {
       response = await this.client.rpc(
         'create_reading_with_cards',
         this.rpcInput(input, { includeQuestionTag: false, includeCustomSpread: false }),
@@ -458,17 +518,26 @@ export class SupabaseReadingRepository extends SupabaseRepositoryBase implements
   }
   async updateReading(id: UUID, input: UpdateReadingInput): Promise<Reading> {
     await this.requireUser();
-    let response = await this.client.rpc('update_reading_with_cards', {
+    let response = await this.client.rpc('update_reading_with_cards_multi_tag', {
       p_reading_id: id,
-      ...this.rpcInput(input),
+      ...this.multiTagRpcInput(input),
     });
+    const tagIds = input.question_tag_ids ?? (input.question_tag_id ? [input.question_tag_id] : []);
+    if (isMultiTagRpcUnavailable(response.error as DbError)) {
+      if (tagIds.length > 1)
+        throw new ReadingValidationError('多标签数据库更新尚未部署，请稍后重试。');
+      response = await this.client.rpc('update_reading_with_cards', {
+        p_reading_id: id,
+        ...this.rpcInput({ ...input, question_tag_id: tagIds[0] ?? null }),
+      });
+    }
     if (!input.custom_spread_snapshot && isLegacyReadingRpcSignature(response.error as DbError)) {
       response = await this.client.rpc('update_reading_with_cards', {
         p_reading_id: id,
         ...this.rpcInput(input, { includeCustomSpread: false }),
       });
     }
-    if (input.question_tag_id == null && isLegacyReadingRpcSignature(response.error as DbError)) {
+    if (tagIds.length === 0 && isLegacyReadingRpcSignature(response.error as DbError)) {
       response = await this.client.rpc('update_reading_with_cards', {
         p_reading_id: id,
         ...this.rpcInput(input, { includeQuestionTag: false, includeCustomSpread: false }),
@@ -519,33 +588,30 @@ export class SupabaseReadingRepository extends SupabaseRepositoryBase implements
     const readingIds = [...new Set(input.reading_ids)];
     if (readingIds.length === 0)
       throw new ReadingValidationError('请至少选择一条需要添加标签的记录。');
-    const tagResponse = await this.client
-      .from('question_tags')
-      .select('id')
-      .eq('id', input.question_tag_id)
-      .eq('topic_id', input.topic_id)
-      .maybeSingle();
-    this.check(tagResponse.error, 'assignQuestionTag.tag');
-    if (!tagResponse.data) throw new ReadingValidationError('选择的问题标签不属于当前 Topic。');
-    const existing = await this.client
-      .from('readings')
-      .select('id')
-      .eq('topic_id', input.topic_id)
-      .in('id', readingIds);
-    this.check(existing.error, 'assignQuestionTag.readings');
-    if ((existing.data ?? []).length !== readingIds.length)
-      throw new ReadingValidationError('选择中包含不属于当前 Topic 的记录。');
-    const response = await this.client
-      .from('readings')
-      .update({ question_tag_id: input.question_tag_id, updated_at: new Date().toISOString() })
-      .eq('topic_id', input.topic_id)
-      .in('id', readingIds)
-      .select('*');
-    this.check(response.error, 'assignQuestionTag');
-    if ((response.data ?? []).length !== readingIds.length)
-      throw new ReadingValidationError('部分记录未能添加问题标签，请重新加载后再试。');
+    const tagIds = [...new Set(input.question_tag_ids)];
+    if (tagIds.length === 0)
+      throw new ReadingValidationError('请至少选择一个问题标签。');
+    const response = await this.client.rpc('add_question_tags_to_readings', {
+      p_topic_id: input.topic_id,
+      p_question_tag_ids: tagIds,
+      p_reading_ids: readingIds,
+    });
+    if (isMultiTagRpcUnavailable(response.error as DbError)) {
+      if (tagIds.length > 1)
+        throw new ReadingValidationError('多标签数据库更新尚未部署，请稍后重试。');
+      const fallback = await this.client
+        .from('readings')
+        .update({ question_tag_id: tagIds[0], updated_at: new Date().toISOString() })
+        .eq('topic_id', input.topic_id)
+        .in('id', readingIds)
+        .select('*');
+      this.check(fallback.error, 'assignQuestionTag.legacy');
+    } else {
+      this.check(response.error as DbError, 'assignQuestionTag');
+    }
+    const data = await this.loadData();
     this.notify();
-    return (response.data ?? []).map((row) => mapReadingRow(row as Record<string, unknown>));
+    return data.readings.filter((reading) => readingIds.includes(reading.id));
   }
   async getReadingDetail(id: UUID): Promise<ReadingDetail | null> {
     const user = await this.requireUser();

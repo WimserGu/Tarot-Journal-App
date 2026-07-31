@@ -70,7 +70,12 @@ export class MockQuestionTagRepository implements QuestionTagRepository {
     await this.store.mutate((mutable) => {
       mutable.question_tags = mutable.question_tags.filter((tag) => tag.id !== id);
       mutable.readings.forEach((reading) => {
-        if (reading.question_tag_id === id) reading.question_tag_id = null;
+        const currentTagIds = (reading.question_tag_ids ??
+          (reading.question_tag_id ? [reading.question_tag_id] : [])).filter(
+          (tagId) => tagId !== id,
+        );
+        reading.question_tag_ids = currentTagIds;
+        reading.question_tag_id = currentTagIds[0] ?? null;
       });
     });
   }

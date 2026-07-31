@@ -47,6 +47,7 @@ function detail(spreadId: string | null = 'three-cards'): ReadingDetail {
       updated_at: now,
     },
     question_template: null,
+    question_tags: [],
     question_tag: null,
     question_text: '这组三张牌共同表达什么？',
     cards: orientations.map(([orientation, reversalVariant], index) => ({

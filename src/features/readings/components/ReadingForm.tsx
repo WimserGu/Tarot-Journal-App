@@ -99,7 +99,10 @@ export function ReadingForm({
   const customSpreadSnapshot = initialValues.custom_spread_snapshot ?? null;
   const questionMode = useWatch({ control, name: 'question_mode' });
   const selectedTemplateId = useWatch({ control, name: 'question_template_id' });
-  const selectedQuestionTagId = useWatch({ control, name: 'question_tag_id' });
+  const selectedQuestionTagIdsValue = useWatch({ control, name: 'question_tag_ids' });
+  const legacySelectedQuestionTagId = useWatch({ control, name: 'question_tag_id' });
+  const selectedQuestionTagIds = selectedQuestionTagIdsValue ??
+    (legacySelectedQuestionTagId ? [legacySelectedQuestionTagId] : []);
   const [isTopicPickerVisible, setTopicPickerVisible] = useState(false);
   const [isQuestionPickerVisible, setQuestionPickerVisible] = useState(false);
   const [isSpreadPickerVisible, setSpreadPickerVisible] = useState(false);
@@ -170,8 +173,13 @@ export function ReadingForm({
       setValue('question_mode', 'temporary', { shouldDirty: true, shouldValidate: true });
       setValue('question_template_id', null, { shouldDirty: true, shouldValidate: true });
     }
-    const currentTag = context.question_tags.find((tag) => tag.id === getValues('question_tag_id'));
-    if (currentTag?.topic_id !== topicId) {
+    const legacyTagId = getValues('question_tag_id');
+    const currentTagIds = getValues('question_tag_ids') ?? (legacyTagId ? [legacyTagId] : []);
+    const tagsRemainInTopic = currentTagIds.every((tagId) =>
+      context.question_tags.some((tag) => tag.id === tagId && tag.topic_id === topicId),
+    );
+    if (!tagsRemainInTopic) {
+      setValue('question_tag_ids', [], { shouldDirty: true, shouldValidate: true });
       setValue('question_tag_id', null, { shouldDirty: true, shouldValidate: true });
     }
 
@@ -335,38 +343,43 @@ export function ReadingForm({
             <Ionicons color={colors.textMuted} name="chevron-forward" size={20} />
           </Pressable>
         ) : (
-          <View style={styles.segmentedControl}>
+          <View style={styles.tagControl}>
             <Pressable
               accessibilityRole="button"
-              accessibilityState={{ selected: selectedQuestionTagId === null }}
+              accessibilityState={{ selected: selectedQuestionTagIds.length === 0 }}
               disabled={disabled}
-              onPress={() =>
-                setValue('question_tag_id', null, { shouldDirty: true, shouldValidate: true })
-              }
+              onPress={() => {
+                setValue('question_tag_ids', [], { shouldDirty: true, shouldValidate: true });
+                setValue('question_tag_id', null, { shouldDirty: true, shouldValidate: true });
+              }}
               style={[
-                styles.segment,
-                selectedQuestionTagId === null ? styles.segmentSelected : null,
+                styles.tagChip,
+                selectedQuestionTagIds.length === 0 ? styles.segmentSelected : null,
               ]}
             >
-              <Text style={selectedQuestionTagId === null ? styles.segmentTextSelected : undefined}>
+              <Text style={selectedQuestionTagIds.length === 0 ? styles.segmentTextSelected : undefined}>
                 {t('readingForm.fields.uncategorized')}
               </Text>
             </Pressable>
             {availableQuestionTags.map((tag) => {
-              const selected = selectedQuestionTagId === tag.id;
+              const selected = selectedQuestionTagIds.includes(tag.id);
               return (
                 <Pressable
                   accessibilityRole="button"
                   accessibilityState={{ selected }}
                   disabled={disabled}
                   key={tag.id}
-                  onPress={() =>
-                    setValue('question_tag_id', tag.id, {
+                  onPress={() => {
+                    const next = selected
+                      ? selectedQuestionTagIds.filter((tagId) => tagId !== tag.id)
+                      : [...selectedQuestionTagIds, tag.id];
+                    setValue('question_tag_ids', next, {
                       shouldDirty: true,
                       shouldValidate: true,
-                    })
-                  }
-                  style={[styles.segment, selected ? styles.segmentSelected : null]}
+                    });
+                    setValue('question_tag_id', next[0] ?? null, { shouldDirty: true });
+                  }}
+                  style={[styles.tagChip, selected ? styles.segmentSelected : null]}
                 >
                   <Text style={selected ? styles.segmentTextSelected : undefined}>{tag.name}</Text>
                 </Pressable>
@@ -779,6 +792,21 @@ function createStyles(theme: AppTheme) {
       borderWidth: 1,
       flexDirection: 'row',
       overflow: 'hidden',
+    },
+    tagControl: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: theme.spacing.sm,
+    },
+    tagChip: {
+      alignItems: 'center',
+      backgroundColor: theme.colors.glass,
+      borderColor: theme.colors.glassBorder,
+      borderRadius: theme.radii.pill,
+      borderWidth: 1,
+      justifyContent: 'center',
+      minHeight: 44,
+      paddingHorizontal: theme.spacing.md,
     },
     segmentSelected: {
       backgroundColor: theme.colors.primary,

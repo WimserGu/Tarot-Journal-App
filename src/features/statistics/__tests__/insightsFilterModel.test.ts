@@ -78,10 +78,10 @@ describe('Insights filter model', () => {
         {
           includeDrafts: false,
           topicId: 'relationship',
-          questionTagId: 'tag-thoughts',
+          questionTagIds: ['tag-thoughts'],
         },
         '关系',
-        '对方的想法',
+        ['对方的想法'],
       ),
     ).toBe('关系 · 对方的想法 · 全部时间 · 不含草稿');
     expect(

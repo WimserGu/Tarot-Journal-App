@@ -139,6 +139,8 @@ export type Reading = {
   question_template_id: UUID | null;
   /** Missing only on legacy local snapshots; repositories normalize it to null. */
   question_tag_id?: UUID | null;
+  /** Complete tag set. Missing only on snapshots created before multi-tag support. */
+  question_tag_ids?: UUID[];
   question_text_snapshot: string | null;
   spread_id: string | null;
   /** Missing only on snapshots created before custom spreads were introduced. */

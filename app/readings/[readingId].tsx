@@ -270,11 +270,11 @@ export default function ReadingDetailScreen() {
           >
             {t(`readingDetail.status.${detail.reading.status === 'draft' ? 'draft' : 'saved'}`)}
           </MysticText>
-          {detail.question_tag ? (
-            <MysticText style={{ color: theme.colors.warm }} variant="caption">
-              #{detail.question_tag.name}
+          {detail.question_tags.map((tag) => (
+            <MysticText key={tag.id} style={{ color: theme.colors.warm }} variant="caption">
+              #{tag.name}
             </MysticText>
-          ) : null}
+          ))}
         </View>
         <MysticText variant="display">{detail.question_text}</MysticText>
         <View style={{ flexDirection: 'row', gap: theme.spacing.xs }}>

@@ -48,6 +48,10 @@ describe('MockReadingRepository', () => {
       topic_id: MOCK_TOPIC_IDS.relationship,
       name: '沟通',
     });
+    const secondTag = await tags.createOrReuseQuestionTag({
+      topic_id: MOCK_TOPIC_IDS.relationship,
+      name: '行动建议',
+    });
     const sourceReading = store
       .snapshot()
       .readings.find((reading) => reading.topic_id === MOCK_TOPIC_IDS.relationship)!;
@@ -61,7 +65,12 @@ describe('MockReadingRepository', () => {
 
     await readings.assignQuestionTag({
       topic_id: MOCK_TOPIC_IDS.relationship,
-      question_tag_id: tag.id,
+      question_tag_ids: [tag.id],
+      reading_ids: selected.map((reading) => reading.id),
+    });
+    await readings.assignQuestionTag({
+      topic_id: MOCK_TOPIC_IDS.relationship,
+      question_tag_ids: [secondTag.id],
       reading_ids: selected.map((reading) => reading.id),
     });
 
@@ -69,15 +78,18 @@ describe('MockReadingRepository', () => {
       store
         .snapshot()
         .readings.filter((reading) => selected.some((item) => item.id === reading.id))
-        .map((reading) => reading.question_tag_id),
-    ).toEqual([tag.id, tag.id]);
+        .map((reading) => reading.question_tag_ids),
+    ).toEqual([
+      [tag.id, secondTag.id],
+      [tag.id, secondTag.id],
+    ]);
     const otherTopicReading = store
       .snapshot()
       .readings.find((reading) => reading.topic_id === MOCK_TOPIC_IDS.thesis)!;
     await expect(
       readings.assignQuestionTag({
         topic_id: MOCK_TOPIC_IDS.relationship,
-        question_tag_id: tag.id,
+        question_tag_ids: [tag.id],
         reading_ids: [otherTopicReading.id],
       }),
     ).rejects.toThrow('当前 Topic');
@@ -91,10 +103,14 @@ describe('MockReadingRepository', () => {
       topic_id: MOCK_TOPIC_IDS.relationship,
       name: '对方的想法',
     });
+    const secondTag = await tags.createOrReuseQuestionTag({
+      topic_id: MOCK_TOPIC_IDS.relationship,
+      name: '沟通',
+    });
     const input = {
       topic_id: MOCK_TOPIC_IDS.relationship,
       question_template_id: null,
-      question_tag_id: tag.id,
+      question_tag_ids: [tag.id, secondTag.id],
       temporary_question: '她想说什么？',
       reading_at: '2026-07-12T08:30:00.000Z',
       reading_timezone: 'Africa/Nairobi',
@@ -111,7 +127,10 @@ describe('MockReadingRepository', () => {
     };
 
     const reading = await readings.createReading(input);
-    expect((await readings.getReadingDetail(reading.id))?.question_tag?.name).toBe('对方的想法');
+    expect((await readings.getReadingDetail(reading.id))?.question_tags.map(({ name }) => name)).toEqual([
+      '对方的想法',
+      '沟通',
+    ]);
     expect(
       (await readings.listReadings({ topic_id: MOCK_TOPIC_IDS.relationship })).find(
         (item) => item.reading.id === reading.id,

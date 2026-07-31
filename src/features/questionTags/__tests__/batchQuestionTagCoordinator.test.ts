@@ -9,13 +9,13 @@ describe('batch question tag coordinator', () => {
       { assignQuestionTag },
       {
         topic_id: 'topic-1',
-        question_tag_id: 'tag-1',
+        question_tag_ids: ['tag-1'],
         reading_ids: ['reading-1', 'reading-1', 'reading-2'],
       },
     );
     expect(assignQuestionTag).toHaveBeenCalledWith({
       topic_id: 'topic-1',
-      question_tag_id: 'tag-1',
+      question_tag_ids: ['tag-1'],
       reading_ids: ['reading-1', 'reading-2'],
     });
   });
@@ -24,7 +24,7 @@ describe('batch question tag coordinator', () => {
     await expect(
       assignQuestionTagToReadings(
         { assignQuestionTag: vi.fn() },
-        { topic_id: 'topic-1', question_tag_id: 'tag-1', reading_ids: [] },
+        { topic_id: 'topic-1', question_tag_ids: ['tag-1'], reading_ids: [] },
       ),
     ).rejects.toThrow('请至少选择一条');
   });

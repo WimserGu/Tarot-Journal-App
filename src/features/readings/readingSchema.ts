@@ -106,6 +106,8 @@ export function createReadingFormSchema(
     topic_id: z.string().trim().min(1, messages.chooseTopic),
     question_mode: z.enum(['template', 'temporary']),
     question_template_id: z.string().trim().nullable(),
+    question_tag_ids: z.array(z.string().trim().min(1)).optional(),
+    /** @deprecated Kept so persisted draft form values from older releases still parse. */
     question_tag_id: z.string().trim().nullable(),
     temporary_question: z.string().trim().max(1000, messages.questionTooLong),
     reading_date: z.string().refine(isValidLocalDate, messages.invalidDate),
@@ -216,7 +218,9 @@ export function toReadingCreateInput(
     custom_spread_snapshot: values.custom_spread_snapshot ?? null,
     topic_id: values.topic_id,
     question_template_id: values.question_mode === 'template' ? values.question_template_id : null,
-    question_tag_id: values.question_tag_id,
+    question_tag_ids: values.question_tag_ids ??
+      (values.question_tag_id ? [values.question_tag_id] : []),
+    question_tag_id: (values.question_tag_ids ?? [])[0] ?? values.question_tag_id,
     temporary_question:
       values.question_mode === 'temporary' ? values.temporary_question.trim() || null : null,
     reading_at: toIsoDateTime(values.reading_date, values.reading_time),

@@ -178,6 +178,9 @@ function validReading(value: unknown): value is Reading {
     (value.spread_id === undefined ||
       value.spread_id === null ||
       typeof value.spread_id === 'string') &&
+    (value.question_tag_ids === undefined ||
+      (Array.isArray(value.question_tag_ids) &&
+        value.question_tag_ids.every((tagId) => typeof tagId === 'string'))) &&
     (value.custom_spread_id === undefined ||
       value.custom_spread_id === null ||
       typeof value.custom_spread_id === 'string') &&
@@ -429,6 +432,7 @@ export class JournalPersistence {
     data.readings.forEach((reading) => {
       reading.spread_id ??= null;
       reading.question_tag_id ??= null;
+      reading.question_tag_ids ??= reading.question_tag_id ? [reading.question_tag_id] : [];
       reading.custom_spread_id ??= null;
       reading.custom_spread_snapshot ??= null;
     });

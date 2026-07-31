@@ -54,7 +54,7 @@ export class RepositoryStatisticsRepository implements StatisticsRepository {
       questionTemplate: item.reading.question_template_id
         ? (templateById.get(item.reading.question_template_id) ?? item.question_template)
         : null,
-      questionTag: item.question_tag ?? null,
+      questionTags: item.question_tags,
       questionText: item.question_text,
     }));
   }

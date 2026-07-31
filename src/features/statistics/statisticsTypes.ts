@@ -12,7 +12,8 @@ import type {
 
 export type StatisticsFilter = {
   topicId?: UUID;
-  questionTagId?: UUID | null;
+  /** OR semantics: null selects unclassified Readings. */
+  questionTagIds?: (UUID | null)[];
   dateFrom?: string;
   dateTo?: string;
   includeDrafts: boolean;
@@ -30,7 +31,7 @@ export type StatisticsReading = {
   cards: StatisticsCard[];
   topic: Topic | null;
   questionTemplate: QuestionTemplate | null;
-  questionTag?: QuestionTag | null;
+  questionTags: QuestionTag[];
   questionText: string;
 };
 export type TraceableCount = { count: number; readingIds: UUID[] };

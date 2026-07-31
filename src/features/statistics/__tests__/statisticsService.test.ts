@@ -50,6 +50,7 @@ function item(
     })),
     topic: null,
     questionTemplate: null,
+    questionTags: [],
     questionText: options.question === null ? 'Temporary' : 'Fixed question',
   };
 }
@@ -134,7 +135,7 @@ describe('calculateStatistics', () => {
     expect(result.questionStatistics.map((q) => q.readingCount)).toEqual([3]));
   it('groups readings by Topic-scoped question tag and keeps unclassified visible', () => {
     const tagged = item('tagged', '2026-03-10T12:00:00-04:00', [], { topic: 'relationship' });
-    tagged.questionTag = {
+    tagged.questionTags = [{
       id: 'tag-thoughts',
       user_id: 'user',
       topic_id: 'relationship',
@@ -142,7 +143,15 @@ describe('calculateStatistics', () => {
       normalized_name: '对方的想法',
       created_at: '2026-03-01T00:00:00.000Z',
       updated_at: '2026-03-01T00:00:00.000Z',
-    };
+    }, {
+      id: 'tag-communication',
+      user_id: 'user',
+      topic_id: 'relationship',
+      name: '沟通',
+      normalized_name: '沟通',
+      created_at: '2026-03-01T00:00:00.000Z',
+      updated_at: '2026-03-01T00:00:00.000Z',
+    }];
     const unclassified = item('untagged', '2026-03-11T12:00:00-04:00', [], {
       topic: 'relationship',
     });
@@ -154,6 +163,7 @@ describe('calculateStatistics', () => {
 
     expect(tagResult.questionTagStatistics).toEqual([
       expect.objectContaining({ label: '对方的想法', readingCount: 1 }),
+      expect.objectContaining({ label: '沟通', readingCount: 1 }),
       expect.objectContaining({ label: '未分类', readingCount: 1 }),
     ]);
     expect(
@@ -162,7 +172,7 @@ describe('calculateStatistics', () => {
         {
           includeDrafts: false,
           topicId: 'relationship',
-          questionTagId: 'tag-thoughts',
+          questionTagIds: ['tag-thoughts'],
         },
         '2026-03-12T00:00:00-04:00',
       ).readingCount.readingIds,
@@ -170,7 +180,18 @@ describe('calculateStatistics', () => {
     expect(
       calculateStatistics(
         [tagged, unclassified],
-        { includeDrafts: false, topicId: 'relationship', questionTagId: null },
+        {
+          includeDrafts: false,
+          topicId: 'relationship',
+          questionTagIds: ['tag-thoughts', null],
+        },
+        '2026-03-12T00:00:00-04:00',
+      ).readingCount.readingIds,
+    ).toEqual(['tagged', 'untagged']);
+    expect(
+      calculateStatistics(
+        [tagged, unclassified],
+        { includeDrafts: false, topicId: 'relationship', questionTagIds: [null] },
         '2026-03-12T00:00:00-04:00',
       ).readingCount.readingIds,
     ).toEqual(['untagged']);

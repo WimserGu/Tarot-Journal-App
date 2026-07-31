@@ -52,16 +52,14 @@ export function applyInsightsDatePreset(
 export function insightsFilterSummary(
   filter: StatisticsFilter,
   topicTitle: string | undefined,
-  questionTagLabel?: string,
+  questionTagLabels: string[] = [],
   language: AppLanguage = 'zh-CN',
 ): string {
   const copy = language === 'en' ? en.insights.filters : zhCN.insights.filters;
   const topic = topicTitle ?? copy.allTopics;
-  const questionTag =
-    filter.questionTagId === undefined
-      ? copy.allQuestionTags
-      : (questionTagLabel ??
-        (filter.questionTagId === null ? copy.uncategorized : copy.selectedQuestionTag));
+  const questionTag = filter.questionTagIds && filter.questionTagIds.length > 0
+    ? questionTagLabels.join(' + ') || copy.selectedQuestionTag
+    : copy.allQuestionTags;
   const range =
     filter.dateFrom || filter.dateTo
       ? `${filter.dateFrom ?? copy.unbounded} ${copy.rangeSeparator} ${

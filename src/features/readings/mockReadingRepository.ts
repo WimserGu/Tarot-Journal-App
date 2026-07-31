@@ -47,6 +47,7 @@ export class MockReadingRepository implements ReadingRepository {
       topic_id: values.topic_id,
       question_template_id: values.question_template_id,
       question_tag_id: values.question_tag_id,
+      question_tag_ids: values.question_tag_ids,
       question_text_snapshot: values.question_text_snapshot,
       spread_id: values.spread_id,
       custom_spread_id: values.custom_spread_id,
@@ -188,6 +189,7 @@ export class MockReadingRepository implements ReadingRepository {
       topic_id: values.topic_id,
       question_template_id: values.question_template_id,
       question_tag_id: values.question_tag_id,
+      question_tag_ids: values.question_tag_ids,
       question_text_snapshot: questionTextSnapshot,
       spread_id: values.spread_id,
       custom_spread_id: values.custom_spread_id,
@@ -294,11 +296,14 @@ export class MockReadingRepository implements ReadingRepository {
     await this.store.ready();
     const readingIds = [...new Set(input.reading_ids)];
     const snapshot = this.store.snapshot();
-    const tag = snapshot.question_tags?.find(
-      (item) =>
-        item.id === input.question_tag_id &&
-        item.topic_id === input.topic_id &&
-        item.user_id === this.store.userId,
+    const tagIds = [...new Set(input.question_tag_ids)];
+    const tags = tagIds.map((tagId) =>
+      snapshot.question_tags?.find(
+        (item) =>
+          item.id === tagId &&
+          item.topic_id === input.topic_id &&
+          item.user_id === this.store.userId,
+      ),
     );
     const readings = readingIds.map((readingId) =>
       snapshot.readings.find(
@@ -308,25 +313,28 @@ export class MockReadingRepository implements ReadingRepository {
           reading.user_id === this.store.userId,
       ),
     );
-    if (!tag) throw new ReadingValidationError('选择的问题标签不属于当前 Topic。');
+    if (tagIds.length === 0 || tags.some((tag) => !tag))
+      throw new ReadingValidationError('选择的问题标签不属于当前 Topic。');
     if (readingIds.length === 0 || readings.some((reading) => !reading))
       throw new ReadingValidationError('请选择当前 Topic 中的有效记录。');
     const now = this.store.now();
     await this.store.mutate((data) => {
       readingIds.forEach((readingId) => {
         const index = data.readings.findIndex((reading) => reading.id === readingId);
+        const current = data.readings[index]!;
+        const questionTagIds = [...new Set([...(current.question_tag_ids ??
+          (current.question_tag_id ? [current.question_tag_id] : [])), ...tagIds])];
         data.readings[index] = {
-          ...data.readings[index]!,
-          question_tag_id: input.question_tag_id,
+          ...current,
+          question_tag_id: questionTagIds[0] ?? null,
+          question_tag_ids: questionTagIds,
           updated_at: now,
         };
       });
     });
-    return readings.map((reading) => ({
-      ...reading!,
-      question_tag_id: input.question_tag_id,
-      updated_at: now,
-    }));
+    return readingIds.map((readingId) => this.store.snapshot().readings.find(
+      (reading) => reading.id === readingId,
+    )!);
   }
 
   async deleteReading(readingId: UUID): Promise<ReadingDeletionSummary> {

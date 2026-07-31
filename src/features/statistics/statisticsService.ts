@@ -75,6 +75,14 @@ function inRange(item: StatisticsReading, start?: number, end?: number) {
     (end === undefined || value <= end)
   );
 }
+function matchesQuestionTags(item: StatisticsReading, filter: StatisticsFilter): boolean {
+  const selected = filter.questionTagIds;
+  if (!selected || selected.length === 0) return true;
+  return (
+    (selected.includes(null) && item.questionTags.length === 0) ||
+    item.questionTags.some((tag) => selected.includes(tag.id))
+  );
+}
 function periodComparison(
   all: readonly StatisticsReading[],
   current: readonly StatisticsReading[],
@@ -96,10 +104,7 @@ function periodComparison(
     filter.includeDrafts || item.reading.status === 'completed';
   const scoped = (item: StatisticsReading) =>
     (!filter.topicId || item.reading.topic_id === filter.topicId) &&
-    (filter.questionTagId === undefined ||
-      (filter.questionTagId === null
-        ? !item.questionTag
-        : item.questionTag?.id === filter.questionTagId));
+    matchesQuestionTags(item, filter);
   const previous = all.filter(
     (item) => allowed(item) && scoped(item) && inRange(item, previousStart, previousEnd),
   );
@@ -198,10 +203,7 @@ export function calculateStatistics(
         (item) =>
           (filter.includeDrafts || item.reading.status === 'completed') &&
           (!filter.topicId || item.reading.topic_id === filter.topicId) &&
-          (filter.questionTagId === undefined ||
-            (filter.questionTagId === null
-              ? !item.questionTag
-              : item.questionTag?.id === filter.questionTagId)) &&
+          matchesQuestionTags(item, filter) &&
           inFilterRange(
             item,
             filter,
@@ -271,16 +273,19 @@ export function calculateStatistics(
     { questionTagId: UUID | null; label: string; readingIds: UUID[]; readingCount: number }
   >();
   readings.forEach((item) => {
-    const tagKey = item.questionTag?.id ?? 'unclassified';
-    const tag = questionTags.get(tagKey) ?? {
-      questionTagId: item.questionTag?.id ?? null,
-      label: item.questionTag?.name ?? '未分类',
-      readingIds: [],
-      readingCount: 0,
-    };
-    tag.readingCount += 1;
-    tag.readingIds.push(item.reading.id);
-    questionTags.set(tagKey, tag);
+    const itemTags = item.questionTags.length > 0 ? item.questionTags : [null];
+    itemTags.forEach((itemTag) => {
+      const tagKey = itemTag?.id ?? 'unclassified';
+      const tag = questionTags.get(tagKey) ?? {
+        questionTagId: itemTag?.id ?? null,
+        label: itemTag?.name ?? '未分类',
+        readingIds: [],
+        readingCount: 0,
+      };
+      tag.readingCount += 1;
+      tag.readingIds.push(item.reading.id);
+      questionTags.set(tagKey, tag);
+    });
     if (!item.reading.question_template_id) return;
     const key = item.reading.question_template_id;
     const current = questions.get(key) ?? {

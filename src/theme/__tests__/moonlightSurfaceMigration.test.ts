@@ -33,7 +33,8 @@ describe('Moonlight Phase 3 surface migration', () => {
   it('shows the assigned question tag or an explicit untagged state on Topic records', () => {
     const topicDetailSource = source('app/topics/[topicId].tsx');
 
-    expect(topicDetailSource).toContain('reading.question_tag.name');
+    expect(topicDetailSource).toContain('reading.question_tags');
+    expect(topicDetailSource).toContain('tag?.name');
     expect(topicDetailSource).toContain("t('topics.detail.noTag')");
     expect(topicDetailSource).toContain('name="pricetag-outline"');
   });

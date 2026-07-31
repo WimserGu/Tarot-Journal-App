@@ -30,6 +30,29 @@ describe('readingFormSchema', () => {
     expect(getCompletedCardsError([createEmptyReadingCard()])).toBe('正式记录至少需要一张牌。');
   });
 
+  it('preserves every selected question tag in the Reading input', () => {
+    const input = toReadingCreateInput(
+      {
+        spread_id: null,
+        topic_id: 'topic-id',
+        question_mode: 'temporary',
+        question_template_id: null,
+        question_tag_ids: ['tag-1', 'tag-2'],
+        question_tag_id: 'tag-1',
+        temporary_question: '这次记录关注什么？',
+        reading_date: '2026-07-31',
+        reading_time: '12:00',
+        cards: [],
+        interpretation: '',
+      },
+      'draft',
+      'Africa/Nairobi',
+    );
+
+    expect(input.question_tag_ids).toEqual(['tag-1', 'tag-2']);
+    expect(input.question_tag_id).toBe('tag-1');
+  });
+
   it('provides English form and completion validation without changing user data', () => {
     const result = createReadingFormSchema('en').safeParse({
       spread_id: null,

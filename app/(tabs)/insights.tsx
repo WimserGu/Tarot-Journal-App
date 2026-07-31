@@ -79,7 +79,7 @@ export default function InsightsScreen() {
   const result = useMemo(() => calculateStatistics(readings, filter, now), [readings, filter, now]);
   const questionTagOptions = useMemo(
     () =>
-      calculateStatistics(readings, { ...filter, questionTagId: undefined }, now)
+      calculateStatistics(readings, { ...filter, questionTagIds: undefined }, now)
         .questionTagStatistics,
     [filter, now, readings],
   );
@@ -96,13 +96,14 @@ export default function InsightsScreen() {
     ? selectedOccurrences
     : selectedOccurrences.slice(0, 5);
   const selectedTopicTitle = topics.find(({ topic }) => topic.id === filter.topicId)?.topic.title;
-  const selectedQuestionTagLabel = questionTagOptions.find(
-    (tag) => tag.questionTagId === filter.questionTagId,
-  )?.label;
+  const selectedQuestionTagLabels = (filter.questionTagIds ?? []).flatMap((tagId) => {
+    const option = questionTagOptions.find((tag) => tag.questionTagId === tagId);
+    return option ? [option.label] : [];
+  });
   const filterSummary = insightsFilterSummary(
     filter,
     selectedTopicTitle,
-    selectedQuestionTagLabel,
+    selectedQuestionTagLabels,
     language,
   );
   const open = (id: string) => router.push(readingDetailRoute(id));
@@ -119,6 +120,17 @@ export default function InsightsScreen() {
     setCardDirection('all');
     setInterpretedOnly(false);
     setShowAllInterpretations(false);
+  };
+  const toggleQuestionTag = (tagId: string | null) => {
+    setFilter((current) => {
+      const selected = current.questionTagIds ?? [];
+      return {
+        ...current,
+        questionTagIds: selected.includes(tagId)
+          ? selected.filter((id) => id !== tagId)
+          : [...selected, tagId],
+      };
+    });
   };
   return (
     <MysticScreen scroll maxWidth={1120}>
@@ -166,7 +178,7 @@ export default function InsightsScreen() {
                 setFilter((current) => ({
                   ...current,
                   topicId: undefined,
-                  questionTagId: undefined,
+                  questionTagIds: undefined,
                 }));
               }}
             />
@@ -179,7 +191,7 @@ export default function InsightsScreen() {
                   setFilter((current) => ({
                     ...current,
                     topicId: topic.id,
-                    questionTagId: undefined,
+                    questionTagIds: undefined,
                   }));
                 }}
               />
@@ -189,20 +201,18 @@ export default function InsightsScreen() {
           {filter.topicId ? (
             <View style={styles.wrap}>
               <FilterButton
-                active={filter.questionTagId === undefined}
+                active={!filter.questionTagIds || filter.questionTagIds.length === 0}
                 label={t('insights.filters.all')}
                 onPress={() => {
-                  setFilter((current) => ({ ...current, questionTagId: undefined }));
+                  setFilter((current) => ({ ...current, questionTagIds: undefined }));
                 }}
               />
               {questionTagOptions.map((tag) => (
                 <FilterButton
-                  active={filter.questionTagId === tag.questionTagId}
+                  active={(filter.questionTagIds ?? []).includes(tag.questionTagId)}
                   key={tag.questionTagId ?? 'unclassified'}
                   label={`${tag.label} · ${tag.readingCount}`}
-                  onPress={() => {
-                    setFilter((current) => ({ ...current, questionTagId: tag.questionTagId }));
-                  }}
+                  onPress={() => toggleQuestionTag(tag.questionTagId)}
                 />
               ))}
             </View>

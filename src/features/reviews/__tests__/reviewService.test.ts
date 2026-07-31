@@ -50,6 +50,7 @@ function item(
     })),
     topic: options.topic ?? topic('a', 'Alpha'),
     questionTemplate: null,
+    questionTags: [],
     questionText: options.question ?? 'Fixed snapshot',
   };
 }

@@ -85,6 +85,7 @@ function detail(
       updated_at: '2026-07-19T10:00:00.000Z',
     },
     question_template: null,
+    question_tags: [],
     question_tag: null,
     question_text: '这组牌之间有什么联系？',
     cards,
