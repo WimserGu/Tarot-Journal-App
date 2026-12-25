@@ -1,0 +1,51 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
+import { describe, expect, it } from 'vitest';
+
+const root = resolve(__dirname, '../../../..');
+const manifest = JSON.parse(readFileSync(resolve(root, 'public/manifest.json'), 'utf8')) as {
+  display: string;
+  icons: { src: string; sizes: string; type: string; purpose: string }[];
+  scope: string;
+  start_url: string;
+};
+
+describe('PWA web shell', () => {
+  it('declares an installable standalone manifest with local icons', () => {
+    expect(manifest).toMatchObject({
+      display: 'standalone',
+      scope: '/',
+      start_url: '/',
+    });
+    expect(manifest.icons).toEqual([
+      {
+        src: '/icons/icon-192.png',
+        sizes: '192x192',
+        type: 'image/png',
+        purpose: 'any maskable',
+      },
+      {
+        src: '/icons/icon-512.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'any maskable',
+      },
+    ]);
+    for (const icon of manifest.icons) {
+      expect(existsSync(resolve(root, 'public', icon.src.slice(1)))).toBe(true);
+    }
+  });
+
+  it('keeps PWA metadata and the service worker local to the web build', () => {
+    const html = readFileSync(resolve(root, 'app/+html.tsx'), 'utf8');
+    const layout = readFileSync(resolve(root, 'app/_layout.tsx'), 'utf8');
+    const serviceWorker = readFileSync(resolve(root, 'public/sw.js'), 'utf8');
+
+    expect(html).toContain('apple-mobile-web-app-capable');
+    expect(html).toContain('/manifest.json');
+    expect(layout).toContain("navigator.serviceWorker.register('/sw.js'");
+    expect(serviceWorker).toContain('url.origin !== self.location.origin');
+    expect(serviceWorker).toContain('Never cache Supabase/Auth');
+  });
+});

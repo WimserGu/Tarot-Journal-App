@@ -1,6 +1,7 @@
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, StyleSheet, View } from 'react-native';
+import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
 import { MysticText } from '@/components/mystic';
@@ -11,6 +12,21 @@ import { ThemeProvider } from '@/theme/ThemeProvider';
 import { useAppTheme } from '@/theme/useAppTheme';
 
 export const unstable_settings = { initialRouteName: '(tabs)' };
+
+function useProductionServiceWorker() {
+  useEffect(() => {
+    if (
+      Platform.OS !== 'web' ||
+      process.env.NODE_ENV !== 'production' ||
+      typeof navigator === 'undefined' ||
+      !('serviceWorker' in navigator)
+    ) {
+      return;
+    }
+
+    void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined);
+  }, []);
+}
 
 function Navigator() {
   const { status, onboardingCompleted, mode } = useAuth();
@@ -68,6 +84,8 @@ function Navigator() {
 }
 
 export default function RootLayout() {
+  useProductionServiceWorker();
+
   return (
     <ThemeProvider>
       <LocalizationProvider>
