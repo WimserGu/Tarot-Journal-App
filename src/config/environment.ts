@@ -10,6 +10,18 @@ export type AppEnvironment = {
   supabase: SupabaseEnvironment | null;
 };
 
+// Expo replaces direct `process.env.EXPO_PUBLIC_*` member expressions when it
+// bundles a mobile or web build. Reading the whole process.env object through
+// a cast is not statically analyzable, so production bundles silently fall
+// back to the local adapter even when .env selects Supabase. Keep this small
+// runtime source explicit while preserving the injectable source used by
+// tests.
+const expoEnvironmentSource: EnvironmentSource = {
+  EXPO_PUBLIC_DATA_ADAPTER: process.env.EXPO_PUBLIC_DATA_ADAPTER,
+  EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
+  EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY: process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY,
+};
+
 export class EnvironmentConfigurationError extends Error {
   constructor(message: string) {
     super(message);
@@ -44,7 +56,7 @@ function validateSupabaseUrl(value: string): string {
 }
 
 export function getAppEnvironment(
-  source: EnvironmentSource = process.env as EnvironmentSource,
+  source: EnvironmentSource = expoEnvironmentSource,
 ): AppEnvironment {
   const adapter = optionalValue(source, 'EXPO_PUBLIC_DATA_ADAPTER') ?? 'local';
 
