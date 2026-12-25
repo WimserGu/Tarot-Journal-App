@@ -1,5 +1,5 @@
 /* The build script replaces this placeholder with every generated same-origin asset. */
-const CACHE_NAME = 'tarot-journal-pwa-v1';
+const CACHE_NAME = 'tarot-journal-pwa-v2-icons';
 const PRECACHE_URLS = /*__PRECACHE_URLS__*/[];
 
 self.addEventListener('install', (event) => {
