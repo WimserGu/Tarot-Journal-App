@@ -13,6 +13,7 @@ const manifest = JSON.parse(readFileSync(resolve(root, 'public/manifest.json'), 
 const edgeOne = JSON.parse(readFileSync(resolve(root, 'edgeone.json'), 'utf8')) as {
   rewrites?: { source: string; destination: string }[];
 };
+const preparePwa = readFileSync(resolve(root, 'scripts/prepare-pwa.mjs'), 'utf8');
 
 describe('PWA web shell', () => {
   it('declares an installable standalone manifest with local icons', () => {
@@ -58,5 +59,11 @@ describe('PWA web shell', () => {
     expect(layout).toContain("document.visibilityState === 'hidden'");
     expect(layout).toContain("registration?.update()");
     expect(edgeOne.rewrites).toContainEqual({ source: '/*', destination: '/index.html' });
+  });
+
+  it('relocates Expo icon fonts to a stable same-origin path for EdgeOne', () => {
+    expect(preparePwa).toContain("const publicIconFontsDirectory = path.join(dist, 'fonts');");
+    expect(preparePwa).toContain('.replaceAll(fontPath.source, fontPath.destination)');
+    expect(preparePwa).toContain('isOriginalExpoIconFont');
   });
 });
