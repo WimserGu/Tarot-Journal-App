@@ -22,6 +22,7 @@ const publicIconFontsDirectory = path.join(dist, 'fonts');
 
 const expoIconFontAssetPrefix =
   'assets/node_modules/@expo/vector-icons/build/vendor/react-native-vector-icons/Fonts/';
+const expoNodeModuleAssetPrefix = 'assets/node_modules/';
 
 async function filesIn(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -44,7 +45,6 @@ await cp(publicDirectory, dist, { recursive: true, force: true });
 // the fonts to a stable public directory and rewrite the generated web bundle
 // before the service worker precache is built. This is web-only; native builds
 // continue using the package's normal font resources.
-let relocatedIconFontNames = new Set();
 try {
   const iconFontFiles = (await filesIn(expoIconFontsDirectory)).filter((file) => file.endsWith('.ttf'));
   if (iconFontFiles.length > 0) {
@@ -53,7 +53,6 @@ try {
 
     for (const iconFontFile of iconFontFiles) {
       const fontName = path.basename(iconFontFile);
-      relocatedIconFontNames.add(fontName);
       await cp(iconFontFile, path.join(publicIconFontsDirectory, fontName), { force: true });
 
       const sourcePath = `${expoIconFontAssetPrefix}${fontName}`;
@@ -102,9 +101,8 @@ if (!indexHtml.includes('tarot-journal-pwa-head')) {
 const precacheFiles = (await filesIn(dist))
   .filter((file) => {
     const relative = path.relative(dist, file).split(path.sep).join('/');
-    const isOriginalExpoIconFont =
-      relative.startsWith(expoIconFontAssetPrefix) && relocatedIconFontNames.has(path.basename(file));
-    return relative !== 'sw.js' && !relative.endsWith('.map') && !isOriginalExpoIconFont;
+    const isUnsupportedEdgeOneAsset = relative.startsWith(expoNodeModuleAssetPrefix);
+    return relative !== 'sw.js' && !relative.endsWith('.map') && !isUnsupportedEdgeOneAsset;
   })
   .sort();
 

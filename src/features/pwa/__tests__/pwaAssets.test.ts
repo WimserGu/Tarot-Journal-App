@@ -64,6 +64,7 @@ describe('PWA web shell', () => {
   it('relocates Expo icon fonts to a stable same-origin path for EdgeOne', () => {
     expect(preparePwa).toContain("const publicIconFontsDirectory = path.join(dist, 'fonts');");
     expect(preparePwa).toContain('.replaceAll(fontPath.source, fontPath.destination)');
-    expect(preparePwa).toContain('isOriginalExpoIconFont');
+    expect(preparePwa).toContain("const expoNodeModuleAssetPrefix = 'assets/node_modules/';");
+    expect(preparePwa).toContain('isUnsupportedEdgeOneAsset');
   });
 });
