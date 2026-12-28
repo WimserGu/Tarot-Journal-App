@@ -44,8 +44,15 @@ describe('PWA web shell', () => {
 
     expect(html).toContain('apple-mobile-web-app-capable');
     expect(html).toContain('/manifest.json');
-    expect(layout).toContain("navigator.serviceWorker.register('/sw.js'");
+    expect(layout).toContain(".register('/sw.js'");
     expect(serviceWorker).toContain('url.origin !== self.location.origin');
     expect(serviceWorker).toContain('Never cache Supabase/Auth');
+    expect(serviceWorker).toContain("const BUILD_HASH = '/*__BUILD_HASH__*/';");
+    expect(serviceWorker).toContain("event.data?.type === 'ACTIVATE_UPDATE'");
+    expect(serviceWorker).toContain('void self.skipWaiting();');
+    expect(serviceWorker).not.toContain('.then(() => self.skipWaiting())');
+    expect(serviceWorker).not.toMatch(/tarot-journal-pwa-v\d+/);
+    expect(layout).toContain("document.visibilityState === 'hidden'");
+    expect(layout).toContain("registration?.update()");
   });
 });

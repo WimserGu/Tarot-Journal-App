@@ -11,6 +11,10 @@ import { LocalizationProvider } from '@/i18n/LocalizationProvider';
 import { ThemeProvider } from '@/theme/ThemeProvider';
 import { useAppTheme } from '@/theme/useAppTheme';
 
+const PWA_UPDATE_MESSAGE = 'ACTIVATE_UPDATE';
+const PWA_UPDATE_READY_EVENT = 'tarot-journal:pwa-update-ready';
+const PWA_UPDATE_CHECK_INTERVAL_MS = 5 * 60 * 1000;
+
 export const unstable_settings = { initialRouteName: '(tabs)' };
 
 function useProductionServiceWorker() {
@@ -24,7 +28,60 @@ function useProductionServiceWorker() {
       return;
     }
 
-    void navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch(() => undefined);
+    let disposed = false;
+    let registration: ServiceWorkerRegistration | null = null;
+
+    const activateWaitingWorkerWhenSafe = () => {
+      // A hidden page cannot be receiving draw or journal input. Waiting for
+      // this point avoids replacing the active worker during a user action.
+      if (document.visibilityState !== 'hidden') return;
+      registration?.waiting?.postMessage({ type: PWA_UPDATE_MESSAGE });
+    };
+
+    const announceUpdateReady = () => {
+      window.dispatchEvent(new Event(PWA_UPDATE_READY_EVENT));
+      activateWaitingWorkerWhenSafe();
+    };
+
+    const watchInstallingWorker = () => {
+      const installing = registration?.installing;
+      if (!installing) return;
+      installing.addEventListener('statechange', () => {
+        if (installing.state === 'installed' && navigator.serviceWorker.controller) {
+          announceUpdateReady();
+        }
+      });
+    };
+
+    const checkForUpdate = () => {
+      if (!disposed) void registration?.update().catch(() => undefined);
+    };
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') activateWaitingWorkerWhenSafe();
+      else checkForUpdate();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    const updateTimer = window.setInterval(checkForUpdate, PWA_UPDATE_CHECK_INTERVAL_MS);
+
+    void navigator.serviceWorker
+      .register('/sw.js', { scope: '/' })
+      .then((nextRegistration) => {
+        if (disposed) return;
+        registration = nextRegistration;
+        registration.addEventListener('updatefound', watchInstallingWorker);
+        if (registration.waiting && navigator.serviceWorker.controller) announceUpdateReady();
+        checkForUpdate();
+      })
+      .catch(() => undefined);
+
+    return () => {
+      disposed = true;
+      window.clearInterval(updateTimer);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      registration?.removeEventListener('updatefound', watchInstallingWorker);
+    };
   }, []);
 }
 

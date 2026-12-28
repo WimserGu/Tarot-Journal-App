@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { cp, mkdir, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -40,14 +41,32 @@ if (!indexHtml.includes('tarot-journal-pwa-head')) {
   await writeFile(indexPath, indexHtml.replace('</head>', `${pwaHead}\n  </head>`), 'utf8');
 }
 
-const precacheUrls = (await filesIn(dist))
+const precacheFiles = (await filesIn(dist))
+  .filter((file) => {
+    const relative = path.relative(dist, file).split(path.sep).join('/');
+    return relative !== 'sw.js' && !relative.endsWith('.map');
+  })
+  .sort();
+
+const precacheUrls = precacheFiles
   .map((file) => path.relative(dist, file).split(path.sep).join('/'))
-  .filter((file) => file !== 'sw.js' && !file.endsWith('.map'))
   .map((file) => `/${file.split('/').map(encodeURIComponent).join('/')}`)
   .sort();
 
+const buildHash = createHash('sha256');
+for (const file of precacheFiles) {
+  const relative = path.relative(dist, file).split(path.sep).join('/');
+  buildHash.update(relative);
+  buildHash.update('\0');
+  buildHash.update(await readFile(file));
+}
+const buildId = buildHash.digest('hex').slice(0, 16);
+
 const serviceWorkerTemplate = await readFile(path.join(publicDirectory, 'sw.js'), 'utf8');
 const serviceWorker = serviceWorkerTemplate.replace(
+  '/*__BUILD_HASH__*/',
+  buildId,
+).replace(
   '/*__PRECACHE_URLS__*/[]',
   JSON.stringify(precacheUrls),
 );
@@ -55,4 +74,4 @@ const serviceWorker = serviceWorkerTemplate.replace(
 await mkdir(path.join(dist, 'icons'), { recursive: true });
 await writeFile(path.join(dist, 'sw.js'), serviceWorker, 'utf8');
 
-console.log(`PWA assets prepared: ${precacheUrls.length} files precached.`);
+console.log(`PWA assets prepared: ${precacheUrls.length} files precached (build ${buildId}).`);

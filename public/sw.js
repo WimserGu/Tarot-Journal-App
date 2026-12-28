@@ -1,14 +1,20 @@
 /* The build script replaces this placeholder with every generated same-origin asset. */
-const CACHE_NAME = 'tarot-journal-pwa-v4-mobile-draw';
+const BUILD_HASH = '/*__BUILD_HASH__*/';
+const CACHE_NAME = `tarot-journal-pwa-${BUILD_HASH}`;
 const PRECACHE_URLS = /*__PRECACHE_URLS__*/[];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.addAll(PRECACHE_URLS))
-      .then(() => self.skipWaiting()),
+      .then((cache) => cache.addAll(PRECACHE_URLS)),
   );
+});
+
+self.addEventListener('message', (event) => {
+  if (event.data?.type === 'ACTIVATE_UPDATE') {
+    void self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
