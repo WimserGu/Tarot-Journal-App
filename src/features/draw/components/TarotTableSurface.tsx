@@ -315,6 +315,8 @@ const styles = StyleSheet.create({
     flex: 1,
     minHeight: 360,
     overflow: 'hidden',
+    overscrollBehavior: 'none',
+    touchAction: 'none',
   },
   tableFog: {
     borderRadius: 240,

@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import {
   DECK_DRAG_THRESHOLD,
   TABLE_CARD_PICKUP_THRESHOLD,
@@ -10,6 +12,15 @@ import {
   naturalCardOffset,
   recenteredLoopOffset,
 } from '../deckEdgeGestures';
+
+const draggableCardSource = readFileSync(
+  resolve(process.cwd(), 'src/features/draw/components/DraggableTableCard.tsx'),
+  'utf8',
+);
+const tableSurfaceSource = readFileSync(
+  resolve(process.cwd(), 'src/features/draw/components/TarotTableSurface.tsx'),
+  'utf8',
+);
 
 describe('tarot table presentation helpers', () => {
   it('treats a small pointer movement as a card selection', () => {
@@ -38,6 +49,12 @@ describe('tarot table presentation helpers', () => {
 
   it('keeps the browser scrollbar hidden at the table edge', () => {
     expect(TABLE_EDGE_SCROLL_INDICATOR_VISIBLE).toBe(false);
+  });
+
+  it('keeps browser page movement from competing with card dragging', () => {
+    expect(draggableCardSource).toContain("touchAction: 'none'");
+    expect(tableSurfaceSource).toContain("overscrollBehavior: 'none'");
+    expect(tableSurfaceSource).toContain("touchAction: 'none'");
   });
 
   it('repeats the hidden deck without changing its internal card mapping', () => {

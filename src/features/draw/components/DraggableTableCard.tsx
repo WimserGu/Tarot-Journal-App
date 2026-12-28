@@ -138,6 +138,7 @@ export function DraggableTableCard({
 const styles = StyleSheet.create({
   card: {
     position: 'absolute',
+    touchAction: 'none',
     userSelect: 'none',
   },
   pressable: {
