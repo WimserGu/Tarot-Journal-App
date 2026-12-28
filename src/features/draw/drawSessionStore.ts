@@ -45,6 +45,23 @@ export function getActiveDrawSession(id?: string): DrawSession | null {
   return activeSession && (!id || activeSession.id === id) ? activeSession : null;
 }
 
+/**
+ * Prefer the in-memory draft while the draw screen is still open. Draw edits
+ * are persisted through a coalescing queue, so a just-opened Reading form can
+ * briefly observe the previous database snapshot. A saved database session is
+ * authoritative, but two draft snapshots with the same id belong to the same
+ * active draw and the in-memory one contains the latest user interaction.
+ */
+export function preferCurrentDrawSession(
+  persisted: DrawSession | null,
+  current: DrawSession | null,
+): DrawSession | null {
+  if (!persisted) return current;
+  if (!current || current.id !== persisted.id) return persisted;
+  if (persisted.status === 'saved' || persisted.status === 'discarded') return persisted;
+  return current;
+}
+
 export function linkActiveDrawSession(readingId: string): void {
   if (activeSession) activeSession = { ...activeSession, linkedReadingId: readingId };
 }
@@ -71,4 +88,37 @@ export function drawSessionCardsToForm(session: DrawSession): ReadingCardFormVal
     source: card.source,
     drawSessionId: card.source === 'drawn' ? card.drawSessionId : null,
   }));
+}
+
+/**
+ * Keep the persisted DrawSession card snapshot authoritative when a Reading
+ * form is submitted. React Hook Form can briefly contain only part of the
+ * snapshot while the draw screen is handing off to the form; saving that
+ * partial array creates a Reading row without all of its drawn cards.
+ *
+ * User-entered position labels and interpretations are retained when they
+ * belong to the same card position. Card identity, source and draw-session
+ * ownership always come from the DrawSession snapshot.
+ */
+export function drawSessionCardsForReading(
+  session: DrawSession,
+  formCards: readonly ReadingCardFormValue[],
+): ReadingCardFormValue[] {
+  const sessionCards = drawSessionCardsToForm(session);
+  if (sessionCards.length === 0) return [...formCards];
+
+  return sessionCards.map((sessionCard, index) => {
+    const formCard = formCards[index];
+    const sameCard = formCard?.tarot_card_id === sessionCard.tarot_card_id;
+    return {
+      ...sessionCard,
+      position_name:
+        sameCard && formCard.position_name.trim().length > 0
+          ? formCard.position_name
+          : sessionCard.position_name,
+      orientation: sameCard ? formCard.orientation : sessionCard.orientation,
+      reversalVariant: sameCard ? formCard.reversalVariant : sessionCard.reversalVariant,
+      interpretation: sameCard ? formCard.interpretation : sessionCard.interpretation,
+    };
+  });
 }

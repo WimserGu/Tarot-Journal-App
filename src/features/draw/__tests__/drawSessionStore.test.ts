@@ -2,9 +2,11 @@ import { afterEach, describe, expect, it } from 'vitest';
 
 import {
   createDrawSession,
+  drawSessionCardsForReading,
   drawSessionCardsToForm,
   getActiveDrawSession,
   linkActiveDrawSession,
+  preferCurrentDrawSession,
   setActiveDrawSession,
 } from '../drawSessionStore';
 import { DEFAULT_DRAW_CONFIGURATION, type DrawResult, type DrawSession } from '../drawTypes';
@@ -72,6 +74,43 @@ describe('temporary DrawSession coordination', () => {
       drawSessionId: freeTableSession.cards[0]!.drawSessionId,
     });
   });
+  it('restores every drawn card when the form handoff contains only a partial array', () => {
+    const baseSession = createDrawSession(result);
+    const session = {
+      ...baseSession,
+      cards: [
+        ...baseSession.cards,
+        {
+          ...baseSession.cards[0]!,
+          id: 'drawn-2',
+          positionIndex: 1,
+          tarotCardId: 1,
+        },
+      ],
+    } satisfies DrawSession;
+
+    const restored = drawSessionCardsForReading(session, drawSessionCardsToForm(session).slice(0, 1));
+
+    expect(restored.map((card) => card.tarot_card_id)).toEqual([0, 1]);
+    expect(restored.every((card) => card.source === 'drawn')).toBe(true);
+    expect(restored.every((card) => card.drawSessionId === session.id)).toBe(true);
+  });
+
+  it('keeps same-card edits while still using the DrawSession card identity', () => {
+    const session = createDrawSession(result);
+    const formCards = drawSessionCardsToForm(session).map((card) => ({
+      ...card,
+      position_name: '我在记录中的位置',
+      interpretation: '这张牌的补充解释',
+    }));
+
+    expect(drawSessionCardsForReading(session, formCards)[0]).toMatchObject({
+      tarot_card_id: 0,
+      position_name: '我在记录中的位置',
+      interpretation: '这张牌的补充解释',
+      drawSessionId: session.id,
+    });
+  });
   it('links the in-memory session after Reading save', () => {
     const session = createDrawSession(result);
     setActiveDrawSession(session);
@@ -83,5 +122,25 @@ describe('temporary DrawSession coordination', () => {
     setActiveDrawSession(session);
     setActiveDrawSession(null);
     expect(getActiveDrawSession()).toBeNull();
+  });
+
+  it('prefers the current draft when the persisted snapshot is briefly stale', () => {
+    const persisted = createDrawSession(result);
+    const current = {
+      ...persisted,
+      cards: [
+        ...persisted.cards,
+        {
+          ...persisted.cards[0]!,
+          id: 'drawn-2',
+          positionIndex: 1,
+        },
+      ],
+    };
+
+    expect(preferCurrentDrawSession(persisted, current)).toBe(current);
+    expect(preferCurrentDrawSession({ ...persisted, status: 'saved' }, current)).toEqual(
+      expect.objectContaining({ status: 'saved' }),
+    );
   });
 });

@@ -14,10 +14,18 @@ import { getCurrentTimeZone } from '@/features/topics/topicPresentation';
 import { ReadingForm } from '@/features/readings/components/ReadingForm';
 import { buildInitialReadingFormValues } from '@/features/readings/readingFormState';
 import { navigateAfterReadingSave } from '@/features/readings/readingSaveNavigation';
-import { drawSessionCardsToForm } from '@/features/draw/drawSessionStore';
+import {
+  drawSessionCardsToForm,
+  drawSessionCardsForReading,
+  getActiveDrawSession,
+  preferCurrentDrawSession,
+} from '@/features/draw/drawSessionStore';
 import { drawSessionRepository, readingRepository } from '@/repositories/repositoryFactory';
 import type { DrawSession } from '@/features/draw/drawTypes';
-import { toReadingCreateInput, type ReadingFormValues } from '@/features/readings/readingSchema';
+import {
+  toReadingCreateInput,
+  type ReadingFormValues,
+} from '@/features/readings/readingSchema';
 import { createSubmissionGuard } from '@/features/readings/submissionGuard';
 import { readingCopySpreadName } from '@/features/draw/copyReadingPrompt';
 import { normalizeLanguage } from '@/i18n/languagePreference';
@@ -74,11 +82,36 @@ export default function NewReadingScreen() {
     if (!drawSessionId) return;
     void drawSessionRepository
       .get(drawSessionId)
-      .then((session) => {
-        setDrawSession(session);
+      .then(async (session) => {
+        let resolved = preferCurrentDrawSession(session, getActiveDrawSession(drawSessionId));
+        // If the route read briefly misses the just-created draft, ask the
+        // repository for its active draft before mounting an empty form. This
+        // covers a cold navigation where the in-memory session is unavailable.
+        if (!resolved) {
+          const activeDraft = await drawSessionRepository.getActiveDraft();
+          resolved = activeDraft?.id === drawSessionId ? activeDraft : null;
+        }
+        setDrawSession(resolved);
         setDrawSessionLoaded(true);
       })
-      .catch(() => setDrawSessionLoaded(true));
+      .catch(async () => {
+        // The draw screen keeps the latest draft in memory while its write
+        // queue settles. If the first database read races that queue (or is
+        // briefly unavailable), still carry the active session into the
+        // Reading form instead of mounting an empty card list.
+        let activeSession = getActiveDrawSession(drawSessionId);
+        if (!activeSession) {
+          try {
+            const activeDraft = await drawSessionRepository.getActiveDraft();
+            activeSession = activeDraft?.id === drawSessionId ? activeDraft : null;
+          } catch {
+            // Keep the original loading fallback below; the form will show
+            // its normal error state if the repository remains unavailable.
+          }
+        }
+        if (activeSession) setDrawSession(activeSession);
+        setDrawSessionLoaded(true);
+      });
   }, [drawSessionId]);
   const initialValues = useMemo(() => {
     if (!context) {
@@ -122,20 +155,94 @@ export default function NewReadingScreen() {
       setSaveError(null);
 
       try {
+        let sessionForSave = drawSession;
+        // The form is normally mounted only after the route session has
+        // loaded, but native navigation can still submit during that handoff.
+        // Resolve the route session one last time before serialising cards so
+        // a transient null React state cannot create a cardless Reading.
+        if (!sessionForSave && drawSessionId) {
+          let persistedSession: DrawSession | null = null;
+          try {
+            persistedSession = await drawSessionRepository.get(drawSessionId);
+          } catch {
+            // The in-memory session below is still authoritative while the
+            // draw write queue is settling; do not discard it just because a
+            // read raced a temporary network failure.
+          }
+          sessionForSave = preferCurrentDrawSession(
+            persistedSession,
+            getActiveDrawSession(drawSessionId),
+          );
+          if (!sessionForSave) {
+            const activeDraft = await drawSessionRepository.getActiveDraft();
+            if (activeDraft?.id === drawSessionId) sessionForSave = activeDraft;
+          }
+          if (sessionForSave) setDrawSession(sessionForSave);
+        }
+        if (sessionForSave?.status === 'draft') {
+          const latestSession = preferCurrentDrawSession(
+            await drawSessionRepository.get(sessionForSave.id),
+            getActiveDrawSession(sessionForSave.id),
+          );
+          if (!latestSession) {
+            const activeDraft = await drawSessionRepository.getActiveDraft();
+            if (activeDraft?.id === sessionForSave.id) {
+              sessionForSave = activeDraft;
+            } else {
+              throw new Error('The draw session no longer exists.');
+            }
+          }
+          if (sessionForSave?.status === 'saved') {
+            if (!sessionForSave.linkedReadingId) {
+              throw new Error('The saved draw session has no linked Reading.');
+            }
+            allowNextNavigation();
+            navigateAfterReadingSave(router, sessionForSave.linkedReadingId, true);
+            return;
+          }
+          if (latestSession) {
+            sessionForSave = latestSession;
+            setDrawSession(latestSession);
+          }
+        }
+
+        // A draw route must never fall through to a cardless Reading. The
+        // session snapshot is the source of truth for cards drawn on the
+        // table; if it cannot be resolved, stop before creating any record.
+        if (drawSessionId && !sessionForSave) {
+          throw new Error('The draw session could not be loaded. Please return to the table and try again.');
+        }
+
+        // The draw screen writes its session through a coalescing queue. If
+        // navigation happened while the form was mounting, React Hook Form
+        // may still contain its blank/manual defaults even though the current
+        // DrawSession already has cards. Fill that gap from the session rather
+        // than allowing a completed Reading to be saved without its cards.
+        // A fixed question can provide named, but still empty, card slots.
+        // Those slots are not evidence that the form contains the cards drawn
+        // in the current session. Reconcile against the session snapshot so a
+        // loading race cannot save a partial or cardless Reading.
+        const valuesForSave =
+          sessionForSave && sessionForSave.cards.length > 0
+            ? {
+                ...values,
+                cards: drawSessionCardsForReading(sessionForSave, values.cards),
+              }
+            : values;
         const reading = await readingRepository.createReading(
-          toReadingCreateInput(values, status, timeZone),
+          toReadingCreateInput(valuesForSave, status, timeZone),
         );
-        if (drawSession?.status === 'draft') {
-          await drawSessionRepository.update(drawSession.id, {
-            cards: drawSession.cards,
-            configuration: drawSession.configuration,
-            spreadId: drawSession.spreadId,
+        if (sessionForSave?.status === 'draft') {
+          await drawSessionRepository.update(sessionForSave.id, {
+            cards: sessionForSave.cards,
+            configuration: sessionForSave.configuration,
+            spreadId: sessionForSave.spreadId,
             status: 'saved',
             linkedReadingId: reading.id,
           });
         }
         allowNextNavigation();
-        navigateAfterReadingSave(router, reading.id, drawSession !== null);
+        navigateAfterReadingSave(router, reading.id, sessionForSave !== null);
       } catch (error) {
         setSaveError(error instanceof Error ? error.message : t('readingForm.new.saveError'));
       } finally {
