@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   FlatList,
   NativeScrollEvent,
@@ -54,6 +54,15 @@ export function TableEdge({
   } | null>(null);
   const segmentWidth = cardIds.length * CARD_STEP;
   const deckItems = loopedDeckItems(cardIds);
+  const safeScrollToOffset = useCallback((nextOffset: number, animated: boolean) => {
+    try {
+      listRef.current?.scrollToOffset({ animated, offset: nextOffset });
+    } catch {
+      // Older iOS WebKit builds can reject the RN Web scroll options object
+      // during the first layout pass. The deck remains usable from its current
+      // position, so a failed convenience scroll must not unmount the screen.
+    }
+  }, []);
   useEffect(() => {
     onDropRef.current = onDrop;
   }, [onDrop]);
@@ -64,11 +73,15 @@ export function TableEdge({
     segmentWidthRef.current = segmentWidth;
     const nextOffset = segmentWidth + Math.min(previousPosition, segmentWidth - CARD_STEP);
     offset.current = nextOffset;
+    // Safari can throw while a horizontal RN Web list is still attaching to
+    // the DOM. Starting at the first copy is safe; the loop recenters after
+    // the user scrolls and avoids a blank screen during initial layout.
+    if (Platform.OS === 'web') return;
     const frame = requestAnimationFrame(() => {
-      listRef.current?.scrollToOffset({ animated: false, offset: nextOffset });
+      safeScrollToOffset(nextOffset, false);
     });
     return () => cancelAnimationFrame(frame);
-  }, [segmentWidth]);
+  }, [safeScrollToOffset, segmentWidth]);
   const panResponder = useMemo(
     () =>
       PanResponder.create({
@@ -114,10 +127,12 @@ export function TableEdge({
             segmentWidthRef.current,
           );
           offset.current = nextOffset;
-          listRef.current?.scrollToOffset({
-            animated: false,
-            offset: nextOffset,
-          });
+          try {
+            listRef.current?.scrollToOffset({ animated: false, offset: nextOffset });
+          } catch {
+            // See safeScrollToOffset: a failed drag convenience scroll must
+            // not take down the table on older iOS WebKit builds.
+          }
         },
         onPanResponderRelease: (_, gesture) => {
           const cardId = draggedCardId.current;
@@ -145,7 +160,7 @@ export function TableEdge({
     const recenteredOffset = recenteredLoopOffset(nextOffset, segmentWidthRef.current);
     offset.current = recenteredOffset;
     if (recenteredOffset !== nextOffset) {
-      listRef.current?.scrollToOffset({ animated: false, offset: recenteredOffset });
+      safeScrollToOffset(recenteredOffset, false);
     }
   };
   const prepareCardPickup = (cardId: number) => {

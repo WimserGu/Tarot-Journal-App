@@ -2,7 +2,15 @@ import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ActivityIndicator, Alert, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  View,
+} from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import {
   GlassPanel,
@@ -199,7 +207,13 @@ export function DrawScreen({
       t('draw.draftAlert.message'),
       [
         { text: t('common.cancel'), style: 'cancel' },
-        { text: t('draw.draftAlert.continue'), onPress: () => router.push(draftRoute as never) },
+        {
+          text: t('draw.draftAlert.continue'),
+          onPress: () => {
+            if (Platform.OS === 'web') resumeDraftInPlace();
+            else router.push(draftRoute as never);
+          },
+        },
         {
           text: t('draw.draftAlert.deleteAndStart'),
           style: 'destructive',
@@ -211,6 +225,13 @@ export function DrawScreen({
         },
       ],
     );
+  };
+  const resumeDraftInPlace = () => {
+    if (!draft) return;
+    sessionRef.current = draft;
+    setSession(draft);
+    setActiveDrawSession(draft);
+    setDraft(null);
   };
   useEffect(() => {
     void drawSessionRepository
@@ -439,11 +460,12 @@ export function DrawScreen({
             <Button
               label={t(draftMatchesCurrentMode ? 'draw.prepare.continueCurrent' : 'draw.prepare.continueDraft')}
               onPress={() => {
-                if (draftMatchesCurrentMode) {
-                  sessionRef.current = draft;
-                  setSession(draft);
-                  setActiveDrawSession(draft);
-                  setDraft(null);
+                // Mobile Safari can turn a nested Expo Router push into a
+                // blank document when resuming a draft from a different draw
+                // mode. The session drives the table UI, so Web can safely
+                // resume in place while native keeps the canonical route.
+                if (draftMatchesCurrentMode || Platform.OS === 'web') {
+                  resumeDraftInPlace();
                 } else {
                   router.push(draftRoute as never);
                 }

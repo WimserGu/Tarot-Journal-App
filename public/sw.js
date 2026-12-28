@@ -1,5 +1,5 @@
 /* The build script replaces this placeholder with every generated same-origin asset. */
-const CACHE_NAME = 'tarot-journal-pwa-v2-icons';
+const CACHE_NAME = 'tarot-journal-pwa-v4-mobile-draw';
 const PRECACHE_URLS = /*__PRECACHE_URLS__*/[];
 
 self.addEventListener('install', (event) => {
@@ -38,6 +38,9 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(
       fetch(request)
         .then((response) => {
+          if (!response.ok) {
+            return caches.match('/index.html').then((cached) => cached || response);
+          }
           const copy = response.clone();
           void caches.open(CACHE_NAME).then((cache) => cache.put('/index.html', copy));
           return response;

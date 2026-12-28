@@ -276,7 +276,7 @@ export function TarotTableSurface({
               styles.cards,
               {
                 transform: [{ scale: viewport.scale }],
-                transformOrigin: [viewport.origin.x, viewport.origin.y, 0],
+                transformOrigin: `${viewport.origin.x}px ${viewport.origin.y}px 0px`,
               },
             ]}
           >
