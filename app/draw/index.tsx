@@ -548,6 +548,7 @@ export function DrawScreen({
         ? 3
         : Number.POSITIVE_INFINITY);
   const canSelectMore = session.cards.length < maximumCards;
+  const hasUnrevealedCards = ritual.revealedPositionIndexes.length < session.cards.length;
   const canFinish =
     session.configuration.spreadId === 'free-table' &&
     !session.configuration.customSpreadSnapshot
@@ -767,16 +768,15 @@ export function DrawScreen({
       ) : (
         <View style={styles.closedDeckEdge}>
           <Text style={styles.tableMessage}>{t('draw.table.allCardsSelected')}</Text>
-          {ritual.revealedPositionIndexes.length < session.cards.length ? (
-            <Button label={t('draw.table.revealAll')} onPress={() => persist(revealAllCards(session))} />
-          ) : null}
         </View>
       )}
       <DrawToolbar
         disabled={false}
         canCopy={canCopy}
+        canRevealAll={hasUnrevealedCards}
         onCopy={() => void copyCurrentReading('plain')}
         onAICopy={() => void copyCurrentReading('ai')}
+        onRevealAll={hasUnrevealedCards ? () => persist(revealAllCards(session)) : undefined}
       />
       {canBeginReflection ? (
         <View style={styles.reflectionAction}>
