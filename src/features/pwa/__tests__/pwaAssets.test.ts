@@ -10,6 +10,9 @@ const manifest = JSON.parse(readFileSync(resolve(root, 'public/manifest.json'), 
   scope: string;
   start_url: string;
 };
+const edgeOne = JSON.parse(readFileSync(resolve(root, 'edgeone.json'), 'utf8')) as {
+  rewrites?: { source: string; destination: string }[];
+};
 
 describe('PWA web shell', () => {
   it('declares an installable standalone manifest with local icons', () => {
@@ -54,5 +57,6 @@ describe('PWA web shell', () => {
     expect(serviceWorker).not.toMatch(/tarot-journal-pwa-v\d+/);
     expect(layout).toContain("document.visibilityState === 'hidden'");
     expect(layout).toContain("registration?.update()");
+    expect(edgeOne.rewrites).toContainEqual({ source: '/*', destination: '/index.html' });
   });
 });
