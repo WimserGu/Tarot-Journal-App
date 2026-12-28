@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useState } from 'react';
+import { memo, useEffect, useState } from 'react';
 import { Animated, Image, StyleSheet, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import type { CardOrientation, ReversalVariant } from '@/domain/types';
@@ -61,24 +61,30 @@ export const TarotCardArtworkImage = memo(function TarotCardArtworkImage({
 }) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
-  useEffect(() => setFailed(false), [deckThemeId, side, tarotCardId]);
+  const [loadAttempt, setLoadAttempt] = useState(0);
+  useEffect(() => {
+    setFailed(false);
+    setLoadAttempt(0);
+  }, [deckThemeId, side, tarotCardId]);
   const source =
     failed || (side === 'front' && tarotCardId === undefined)
       ? RWS_FALLBACK_FRONT_ASSET
       : side === 'back'
         ? getCardBackSource(deckThemeId)
         : getCardFrontSource(deckThemeId, tarotCardId!);
-  const cachedSource = useMemo(() => {
-    const resolved = Image.resolveAssetSource(source);
-    if (!resolved?.uri) return source;
-    return {
-      cache: 'force-cache' as const,
-      height: resolved.height,
-      scale: resolved.scale,
-      uri: resolved.uri,
-      width: resolved.width,
-    };
-  }, [source]);
+  const handleImageError = () => {
+    // Local Metro assets can briefly fail while the native bundle/dev server is
+    // becoming available. Remount the image once before showing the diagnostic
+    // fallback so a transient request does not permanently hide a real card.
+    if (!failed && loadAttempt === 0) {
+      setLoadAttempt(1);
+      return;
+    }
+    setFailed(true);
+  };
+  const imageKey = `${side}:${deckThemeId}:${tarotCardId ?? 'fallback'}:${loadAttempt}:${
+    failed ? 'fallback' : 'asset'
+  }`;
   const label =
     accessibilityLabel ??
     (side === 'back'
@@ -103,12 +109,12 @@ export const TarotCardArtworkImage = memo(function TarotCardArtworkImage({
         <Image
           accessibilityLabel={label}
           fadeDuration={0}
-          onError={() => setFailed(true)}
+          key={imageKey}
+          onError={handleImageError}
           onLoad={onLoad}
-          onLoadEnd={onLoad}
           resizeMethod="resize"
           resizeMode="contain"
-          source={cachedSource}
+          source={source}
           style={[
             styles.image,
             side === 'front'
@@ -120,12 +126,12 @@ export const TarotCardArtworkImage = memo(function TarotCardArtworkImage({
         <Animated.Image
           accessibilityLabel={label}
           fadeDuration={0}
-          onError={() => setFailed(true)}
+          key={imageKey}
+          onError={handleImageError}
           onLoad={onLoad}
-          onLoadEnd={onLoad}
           resizeMethod="resize"
           resizeMode="contain"
-          source={cachedSource}
+          source={source}
           style={[
             styles.image,
             {

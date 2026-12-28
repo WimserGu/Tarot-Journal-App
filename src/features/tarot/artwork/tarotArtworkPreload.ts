@@ -8,12 +8,15 @@ const imageApi: {
   resolveAssetSource?: (source: ImageSourcePropType) => ImageResolvedAssetSource;
 } = Image;
 
+const resolveAssetSource =
+  typeof imageApi.resolveAssetSource === 'function' ? imageApi.resolveAssetSource : undefined;
+
 export function preloadTarotCardFront(
   tarotCardId: number,
   deckThemeId = defaultDeckThemeId,
 ): Promise<boolean> {
   const source = getCardFrontSource(deckThemeId, tarotCardId);
-  const uri = resolveArtworkPreloadUri(source, imageApi.resolveAssetSource);
+  const uri = resolveArtworkPreloadUri(source, resolveAssetSource);
   if (!uri) return Promise.resolve(false);
 
   return artworkPreloadCache.preload(`${deckThemeId}:${tarotCardId}`, uri);
@@ -21,7 +24,7 @@ export function preloadTarotCardFront(
 
 export function preloadTarotCardBack(deckThemeId = defaultDeckThemeId): Promise<boolean> {
   const source = getCardBackSource(deckThemeId);
-  const uri = resolveArtworkPreloadUri(source, imageApi.resolveAssetSource);
+  const uri = resolveArtworkPreloadUri(source, resolveAssetSource);
   if (!uri) return Promise.resolve(false);
 
   return artworkPreloadCache.preload(`${deckThemeId}:back`, uri);
