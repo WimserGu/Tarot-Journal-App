@@ -21,6 +21,10 @@ const tableSurfaceSource = readFileSync(
   resolve(process.cwd(), 'src/features/draw/components/TarotTableSurface.tsx'),
   'utf8',
 );
+const tableEdgeSource = readFileSync(
+  resolve(process.cwd(), 'src/features/draw/components/TableEdge.tsx'),
+  'utf8',
+);
 
 describe('tarot table presentation helpers', () => {
   it('treats a small pointer movement as a card selection', () => {
@@ -55,6 +59,14 @@ describe('tarot table presentation helpers', () => {
     expect(draggableCardSource).toContain("touchAction: 'none'");
     expect(tableSurfaceSource).toContain("overscrollBehavior: 'none'");
     expect(tableSurfaceSource).toContain("touchAction: 'none'");
+  });
+
+  it('leaves horizontal deck scrolling to the native list', () => {
+    expect(tableEdgeSource).toContain("touchAction: 'pan-x'");
+    expect(tableEdgeSource).toContain("overscrollBehavior: 'contain'");
+    expect(tableEdgeSource).not.toContain(
+      "return Platform.OS === 'web' && deckGestureIntent(gesture.dx, gesture.dy) === 'drag';",
+    );
   });
 
   it('repeats the hidden deck without changing its internal card mapping', () => {

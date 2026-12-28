@@ -13,9 +13,7 @@ import {
 import { useTranslation } from 'react-i18next';
 import {
   TABLE_EDGE_SCROLL_INDICATOR_VISIBLE,
-  centeredLoopOffset,
   deckCardGestureIntent,
-  deckGestureIntent,
   loopedDeckItems,
   recenteredLoopOffset,
   type LoopedDeckItem,
@@ -41,7 +39,6 @@ export function TableEdge({
   const containerWindowOrigin = useRef({ x: 0, y: 0 });
   const offset = useRef(0);
   const segmentWidthRef = useRef(0);
-  const dragStartOffset = useRef(0);
   const suppressSelectionUntil = useRef(0);
   const pendingCardId = useRef<number | null>(null);
   const draggedCardId = useRef<number | null>(null);
@@ -106,11 +103,10 @@ export function TableEdge({
           ) {
             setDragPreview(null);
           }
-          return Platform.OS === 'web' && deckGestureIntent(gesture.dx, gesture.dy) === 'drag';
+          return false;
         },
         onPanResponderGrant: () => {
           if (draggedCardId.current !== null) return;
-          dragStartOffset.current = offset.current;
           setDragging(true);
         },
         onPanResponderMove: (_, gesture) => {
@@ -121,17 +117,6 @@ export function TableEdge({
               y: gesture.moveY - containerWindowOrigin.current.y,
             });
             return;
-          }
-          const nextOffset = centeredLoopOffset(
-            dragStartOffset.current - gesture.dx,
-            segmentWidthRef.current,
-          );
-          offset.current = nextOffset;
-          try {
-            listRef.current?.scrollToOffset({ animated: false, offset: nextOffset });
-          } catch {
-            // See safeScrollToOffset: a failed drag convenience scroll must
-            // not take down the table on older iOS WebKit builds.
           }
         },
         onPanResponderRelease: (_, gesture) => {
@@ -239,6 +224,7 @@ export function TableEdge({
           onScroll={handleScroll}
           scrollEventThrottle={16}
           showsHorizontalScrollIndicator={TABLE_EDGE_SCROLL_INDICATOR_VISIBLE}
+          style={styles.list}
           contentContainerStyle={styles.deck}
           accessibilityLabel={t('draw.table.remainingDeck')}
         />
@@ -277,5 +263,9 @@ const styles = StyleSheet.create({
     height: 132,
     overflow: 'hidden',
     userSelect: 'none',
+  },
+  list: {
+    overscrollBehavior: 'contain',
+    touchAction: 'pan-x',
   },
 });
