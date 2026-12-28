@@ -75,6 +75,55 @@ import {
 
 type DbError = { code?: string; message?: string } | null;
 
+type PagedSelectRow = Record<string, unknown>;
+
+type PagedSelectResult = {
+  data: PagedSelectRow[] | null;
+  error: DbError;
+};
+
+type PagedSelectQuery = PromiseLike<PagedSelectResult> & {
+  order?: (column: string, options?: { ascending?: boolean }) => PagedSelectQuery;
+  range?: (from: number, to: number) => PagedSelectQuery;
+};
+
+const SUPABASE_DATA_API_PAGE_SIZE = 1000;
+
+/**
+ * Supabase Data API responses are capped at the project's max rows setting
+ * (1000 by default). Keep the repository's in-memory journal complete by
+ * walking through the result set when the query builder supports `range`.
+ *
+ * The small structural fallback is intentional: it keeps repository unit
+ * tests and older Supabase client doubles that return a plain Promise
+ * compatible with the same loader.
+ */
+async function readAllSelectRows(
+  queryValue: unknown,
+  orderBy?: string,
+): Promise<PagedSelectResult> {
+  let query = queryValue as PagedSelectQuery;
+  if (orderBy && typeof query.order === 'function') {
+    query = query.order(orderBy, { ascending: true });
+  }
+  if (typeof query.range !== 'function') return query;
+
+  const rows: PagedSelectRow[] = [];
+  let from = 0;
+  while (true) {
+    const result = await query.range(from, from + SUPABASE_DATA_API_PAGE_SIZE - 1);
+    if (result.error) return { data: null, error: result.error };
+
+    const page = result.data ?? [];
+    rows.push(...page);
+    if (page.length < SUPABASE_DATA_API_PAGE_SIZE) {
+      return { data: rows, error: null };
+    }
+
+    from += SUPABASE_DATA_API_PAGE_SIZE;
+  }
+}
+
 function isQuestionTagsUnavailable(error: DbError): boolean {
   if (!error) return false;
   return (
@@ -160,7 +209,7 @@ abstract class SupabaseRepositoryBase {
       this.client.from('question_tags').select('*'),
       this.client.from('reading_question_tags').select('reading_id,question_tag_id'),
       this.client.from('readings').select('*'),
-      this.client.from('reading_cards').select('*'),
+      readAllSelectRows(this.client.from('reading_cards').select('*'), 'id'),
     ]);
     [topics, templates, positions, readings, cards].forEach((result) =>
       this.check(result.error, 'loadData'),
